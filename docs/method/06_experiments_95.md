@@ -761,3 +761,28 @@ used for anything before (`results/method/x95-confirm/hushem/`):
 * **These are not Bayes-error bounds.** The oracle needs a perfect selector, and the
   confident-learning bound assumes every flagged error is a label error. They bound what
   combining or relabelling the present models could achieve.
+
+### Ablations of the joint SVM (HuSHeM, outer repeat 0, original seeds; 2026-10-08 00:39)
+
+| Variant | Accuracy | Errors / 216 | Δ errors vs reference |
+| --- | --- | --- | --- |
+| `concat_svm` (λ = 1, m = 1; reference) | 89.4 | 23 | - |
+| `concat_svm_tuned` (winner; λ, m in grid) | 90.3 | 21 | -2 |
+| drop shape descriptors (`concat_no_shape`) | 77.3 | 49 | **+26** |
+| drop deep features (`shape_only`) | 82.9 | 37 | **+14** |
+| single canonical view (`concat_single_view`) | 87.0 | 28 | +5 |
+| un-canonicalised raw image (`concat_raw`) | 86.6 | 29 | +6 |
+| plain D4 average about the image centre (`concat_unanchored_d4`) | 89.4 | 23 | 0 |
+| same members, stacked instead of one kernel (AniFA purged) | 86.6 | 29 | +6 |
+
+**What the joint SVM's accuracy rests on.**
+
+* **Shape descriptors and deep features are complementary.** Each alone loses 14-26 images.
+* **Averaging over views is worth about 5-6 images,** whether against one view or the raw
+  image.
+* **Anchoring to the moment frame adds nothing** over a plain D4 average, as in v1.
+* **One kernel instead of a stack is worth 6 images on this repeat.**
+
+**Caveat.** This is repeat 0 of the original seeds, where the joint SVM looked best. On
+fresh seeds its total advantage over AniFA shrank to +0.5 pts, so the "+6 for one kernel"
+row is the least stable entry in the table.

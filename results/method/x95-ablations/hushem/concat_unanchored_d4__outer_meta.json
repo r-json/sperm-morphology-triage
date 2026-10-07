@@ -1,0 +1,119 @@
+{
+ "method": "concat_unanchored_d4",
+ "dataset": "hushem",
+ "backbone": "dinov2_vits14",
+ "repeats": 1,
+ "train_fraction": 1.0,
+ "mode": "outer",
+ "purge_near_duplicates": true,
+ "split_seed": 20251005,
+ "code_commit": "474d3a076b865388958f5980bca5895813a3fc2a",
+ "seconds": 32.4,
+ "folds": [
+  {
+   "repeat": 0,
+   "fold": 0,
+   "n_train": 173,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_d4": {
+     "n_pca": 32,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_d4": 0.3866453330758718
+   },
+   "inner_acc": {
+    "concat_svm_d4": 0.9017341040462428
+   },
+   "seconds": 8.1
+  },
+  {
+   "repeat": 0,
+   "fold": 1,
+   "n_train": 171,
+   "n_purged": 2,
+   "selected": {
+    "concat_svm_d4": {
+     "n_pca": 32,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_d4": 0.4354931117039378
+   },
+   "inner_acc": {
+    "concat_svm_d4": 0.8771929824561403
+   },
+   "seconds": 5.3
+  },
+  {
+   "repeat": 0,
+   "fold": 2,
+   "n_train": 172,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_d4": {
+     "n_pca": 64,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_d4": 0.4695858876314757
+   },
+   "inner_acc": {
+    "concat_svm_d4": 0.8837209302325582
+   },
+   "seconds": 6.7
+  },
+  {
+   "repeat": 0,
+   "fold": 3,
+   "n_train": 173,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_d4": {
+     "n_pca": 64,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_d4": 0.4301396276259175
+   },
+   "inner_acc": {
+    "concat_svm_d4": 0.8959537572254336
+   },
+   "seconds": 6.5
+  },
+  {
+   "repeat": 0,
+   "fold": 4,
+   "n_train": 171,
+   "n_purged": 2,
+   "selected": {
+    "concat_svm_d4": {
+     "n_pca": 16,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_d4": 0.4380334559960208
+   },
+   "inner_acc": {
+    "concat_svm_d4": 0.8713450292397661
+   },
+   "seconds": 5.8
+  }
+ ]
+}
