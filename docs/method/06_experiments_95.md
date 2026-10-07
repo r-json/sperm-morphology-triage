@@ -419,3 +419,21 @@ AniFA's combiner.
 were inspected (scratch figure). Heads are kept; tails, debris and neighbouring cells are
 replaced by background. This also removes the midpiece and tail, which may carry Abnormal
 evidence, so H5 could plausibly come out negative.
+
+### Ablations of H11 (pre-registered 2026-10-07 17:10; run only after the winner is fixed)
+
+If `concat_svm` is the final method, these run on outer repeat 0, as the v1 ablations did,
+to explain it; they are not used for selection.
+
+| Ablation | What changes |
+| --- | --- |
+| `concat_no_shape` | drop the 39 shape descriptors (SVM on deep PCA only) |
+| `concat_single_view` | one canonical view instead of the frame average |
+| `concat_unanchored_d4` | plain D4 average about the image centre (no moment frame) |
+| `concat_raw` | un-canonicalised single image |
+| `shape_only` (v1) | drop the deep features (shape SVM) |
+| `anifa` (purged) | same members, combined by stacking instead of one kernel |
+
+Refactoring `concat_svm` for these variants left it unchanged. Fold 0 of the HuSHeM screen,
+recomputed after the change, gives the same inner accuracy (0.91329) and the same selected
+hyperparameters.

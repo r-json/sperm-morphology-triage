@@ -388,3 +388,31 @@ def test_mask_background_keeps_head_and_flattens_the_rest():
     far[20:-20, 20:-20] = False  # image border, far from the central head
     assert len(np.unique(out[far].reshape(-1, 3), axis=0)) == 1
     assert requirements(["concat_svm_mask"])[1] == ["dinov2_vits14+mask"]
+
+
+def test_concat_svm_ablation_variants_fit():
+    from spermtriage.method.classify import concat_svm
+
+    rng = np.random.default_rng(1)
+    n, d = 90, 12
+    y = np.repeat(np.arange(3), n // 3)
+    canon = rng.normal(0, 1, (n, 8, d)) + 2 * y[:, None, None]
+    inp = Inputs(
+        y=y,
+        anisotropy=rng.uniform(0, 1, n),
+        canon=canon,
+        d4=canon,
+        raw=canon[:, 0],
+        shape=rng.normal(0, 1, (n, len(FEATURE_NAMES))) + y[:, None],
+    )
+    idx = rng.permutation(n)
+    for learner in (
+        concat_svm("canon", with_shape=False),
+        concat_svm("canon_single"),
+        concat_svm("d4"),
+        concat_svm("raw"),
+    ):
+        res = fit_predict([learner], inp, idx[:70], idx[70:], k=3)
+        assert (res.proba.argmax(1) == y[idx[70:]]).mean() > 0.8, learner.name
+    assert concat_svm("raw").grid["beta"] == [math.inf]
+    assert concat_svm("canon").name == "concat_svm_canon"

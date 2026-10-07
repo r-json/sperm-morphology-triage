@@ -85,6 +85,11 @@ METHODS: dict[str, Callable[[], list[Learner]]] = {
     # the head with the background masked out (ViT-S).
     "concat_svm_cl": lambda: [cl_pruned(concat_svm("canon"))],
     "concat_svm_mask": lambda: [concat_svm(MASKED)],
+    # Ablations of H11 (run on outer repeat 0 once the winner is fixed; not used to select).
+    "concat_no_shape": lambda: [concat_svm("canon", with_shape=False)],
+    "concat_single_view": lambda: [concat_svm("canon_single")],
+    "concat_unanchored_d4": lambda: [concat_svm("d4")],
+    "concat_raw": lambda: [concat_svm("raw")],
 }
 
 

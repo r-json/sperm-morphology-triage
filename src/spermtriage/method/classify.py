@@ -248,39 +248,45 @@ def view_pooled_lr(source: str = "canon") -> Learner:
     )
 
 
-def concat_svm(source: str = "canon") -> Learner:
+def concat_svm(source: str = "canon", with_shape: bool = True) -> Learner:
     """H11: one RBF-SVM on [whitened PCA of the frame-averaged deep features | standardised
     shape descriptors], so deep and shape evidence interact non-linearly instead of being
-    combined only through a stacking meta-learner. PCA is fitted inside the fold."""
+    combined only through a stacking meta-learner. PCA is fitted inside the fold.
+
+    Ablations: ``source`` = "canon_single" / "d4" / "raw" replaces the frame average by one
+    canonical view / the plain D4 average / the un-canonicalised image; ``with_shape=False``
+    drops the shape descriptors."""
     n_shape = len(SHAPE_NAMES)
 
+    def deep_part(hp: dict[str, Any], seed: int) -> Any:
+        return make_pipeline(
+            StandardScaler(), CappedPCA(n_components=hp["n_pca"], whiten=True, random_state=seed)
+        )
+
     def model(hp: dict[str, Any], seed: int) -> Any:
+        if not with_shape:
+            return make_pipeline(deep_part(hp, seed), _platt_svc(hp))
         pre = ColumnTransformer(
             [
-                (
-                    "deep",
-                    make_pipeline(
-                        StandardScaler(),
-                        CappedPCA(n_components=hp["n_pca"], whiten=True, random_state=seed),
-                    ),
-                    slice(0, -n_shape),
-                ),
+                ("deep", deep_part(hp, seed), slice(0, -n_shape)),
                 ("shape", StandardScaler(), slice(-n_shape, None)),
             ]
         )
         return make_pipeline(pre, _platt_svc(hp))
 
+    def feats(inp: Inputs, idx: np.ndarray, hp: dict[str, Any]) -> np.ndarray:
+        deep = deep_matrix(inp, idx, source, hp["beta"])
+        return np.hstack([deep, inp.shape[idx]]) if with_shape else deep  # type: ignore[index]
+
     return Learner(
-        f"concat_svm_{source}",
+        f"concat_svm_{source}" if with_shape else f"pca_svm_{source}",
         {
             "n_pca": [16, 32, 64],
             "C": [1.0, 10.0, 100.0],
             "gamma": ["scale"],
-            "beta": [0.0, math.inf],
+            "beta": [0.0, math.inf] if _is_canon(source) else [math.inf],
         },
-        lambda inp, idx, hp: np.hstack(
-            [deep_matrix(inp, idx, source, hp["beta"]), inp.shape[idx]]  # type: ignore[index]
-        ),
+        feats,
         model,
     )
 
