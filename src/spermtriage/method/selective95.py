@@ -14,6 +14,11 @@ folds, purged training fold):
 that SGR could certify. Below it a fold defers everything by construction, which is the case
 for HuSHeM's ~34-image calibration splits.
 
+``crossfit_run`` is an *approximate* variant for small datasets (HuSHeM): the SGR threshold
+is fitted on the inner out-of-fold probabilities of the whole training fold. Those come from
+models trained on (K-1)/K of the fold, not from the final model, so the guarantee holds only
+approximately. Its test predictions are those of the ordinary outer run.
+
 A descriptive (not certified) pooled accuracy-coverage curve of the main outer predictions is
 given by ``coverage_curve``.
 """
@@ -159,6 +164,71 @@ def selective_run(
             indent=1,
         )
     )
+    return summary
+
+
+def crossfit_run(
+    dataset: str,
+    method: str,
+    inner_k: int,
+    tag: str = "x95-selective",
+    repeats: int = 5,
+    target: float = TARGET,
+    delta: float = DELTA,
+    split_seed: int = SPLIT_SEED,
+    reference_tag: str | None = "x95",
+) -> pd.DataFrame:
+    """Approximate (cross-fitted) certified coverage; see the module docstring. If
+    ``reference_tag`` is given, the refitted test predictions must equal that outer run's."""
+    need_d4, extra, need_shape2 = requirements([method])
+    inp = load_inputs(dataset, "dinov2_vits14", need_d4, extra, need_shape2)
+    manifest = load_manifest(dataset)
+    pairs = near_duplicate_pairs(dataset)
+    out = project_root() / "results" / "method" / tag / dataset
+    parts = out / "_parts" / f"{method}__crossfit__seed{split_seed}"
+    parts.mkdir(parents=True, exist_ok=True)
+    ref = None
+    if reference_tag:
+        path = project_root() / "results" / "method" / reference_tag / dataset
+        ref = pd.read_csv(path / f"{method}__predictions.csv").set_index(
+            ["repeat", "fold", "image_id"]
+        )
+    folds: list[dict] = []
+    for r, k, tr, te in outer_splits(dataset, repeats, split_seed):
+        part = parts / f"r{r}f{k}.json"
+        if part.exists():
+            folds.append(json.loads(part.read_text()))
+            continue
+        tr = purge_train(tr, te, pairs)
+        res = fit_predict(METHODS[method](), inp, tr, te, inner_k, seed=r * 10 + k)
+        assert res.oof is not None
+        if ref is not None:
+            ids = manifest["image_id"].to_numpy()[te]
+            expected = ref.loc[[(r, k, i) for i in ids]].filter(like="prob_").to_numpy()
+            assert np.allclose(res.proba, expected, atol=2e-6), "refit differs from outer run"
+        ok_cal = res.oof.argmax(1) == inp.y[tr]
+        thr = guaranteed_threshold(res.oof.max(1), ok_cal, target, delta)
+        ok_te = res.proba.argmax(1) == inp.y[te]
+        accepted = res.proba.max(1) >= thr.threshold
+        fold = {
+            "repeat": r,
+            "fold": k,
+            "n_calib": len(tr),
+            "min_certifiable_n": min_certifiable_n(len(tr), target, delta),
+            "threshold": thr.threshold,
+            "calib_coverage": thr.calib_coverage,
+            "risk_bound": thr.risk_bound,
+            "test_accuracy": float(ok_te.mean()),
+            "coverage": float(accepted.mean()),
+            "n_accepted": int(accepted.sum()),
+            "selective_accuracy": float(ok_te[accepted].mean()) if accepted.any() else math.nan,
+        }
+        tmp = part.with_suffix(".tmp")
+        tmp.write_text(json.dumps(fold))
+        tmp.replace(part)
+        folds.append(fold)
+    summary = pd.DataFrame(folds)
+    summary.to_csv(out / f"{method}__crossfit_folds.csv", index=False, float_format="%.6f")
     return summary
 
 

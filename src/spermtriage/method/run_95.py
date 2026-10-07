@@ -9,6 +9,7 @@ Stages:
   confirm    the single winner on fresh 5x5 seeds (``FRESH_SEED``), never used before
   ablate     the winner's ablations on outer repeat 0 (explanation only, not selection)
   selective  certified "refer to expert" coverage (SGR on a 20% calibration split)
+  crossfit   approximate certified coverage (SGR on the training fold's inner OOF)
 
 All stages purge near-duplicates of each fold's test images from its training fold.
 """
@@ -26,7 +27,7 @@ from spermtriage.config import project_root
 from spermtriage.method import experiment
 from spermtriage.method.features import extended_shape, frames_and_shape, view_features
 from spermtriage.method.run_study import INNER_K
-from spermtriage.method.selective95 import selective_run
+from spermtriage.method.selective95 import crossfit_run, selective_run
 
 SCREEN_TAG, OUTER_TAG, CONFIRM_TAG = "x95-screen", "x95", "x95-confirm"
 ABLATION_TAG, SELECTIVE_TAG = "x95-ablations", "x95-selective"
@@ -56,7 +57,16 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "stage",
-        choices=["features", "screen", "summary", "outer", "confirm", "ablate", "selective"],
+        choices=[
+            "features",
+            "screen",
+            "summary",
+            "outer",
+            "confirm",
+            "ablate",
+            "selective",
+            "crossfit",
+        ],
     )
     ap.add_argument("--dataset", nargs="*", default=["hushem"])
     ap.add_argument("--methods", nargs="*", default=["anifa"])
@@ -84,6 +94,9 @@ def main() -> None:
         elif args.stage == "selective":
             for method in args.methods:
                 selective_run(ds, method, inner_k=k, tag=SELECTIVE_TAG)
+        elif args.stage == "crossfit":
+            for method in args.methods:
+                crossfit_run(ds, method, inner_k=k, tag=SELECTIVE_TAG)
         elif args.stage == "confirm":
             experiment.run(
                 ds,

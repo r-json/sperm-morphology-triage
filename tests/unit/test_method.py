@@ -556,3 +556,38 @@ def test_selective_run_writes_certified_coverage(tiny_project, tiny_spec, monkey
     assert (folds.min_certifiable_n > folds.n_calib).all() and (folds.coverage == 0).all()
     again = selective95.selective_run("tiny", "shape_only", inner_k=3, repeats=1, purge=False)
     pd.testing.assert_frame_equal(folds, again)  # resumed from the fold checkpoints
+
+
+def test_fit_predict_returns_training_oof_and_crossfit_run(tiny_project, tiny_spec, monkeypatch):
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method import selective95
+
+    rng = np.random.default_rng(0)
+    n = 90
+    y = np.repeat(np.arange(3), n // 3)
+    inp = Inputs(
+        y=y,
+        anisotropy=rng.uniform(0, 1, n),
+        canon=rng.normal(0, 1, (n, 8, 8)) + y[:, None, None],
+        shape=rng.normal(0, 1, (n, len(FEATURE_NAMES))) + y[:, None],
+    )
+    idx = rng.permutation(n)
+    single = fit_predict([shape_svm()], inp, idx[:60], idx[60:], k=3)
+    stack = fit_predict([deep_lr("canon", Cs=[0.1]), shape_svm()], inp, idx[:60], idx[60:], k=3)
+    for res in (single, stack):
+        assert res.oof is not None and res.oof.shape == (60, 3)
+        assert np.allclose(res.oof.sum(1), 1)
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    yt = manifest["label_idx"].to_numpy()
+    tiny = Inputs(
+        y=yt,
+        anisotropy=rng.uniform(0, 1, len(yt)),
+        shape=rng.normal(0, 1, (len(yt), len(FEATURE_NAMES))) + 3 * yt[:, None],
+    )
+    monkeypatch.setattr(selective95, "load_inputs", lambda *a, **k: tiny)
+    monkeypatch.setattr(selective95, "near_duplicate_pairs", lambda ds: np.zeros((0, 2), int))
+    folds = selective95.crossfit_run("tiny", "shape_only", inner_k=3, repeats=1, reference_tag=None)
+    assert len(folds) == 5 and (folds.n_calib > 20).all()

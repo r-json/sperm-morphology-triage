@@ -642,3 +642,10 @@ but worse calibrated.
 (`selective95`, 5×5, 20% calibration split) for `anifa`, the SMIDS best method, and for
 `concat_svm` as H11's representative (`concat_svm_tuned` would cost about 4 h more). Both are
 reported; neither is chosen by test results.
+
+**Queue 6 (after queue 5): approximate certified coverage on HuSHeM.** SGR (95%, δ = 0.05)
+is fitted on the inner out-of-fold probabilities of the whole purged training fold (≈ 172
+images, above the floor of about 104) and applied to that fold's test predictions, for
+`anifa` and the winner. The OOF models are trained on 4/5 of the fold, so the guarantee is
+approximate, and it is reported as such. The refit's test predictions are asserted equal to
+the outer run's (a determinism check), so the test folds are not looked at again.

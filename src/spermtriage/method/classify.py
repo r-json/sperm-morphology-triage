@@ -457,6 +457,9 @@ class FoldResult:
     selected: dict[str, Any]
     inner_logloss: dict[str, float]
     inner_acc: dict[str, float]
+    # Inner out-of-fold probabilities of the final predictor on the training images (the
+    # selected learner's OOF, or the cross-validated stack); used for cross-fitted SGR.
+    oof: np.ndarray | None = None
 
 
 def fit_predict(
@@ -480,7 +483,7 @@ def fit_predict(
         oofs.append(oof)
         tests.append(_fit_predict(learner, hp, inp, train_idx, test_idx, seed, test_inp))
     if len(learners) == 1:
-        return FoldResult(tests[0], selected, losses, accs)
+        return FoldResult(tests[0], selected, losses, accs, oofs[0])
     z_tr = np.log(np.clip(np.concatenate(oofs, axis=1), 1e-6, 1))
     z_te = np.log(np.clip(np.concatenate(tests, axis=1), 1e-6, 1))
     meta = LogisticRegression(C=1.0, max_iter=3000, random_state=seed).fit(z_tr, y_tr)
@@ -497,4 +500,4 @@ def fit_predict(
         log_loss(y_tr, np.clip(meta_oof, 1e-12, 1), labels=list(range(meta_oof.shape[1])))
     )
     accs["stack"] = float((meta_oof.argmax(1) == y_tr).mean())
-    return FoldResult(proba, selected, losses, accs)
+    return FoldResult(proba, selected, losses, accs, meta_oof)
