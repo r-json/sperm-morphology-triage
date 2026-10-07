@@ -65,3 +65,6 @@ Protocol: group-aware stratified 5-fold CV (perceptual-hash groups), repeated wi
 | 2026-10-07 08:43 | x95 | hushem | anifa [purged] | outer | 1 | e05fac8 | inner acc 84.4 ± 2.3; OUTER acc 85.9 ± 4.6 (n folds 25) |
 | 2026-10-07 08:43 | x95 | hushem | frozen_raw_lr [purged] | outer | 1 | e05fac8 | inner acc 74.6 ± 2.4; OUTER acc 76.8 ± 5.1 (n folds 25) |
 | 2026-10-07 08:49 | x95 | hushem | kilic_lite [purged] | outer | 1 | e05fac8 | inner acc 56.6 ± 3.5; OUTER acc 54.5 ± 8.5 (n folds 25) |
+| 2026-10-07 10:06 | x95-screen | hushem | anifa_vitl [purged] | inner | 1 | c1287af | inner acc 83.5 ± 2.2 |
+| 2026-10-07 10:08 | x95-screen | hushem | stack_sbl [purged] | inner | 1 | c1287af | inner acc 83.4 ± 2.5 |
+| 2026-10-07 10:11 | x95-screen | hushem | stack_bl [purged] | inner | 1 | c1287af | inner acc 83.7 ± 1.7 |

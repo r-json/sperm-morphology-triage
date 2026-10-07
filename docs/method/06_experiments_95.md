@@ -456,3 +456,27 @@ the nested CV should fit the deep/shape balance to the dataset.
 | Method | Learner |
 | --- | --- |
 | `concat_svm_tuned` | ViT-S joint SVM with λ and m in the grid (HuSHeM and SMIDS screens) |
+
+### H1 (ViT-L) and H3 screen results (2026-10-07 18:11)
+
+| Method | Inner acc. | Per fold | Inner log-loss | Deep member alone |
+| --- | --- | --- | --- | --- |
+| `anifa` (reference) | 82.4 ± 3.0 | 82.1 / 79.5 / 79.7 / 86.1 / 84.8 | **0.454** | 79.6 (ViT-S) |
+| `anifa_vitb` (H1) | 83.4 ± 1.7 | | 0.478 | 79.2 (ViT-B) |
+| `anifa_vitl` (H1) | 83.5 ± 2.2 | 82.1 / 81.3 / 82.6 / 85.0 / 86.5 | 0.460 | 80.6 (ViT-L) |
+| `stack_sbl` (H3) | 83.4 ± 2.5 | | 0.505 | - |
+| `stack_bl` (H3) | 83.7 ± 1.7 | | 0.538 | - |
+
+**None is promoted:** each has a worse log-loss than AniFA. **Expected gains not realised:**
+H1 was expected to add +2 to +5 pts and adds about +1; H3 was expected to add +1 to +2 over
+the best single backbone and adds nothing.
+
+**Reading.**
+
+* **A larger frozen backbone barely helps.** It moves the deep learner by at most +1 pt
+  (ViT-S 79.6 → ViT-L 80.6), at 14× the inference cost.
+* **Adding members makes the stack worse calibrated.** Log-loss rises from 0.454 to
+  0.505-0.538. The logistic meta-learner over concatenated log-probabilities, fitted on
+  about 140 OOF rows, overfits as members are added.
+* **This is the same diagnosis as H2.** The combiner, not the representation, is the
+  bottleneck on HuSHeM, which is what H11 removes.
