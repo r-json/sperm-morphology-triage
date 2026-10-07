@@ -492,3 +492,20 @@ the best single backbone and adds nothing.
 * **The purge costs AniFA 0.21 pts** (corrected t = -0.69, p = 0.49). This matches the §0.1
   estimate of +0.25 pts inflation from near-duplicate twins.
 * **The purged AniFA is the paired reference** for every later SMIDS comparison.
+
+### H11b screen result (2026-10-07 19:38)
+
+| Method | Inner acc. | Per fold | Inner log-loss |
+| --- | --- | --- | --- |
+| `concat_svm` (ViT-S) | **90.1 ± 2.2** | 91.3 / 87.7 / 87.8 / 92.5 / 91.2 | **0.419** |
+| `concat_svm_vitl` | 88.8 ± 1.5 | 90.8 / 87.7 / 87.8 / 90.2 / 87.7 | 0.430 |
+| `concat_svm_vitb` | 87.9 ± 1.4 | 87.9 / 88.9 / 85.5 / 88.4 / 88.9 | 0.460 |
+
+**Reading.**
+
+* **The expected 0 to +2 over ViT-S was not realised:** both larger backbones are worse than
+  ViT-S inside the joint SVM.
+* **This matches H1.** On 216 images the frozen ViT-S/14 representation, frame-averaged, is
+  as good as the 7× and 22× costlier ones.
+* **Promotion status.** `concat_svm_vitl` also meets the rule against AniFA. The HuSHeM
+  promotion decision waits for the H11c screen (queue 3), as fixed above.
