@@ -1,0 +1,114 @@
+{
+ "method": "concat_svm_cl",
+ "dataset": "smids",
+ "backbone": "dinov2_vits14",
+ "repeats": 1,
+ "train_fraction": 1.0,
+ "mode": "inner",
+ "purge_near_duplicates": true,
+ "split_seed": 20251005,
+ "code_commit": "7914112ba8f11b08cd0fc16fb0b87739435091bd",
+ "seconds": 1008.8,
+ "folds": [
+  {
+   "repeat": 0,
+   "fold": 0,
+   "n_train": 2333,
+   "n_purged": 24,
+   "selected": {
+    "concat_svm_canon_cl": {
+     "n_pca": 32,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon_cl": 0.4531981040823784
+   },
+   "inner_acc": {
+    "concat_svm_canon_cl": 0.8864123446206601
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 1,
+   "n_train": 2326,
+   "n_purged": 31,
+   "selected": {
+    "concat_svm_canon_cl": {
+     "n_pca": 32,
+     "C": 100.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon_cl": 0.4529901198716593
+   },
+   "inner_acc": {
+    "concat_svm_canon_cl": 0.8766122098022356
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 2,
+   "n_train": 2334,
+   "n_purged": 24,
+   "selected": {
+    "concat_svm_canon_cl": {
+     "n_pca": 16,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon_cl": 0.4638056845733025
+   },
+   "inner_acc": {
+    "concat_svm_canon_cl": 0.8736075407026563
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 3,
+   "n_train": 2337,
+   "n_purged": 21,
+   "selected": {
+    "concat_svm_canon_cl": {
+     "n_pca": 16,
+     "C": 100.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon_cl": 0.45270190735538174
+   },
+   "inner_acc": {
+    "concat_svm_canon_cl": 0.8716302952503209
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 4,
+   "n_train": 2328,
+   "n_purged": 30,
+   "selected": {
+    "concat_svm_canon_cl": {
+     "n_pca": 32,
+     "C": 100.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon_cl": 0.4437455768097288
+   },
+   "inner_acc": {
+    "concat_svm_canon_cl": 0.877147766323024
+   }
+  }
+ ]
+}

@@ -509,3 +509,23 @@ the best single backbone and adds nothing.
   as good as the 7× and 22× costlier ones.
 * **Promotion status.** `concat_svm_vitl` also meets the rule against AniFA. The HuSHeM
   promotion decision waits for the H11c screen (queue 3), as fixed above.
+
+### SMIDS screen: H11 and H7 results (2026-10-07 20:10)
+
+| Method | Inner acc. (3-fold inner, 5 folds) | Per fold | Inner log-loss | Meets rule? |
+| --- | --- | --- | --- | --- |
+| `anifa` (purged, reference) | 87.4 ± 0.6 | 88.3 / 87.5 / 87.1 / 86.9 / 87.1 | **0.321** | - |
+| `concat_svm` (H11) | **88.2** ± 0.4 | 88.6 / 88.2 / 87.8 / 87.7 / 88.5 | 0.402 | No: log-loss worse |
+| `concat_svm_cl` (H7) | 87.7 ± 0.6 | 88.6 / 87.7 / 87.4 / 87.2 / 87.7 | 0.453 | No |
+
+**Reading.**
+
+* **H11 on SMIDS.** It gains +0.8 pts of accuracy (within its expected +0.5 to +2), but its
+  Platt-scaled SVM probabilities are clearly worse calibrated than AniFA's logistic stack
+  (log-loss 0.402 vs 0.321). By the pre-registered rule it is not promoted on SMIDS.
+* **Grid edge.** Inner CV picked the smallest PCA dimension (16) and the smallest C (1) in
+  every fold. This hints that the grid is not centred for SMIDS; H11c widens the bandwidth
+  dimension only.
+* **H7 is negative** (expected +0.3 to +1). Pruning confident-learning suspects inside the
+  training folds lowers accuracy slightly and harms calibration. Test labels stay noisy, so
+  a model that agrees with the cleaned labels is not rewarded.
