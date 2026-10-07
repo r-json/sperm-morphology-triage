@@ -649,3 +649,29 @@ images, above the floor of about 104) and applied to that fold's test prediction
 `anifa` and the winner. The OOF models are trained on 4/5 of the fold, so the guarantee is
 approximate, and it is reported as such. The refit's test predictions are asserted equal to
 the outer run's (a determinism check), so the test folds are not looked at again.
+
+### HuSHeM outer 5×5 of the promoted configurations (2026-10-07 23:12-23:44)
+
+| Method | Outer acc. (25 folds) | Errors per repeat | vs AniFA purged: diff, corrected t, p | McNemar b/c per repeat | Pooled coverage at 95% acc. |
+| --- | --- | --- | --- | --- | --- |
+| AniFA (purged) | 85.9 ± 4.6 | 30.4 | - | - | 69.4% |
+| `concat_svm` | 88.5 ± 4.0 | 24.8 | +2.6, t = 1.02, p = 0.32 | 13/7, 17/6, 16/8, 12/12, 11/8 | 37.7% |
+| **`concat_svm_tuned` (winner)** | **89.9 ± 4.2** | **21.8** | +4.0, t = 1.76, p = 0.092 | 17/9, 20/6, 17/9, 13/7, 14/7 | 41.5% |
+
+(`anifa_plus_concat` follows; Holm is applied over the final family.)
+
+**Reading.**
+
+* **The joint SVM is more accurate.** The winner removes about 9 of 30 errors per repeat,
+  and in every repeat more images are fixed than broken. The corrected repeated-CV t-test,
+  which is conservative with 25 correlated folds, does not reach 0.05.
+* **The screen over-estimated the gain** (inner +8.8 pts; outer +4.0). AniFA's inner
+  stacked estimate (82.4%) understates its outer accuracy (85.9%): its meta-learner is
+  cross-validated on about 140 OOF rows. The single-learner SVMs' inner estimates are close
+  to their outer accuracy (winner 90.2 inner, 89.9 outer). **Lesson for the protocol:**
+  inner scores of stacked and single learners are not on the same footing. A future screen
+  should compare them with the same nested estimator.
+* **There is a calibration trade-off.** The joint SVM's Platt-scaled confidences rank
+  errors much worse than AniFA's logistic stack. The pooled coverage at which accuracy
+  reaches 95% drops from 69% to 41%. For the "refer to expert" target, AniFA's probabilities
+  are the better triage score, even though its top-1 accuracy is lower.
