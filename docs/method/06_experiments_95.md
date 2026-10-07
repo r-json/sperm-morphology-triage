@@ -480,3 +480,15 @@ the best single backbone and adds nothing.
   about 140 OOF rows, overfits as members are added.
 * **This is the same diagnosis as H2.** The combiner, not the representation, is the
   bottleneck on HuSHeM, which is what H11 removes.
+
+**Purged SMIDS baselines (queue 1, outer 5×5, finished 19:30).**
+
+| Method | v1 | Purged |
+| --- | --- | --- |
+| AniFA | 88.0 ± 1.5% (354.4 errors per repeat) | 87.8 ± 1.4% (360.6) |
+| Frozen raw LR | 85.3% | 85.2 ± 1.3% (435.0) |
+| Kılıç-lite | 83.2% | 82.6 ± 1.3% (513.0) |
+
+* **The purge costs AniFA 0.21 pts** (corrected t = -0.69, p = 0.49). This matches the §0.1
+  estimate of +0.25 pts inflation from near-duplicate twins.
+* **The purged AniFA is the paired reference** for every later SMIDS comparison.
