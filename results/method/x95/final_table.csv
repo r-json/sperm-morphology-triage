@@ -1,0 +1,16 @@
+dataset,label,tag,method,n_folds,acc_mean,acc_sd,errors_per_repeat,coverage_at_95_pooled
+hushem,AniFA v1 (published),v1,anifa,25,86.0338,4.7894,30.2000,69.7222
+hushem,AniFA (purged),x95,anifa,25,85.9387,4.6347,30.4000,69.3519
+hushem,"Joint SVM, tuned (`concat_svm_tuned`, winner)",x95,concat_svm_tuned,25,89.9154,4.2453,21.8000,41.4815
+hushem,Joint SVM (`concat_svm`),x95,concat_svm,25,88.5180,3.9812,24.8000,37.6852
+hushem,AniFA + joint SVM stack (`anifa_plus_concat`),x95,anifa_plus_concat,25,87.8753,4.4244,26.2000,60.8333
+hushem,"Frozen DINOv2 raw, LR (purged)",x95,frozen_raw_lr,25,76.7674,5.0685,50.2000,16.1111
+hushem,Kılıç-lite (purged),x95,kilic_lite,25,54.4545,8.4516,98.4000,0.9259
+hushem,"AniFA (purged), fresh seeds",x95-confirm,anifa,25,86.5751,4.1653,29.0000,68.8889
+hushem,"Joint SVM, tuned, fresh seeds",x95-confirm,concat_svm_tuned,25,87.1142,4.9147,27.8000,29.1667
+smids,AniFA v1 (published),v1,anifa,25,87.9749,1.4970,354.4000,77.1429
+smids,AniFA (purged),x95,anifa,25,87.7644,1.3890,360.6000,76.6271
+smids,Joint SVM (`concat_svm`),x95,concat_svm,25,88.0696,1.2945,351.6000,56.2878
+smids,AniFA + joint SVM stack (`anifa_plus_concat`),x95,anifa_plus_concat,25,88.1443,1.1774,349.4000,78.0862
+smids,"Frozen DINOv2 raw, LR (purged)",x95,frozen_raw_lr,25,85.2393,1.3301,435.0000,63.3186
+smids,Kılıç-lite (purged),x95,kilic_lite,25,82.5925,1.2531,513.0000,38.1405
