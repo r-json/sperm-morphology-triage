@@ -4,6 +4,7 @@ Cached arrays (``results/cache/method/``):
 
 * ``<ds>__frames.csv``                 centroid, φ0, anisotropy, mask found
 * ``<ds>__shape.npy``                  ``N x F`` invariant shape/stain descriptors
+* ``<ds>__shape2.npy``                 ``N x 171`` extended descriptors (``shape2.py``)
 * ``<ds>__<backbone>__canon.npy``      ``N x 8 x D`` features of the 8 anchored views
 * ``<ds>__<backbone>__d4.npy``         ``N x 8 x D`` features of the plain D4 orbit (ablation)
 
@@ -25,6 +26,7 @@ from spermtriage.data.images import read_rgb
 from spermtriage.data.integrity import load_manifest
 from spermtriage.method.canonical import Frame, head_mask, moment_frame, sample_views
 from spermtriage.method.shape import FEATURE_NAMES, shape_features
+from spermtriage.method.shape2 import extended_shape_features
 from spermtriage.models.heads import Classifier
 
 log = logging.getLogger(__name__)
@@ -71,6 +73,23 @@ def frames_and_shape(dataset: str) -> tuple[pd.DataFrame, np.ndarray]:
     _atomic_save(spath, arr)
     log.info("%s: %d frames, %d shape features", dataset, len(frames), len(FEATURE_NAMES))
     return frames, arr
+
+
+def extended_shape(dataset: str) -> np.ndarray:
+    path = cache_dir() / f"{dataset}__shape2.npy"
+    manifest = load_manifest(dataset)
+    if path.exists() and path.stat().st_size > 0:
+        arr = np.load(path)
+        if len(arr) == len(manifest):
+            return arr
+    spec = load_dataset_spec(dataset)
+    feats = []
+    for rel in manifest["relpath"]:
+        img = read_rgb(spec.extracted_dir / rel)
+        feats.append(extended_shape_features(img, head_mask(img)))
+    arr = np.stack(feats)
+    _atomic_save(path, arr)
+    return arr
 
 
 def _atomic_save(path: Path, arr: np.ndarray) -> None:

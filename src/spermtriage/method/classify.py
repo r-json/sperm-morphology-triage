@@ -15,6 +15,7 @@ from typing import Any
 
 import numpy as np
 from sklearn.calibration import CalibratedClassifierCV
+from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss
@@ -24,6 +25,8 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 from spermtriage.method.canonical import frame_weights
+from spermtriage.method.shape2 import FEATURE_NAMES as SHAPE2_NAMES
+from spermtriage.method.shape2 import N_SIGNATURE
 
 
 @dataclass
@@ -33,6 +36,8 @@ class Inputs:
     y: np.ndarray
     anisotropy: np.ndarray
     canon: np.ndarray | None = None  # N x 8 x D
+    # ``extra`` also holds other backbones' canonical views as "canon@<backbone>" (N x 8 x D)
+    # and the extended shape descriptors as "shape2" (N x 171).
     d4: np.ndarray | None = None  # N x 8 x D
     raw: np.ndarray | None = None  # N x D (single, un-canonicalised view)
     shape: np.ndarray | None = None  # N x F
@@ -40,11 +45,16 @@ class Inputs:
 
 
 # --------------------------------------------------------------------------- base learners
+def _is_canon(source: str) -> bool:
+    return source == "canon" or source.startswith("canon@")
+
+
 def deep_matrix(inp: Inputs, idx: np.ndarray, source: str, beta: float) -> np.ndarray:
-    if source == "canon":
-        assert inp.canon is not None
+    if _is_canon(source):
+        views = inp.canon if source == "canon" else inp.extra[source]
+        assert views is not None
         w = frame_weights(inp.anisotropy[idx], beta)  # n x 8
-        return np.einsum("nk,nkd->nd", w, inp.canon[idx])
+        return np.einsum("nk,nkd->nd", w, views[idx])
     if source == "canon_single":
         assert inp.canon is not None
         return inp.canon[idx, 0]
@@ -123,7 +133,7 @@ def deep_lr(
     source: str, betas: list[float] | None = None, Cs: list[float] | None = None
 ) -> Learner:
     grid: dict[str, list[Any]] = {"C": Cs or [0.01, 0.03, 0.1]}
-    if source == "canon":
+    if _is_canon(source):
         grid["beta"] = betas if betas is not None else [0.0, 1.0, 4.0, math.inf]
     return Learner(
         f"deep_{source}",
@@ -139,6 +149,49 @@ def shape_svm() -> Learner:
         {"C": [1.0, 10.0, 100.0], "gamma": ["scale"]},
         lambda inp, idx, hp: inp.shape[idx],  # type: ignore[index]
         svm_model,
+    )
+
+
+def shape2_model(hp: dict[str, Any], seed: int) -> Any:
+    """Extended descriptors: the 64-point canonical contour signature is reduced by a PCA
+    fitted on the training fold (tangent-space shape modes), the rest standardised."""
+    n = len(SHAPE2_NAMES)
+    start = n - N_SIGNATURE
+    pre = ColumnTransformer(
+        [
+            ("descriptors", StandardScaler(), list(range(start))),
+            (
+                "signature",
+                make_pipeline(
+                    StandardScaler(with_std=False),
+                    CappedPCA(n_components=hp["n_sig"], whiten=True, random_state=seed),
+                ),
+                list(range(start, n)),
+            ),
+        ]
+    )
+    if hp["kind"] == "svm":
+        return make_pipeline(pre, _platt_svc(hp))
+    return make_pipeline(
+        pre, StandardScaler(), LogisticRegression(C=hp["C"], max_iter=5000, random_state=seed)
+    )
+
+
+def shape2_svm() -> Learner:
+    return Learner(
+        "shape2_svm",
+        {"kind": ["svm"], "C": [1.0, 10.0, 100.0], "gamma": ["scale"], "n_sig": [8, 16]},
+        lambda inp, idx, hp: inp.extra["shape2"][idx],
+        shape2_model,
+    )
+
+
+def shape2_lr() -> Learner:
+    return Learner(
+        "shape2_lr",
+        {"kind": ["lr"], "C": [0.01, 0.1, 1.0], "n_sig": [8, 16]},
+        lambda inp, idx, hp: inp.extra["shape2"][idx],
+        shape2_model,
     )
 
 

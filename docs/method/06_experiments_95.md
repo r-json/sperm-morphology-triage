@@ -184,4 +184,100 @@ Expected gains are prior guesses, written before running. CPU estimates are for 
 
 ## Experiment entries
 
-*(none yet; filled as experiments run)*
+Approved on 2026-10-07: the order above, the near-duplicate purge, and Colab for GPU work.
+
+**Common conditions for every entry below** (unless the entry says otherwise):
+
+* Training folds are purged of near-duplicates of their test images (`method/leakage.py`).
+* **Screen** = HuSHeM outer repeat 0 (5 training folds), inner 5-fold CV only. No outer test
+  prediction is recorded (`run_95 screen`, tag `x95-screen`).
+* **Screening metric:** mean over the 5 training folds of the inner log-loss of the stacked
+  model (selection) and its inner accuracy (reported). AniFA is re-screened under the same
+  conditions as the paired reference.
+* **Promotion rule** (fixed before any screen): a configuration is promoted to the 5×5 outer
+  folds if its inner log-loss is lower than AniFA's **and** its inner accuracy is at least
+  1.0 pt higher. At most 3 HuSHeM configurations are promoted, the best by inner log-loss.
+
+### E0 - Correction to §0.1: HuSHeM *does* contain same-cell pairs (2026-10-07)
+
+**Finding.** While implementing the purge, I rendered the closest HuSHeM pairs (scratch
+figure; reproduced by `leakage.near_duplicate_pairs`). Three pairs are the **same cell
+photographed twice**, with identical background debris and tail and a slightly different
+focus or position:
+
+* `02_Tapered/032-033`;
+* `03_Pyriform/031-032`;
+* `04_Amorphous/042-043`.
+
+All three pairs carry the same label. The §0.1 thresholds (dHash ≤ 6 or raw cosine ≥ 0.97)
+catch only the first one (dHash exactly 6; §0.1 had said "no pair closer than dHash 6").
+
+**Fix.** The near-duplicate definition gains a third, rotation-invariant signal: cosine of
+the mean canonical-view features ≥ 0.975.
+
+* **HuSHeM.** The three pairs sit at 0.977-0.981, and the next pair is at 0.959 (a different
+  cell on inspection). A D4-invariant 32×32 pixel NCC isolates the same three pairs.
+* **SMIDS.** The signal adds 13 pairs. On inspection about 10 are the same cell re-cropped;
+  the rest are visually near-identical. All 13 carry the same label.
+
+**Final definition** (`leakage.py`): dHash ≤ 6 **or** raw cosine ≥ 0.97 **or** canonical
+cosine ≥ 0.975.
+
+| Dataset | Pairs | Images | Cross-label pairs | Training images purged per fold (mean, range) |
+| --- | --- | --- | --- | --- |
+| HuSHeM | 3 | 6 | 0 | 0.72 (0-2) |
+| SMIDS | 89 | 173 | 3 | 26.0 (18-33) |
+
+**Consequence.** The v1 HuSHeM numbers may carry a small leak: at most 3 same-cell pairs,
+each straddling train/test in some repeats. All 95%-push runs use the purge, and AniFA is
+re-run under it as the paired baseline. The v1 result documents are not edited; any change
+will be proposed as a diff.
+
+### H2 - Extended invariant shape mathematics (pre-registered 2026-10-07, before running)
+
+**Hypothesis.** Most HuSHeM errors are Tapered ↔ Pyriform, which is a contour question. The
+39 v1 descriptors summarise the contour coarsely, so richer invariant contour mathematics
+should separate these classes better. `method/shape2.py` adds 132 descriptors (171 in all):
+
+* elliptic Fourier amplitudes (Kuhl-Giardina; 12 harmonics, normalised semi-axes);
+* Zernike magnitudes |Z_nm| (n ≤ 8);
+* log Hu moments;
+* curvature statistics at 3 scales;
+* a 64-point canonical radial signature, reduced by a PCA fitted inside the training fold
+  (whitened; dimension 8 or 16 chosen by inner CV).
+
+Checks: invariance tests pass (median relative change under rotation and mirroring 0.03); the
+EFD coefficients reconstruct a contour to within 0.001 px.
+
+**Configurations screened** (fixed now):
+
+| Method | Learners | Grid |
+| --- | --- | --- |
+| `anifa` (reference) | ViT-S canon LR + 39-d shape SVM | as v1 |
+| `anifa_shape2` | ViT-S canon LR + 171-d shape SVM | C {1, 10, 100} × n_sig {8, 16} |
+| `anifa_plus_shape2lr` | ViT-S canon LR + 39-d shape SVM + 171-d shape LR (3-way stack) | LR C {0.01, 0.1, 1} × n_sig {8, 16} |
+| `shape2_only` | 171-d shape SVM (diagnostic; not promotable) | as above |
+
+**Expected gain** (prior): +1 to +3 pts inner accuracy for `anifa_shape2` over `anifa`;
++1 to +2 for `anifa_plus_shape2lr`. `shape2_only` should beat the v1 shape-only result
+(83.3%) by 2 to 5 pts. Added inference cost: about 10 ms per image (extended descriptors
+19 ms in total vs 8.9 ms for mask + v1 shape).
+
+*Result:* pending.
+
+### H1 - Larger frozen DINOv2 backbones inside AniFA (pre-registered 2026-10-07, before running)
+
+**Hypothesis.** Larger self-supervised ViTs encode finer contour and texture. The frame
+averaging and stacking stay unchanged; only the backbone producing the 8 anchored views
+changes. Weights are public (timm `vit_base_patch14_dinov2.lvd142m`,
+`vit_large_patch14_dinov2.lvd142m`), and no fine-tuning is done.
+
+| Method | Learners | Expected gain (inner acc. vs `anifa`) | Est. inference / image (this CPU, 8 views) |
+| --- | --- | --- | --- |
+| `anifa_vitb` | ViT-B/14 canon LR + 39-d shape SVM | +2 to +4 pts | ≈ 7 s (892 ms/view) |
+| `anifa_vitl` | ViT-L/14 canon LR + 39-d shape SVM | +2 to +5 pts | ≈ 22 s (2.7 s/view) |
+
+**Cost.** HuSHeM view extraction ≈ 26 min (ViT-B) and ≈ 80 min (ViT-L) on CPU. SMIDS is
+deferred to the Colab runbook.
+
+*Result:* pending.

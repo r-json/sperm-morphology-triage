@@ -25,14 +25,26 @@ from sklearn.model_selection import StratifiedGroupKFold
 
 from spermtriage.config import project_root
 from spermtriage.data.integrity import load_manifest
-from spermtriage.method.classify import Inputs, Learner, deep_lr, fit_predict, kilic_lite, shape_svm
-from spermtriage.method.features import frames_and_shape, view_features
+from spermtriage.method.classify import (
+    Inputs,
+    Learner,
+    deep_lr,
+    fit_predict,
+    kilic_lite,
+    shape2_lr,
+    shape2_svm,
+    shape_svm,
+)
+from spermtriage.method.features import extended_shape, frames_and_shape, view_features
+from spermtriage.method.leakage import near_duplicate_pairs, purge_train
 from spermtriage.repro import git_commit
 
 log = logging.getLogger(__name__)
 
 SPLIT_SEED = 20251005
+FRESH_SEED = 20251010  # confirmation seeds 20251010-20251014, never used for selection
 N_FOLDS = 5
+VITB, VITL = "canon@dinov2_vitb14", "canon@dinov2_vitl14"
 
 METHODS: dict[str, Callable[[], list[Learner]]] = {
     # Proposed method.
@@ -47,29 +59,61 @@ METHODS: dict[str, Callable[[], list[Learner]]] = {
     # Re-implemented baselines on the same folds.
     "frozen_raw_lr": lambda: [deep_lr("raw")],
     "kilic_lite": lambda: [kilic_lite()],
+    # 95% push (docs/method/06_experiments_95.md). H2: extended shape mathematics.
+    "anifa_shape2": lambda: [deep_lr("canon"), shape2_svm()],
+    "anifa_plus_shape2lr": lambda: [deep_lr("canon"), shape_svm(), shape2_lr()],
+    "shape2_only": lambda: [shape2_svm()],
+    # H1: larger frozen self-supervised backbones inside AniFA.
+    "anifa_vitb": lambda: [deep_lr(VITB), shape_svm()],
+    "anifa_vitl": lambda: [deep_lr(VITL), shape_svm()],
 }
 
 
-def outer_splits(dataset: str, repeats: int) -> list[tuple[int, int, np.ndarray, np.ndarray]]:
+def requirements(methods: list[str]) -> tuple[bool, list[str], bool]:
+    """(needs D4 views, extra backbones' canonical views, needs extended shape)."""
+    learners = [learner for name in methods for learner in METHODS[name]()]
+    prefix = "deep_canon@"
+    extra = sorted({lr.name.removeprefix(prefix) for lr in learners if lr.name.startswith(prefix)})
+    return (
+        any("d4" in m for m in methods),
+        extra,
+        any(lr.name.startswith("shape2") for lr in learners),
+    )
+
+
+def outer_splits(
+    dataset: str, repeats: int, seed: int = SPLIT_SEED
+) -> list[tuple[int, int, np.ndarray, np.ndarray]]:
     m = load_manifest(dataset)
     y = m["label_idx"].to_numpy()
     groups = pd.factorize(m["dhash"])[0]
     out = []
     for r in range(repeats):
-        sgkf = StratifiedGroupKFold(N_FOLDS, shuffle=True, random_state=SPLIT_SEED + r)
+        sgkf = StratifiedGroupKFold(N_FOLDS, shuffle=True, random_state=seed + r)
         for k, (tr, te) in enumerate(sgkf.split(np.zeros(len(y)), y, groups)):
             assert not set(groups[tr]) & set(groups[te])
             out.append((r, k, tr, te))
     return out
 
 
-def load_inputs(dataset: str, backbone: str, need_d4: bool) -> Inputs:
+def load_inputs(
+    dataset: str,
+    backbone: str,
+    need_d4: bool,
+    extra_backbones: tuple[str, ...] | list[str] = (),
+    need_shape2: bool = False,
+) -> Inputs:
     m = load_manifest(dataset)
     frames, shape = frames_and_shape(dataset)
     cache = project_root() / "results" / "cache" / "features"
     raw = np.load(cache / f"{dataset}__{backbone}__224.npy")
     res = np.load(cache / f"{dataset}__resnet50__224.npy")
     assert len(raw) == len(m) == len(res)
+    extra = {"resnet50_raw": res}
+    for bk in extra_backbones:
+        extra[f"canon@{bk}"] = view_features(dataset, bk, True, frames)
+    if need_shape2:
+        extra["shape2"] = extended_shape(dataset)
     return Inputs(
         y=m["label_idx"].to_numpy(),
         anisotropy=frames["anisotropy"].to_numpy(),
@@ -77,7 +121,7 @@ def load_inputs(dataset: str, backbone: str, need_d4: bool) -> Inputs:
         d4=view_features(dataset, backbone, False, frames) if need_d4 else None,
         raw=raw,
         shape=shape,
-        extra={"resnet50_raw": res},
+        extra=extra,
     )
 
 
@@ -102,12 +146,18 @@ def run(
     train_fraction: float = 1.0,
     inner_only: bool = False,
     inner_k: int = 5,
+    purge: bool = False,
+    split_seed: int = SPLIT_SEED,
 ) -> Path:
-    inp = load_inputs(dataset, backbone, need_d4=any("d4" in m for m in methods))
+    """``purge`` drops near-duplicates of each fold's test images from its training fold
+    (``leakage.py``); ``split_seed`` = ``FRESH_SEED`` gives the untouched confirmation folds."""
+    need_d4, extra_backbones, need_shape2 = requirements(methods)
+    inp = load_inputs(dataset, backbone, need_d4, extra_backbones, need_shape2)
     manifest = load_manifest(dataset)
     out_dir = project_root() / "results" / "method" / tag / dataset
     out_dir.mkdir(parents=True, exist_ok=True)
-    splits = outer_splits(dataset, repeats)
+    splits = outer_splits(dataset, repeats, split_seed)
+    pairs = near_duplicate_pairs(dataset) if purge else np.zeros((0, 2), dtype=np.int64)
     commit = git_commit(project_root())
     for name in methods:
         suffix = f"__frac{train_fraction:g}" if train_fraction < 1 else ""
@@ -119,6 +169,9 @@ def run(
         rows, meta = [], []
         t0 = time.time()
         for r, k, tr, te in splits:
+            n_before = len(tr)
+            tr = purge_train(tr, te, pairs)
+            n_purged = n_before - len(tr)
             tr = stratified_subsample(tr, inp.y, train_fraction, SPLIT_SEED + 100 * r + k)
             if inner_only:
                 res = fit_predict(METHODS[name](), inp, tr, te[:1], inner_k, seed=r * 10 + k)
@@ -140,6 +193,7 @@ def run(
                     "repeat": r,
                     "fold": k,
                     "n_train": len(tr),
+                    "n_purged": n_purged,
                     "selected": res.selected,
                     "inner_logloss": res.inner_logloss,
                     "inner_acc": res.inner_acc,
@@ -159,6 +213,8 @@ def run(
                     "repeats": repeats,
                     "train_fraction": train_fraction,
                     "mode": mode,
+                    "purge_near_duplicates": purge,
+                    "split_seed": split_seed,
                     "code_commit": commit,
                     "seconds": round(time.time() - t0, 1),
                     "folds": meta,
@@ -167,7 +223,9 @@ def run(
                 default=str,
             )
         )
-        _log_experiment(tag, dataset, name, mode, train_fraction, commit, meta, rows)
+        label = name + (" [purged]" if purge else "")
+        label += f" [seed {split_seed}]" if split_seed != SPLIT_SEED else ""
+        _log_experiment(tag, dataset, label, mode, train_fraction, commit, meta, rows)
     return out_dir
 
 

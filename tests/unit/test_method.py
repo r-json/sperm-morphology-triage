@@ -177,3 +177,83 @@ def test_capped_pca_on_tiny_training_sets():
     X = np.random.default_rng(0).normal(size=(20, 50))
     assert CappedPCA(n_components=64).fit_transform(X).shape == (20, 19)
     assert CappedPCA(n_components=8).fit(X).n_components_ == 8
+
+
+# --------------------------------------------------------------------------- 95% push
+@pytest.mark.parametrize("angle,flip", [(0.7, False), (2.1, True), (5.0, True)])
+def test_extended_shape_descriptors_are_invariant(angle, flip):
+    from spermtriage.method.shape2 import FEATURE_NAMES as NAMES2
+    from spermtriage.method.shape2 import extended_shape_features
+
+    img = pear()
+    a = extended_shape_features(img, head_mask(img))
+    t = rotate_image(img, angle, flip)
+    b = extended_shape_features(t, head_mask(t))
+    assert len(a) == len(NAMES2) and np.all(np.isfinite(a))
+    rel = np.abs(a - b) / (np.abs(a) + 1e-3)
+    assert np.median(rel[len(FEATURE_NAMES) :]) < 0.05
+
+
+def test_elliptic_fourier_amplitudes():
+    """Circle = pure first harmonic; an ellipse's amplitudes (arc-length parameterised, so
+    odd higher harmonics are non-zero) are exactly invariant to rotation, scale, traversal
+    direction and starting point."""
+    from spermtriage.method.shape2 import efd_amplitudes
+
+    t = np.linspace(0, 2 * np.pi, 400, endpoint=False)
+    circle = efd_amplitudes(np.stack([10 * np.cos(t), 10 * np.sin(t)], axis=1), 3)
+    assert circle == pytest.approx([1, 1, 0, 0, 0, 0], abs=1e-6)
+    ellipse = np.stack([3 + 20 * np.cos(t), -4 + 8 * np.sin(t)], axis=1)
+    rot = np.array([[np.cos(0.8), -np.sin(0.8)], [np.sin(0.8), np.cos(0.8)]])
+    ref = efd_amplitudes(ellipse, 6)
+    assert ref[2:4] == pytest.approx([0, 0], abs=1e-6) and ref[4] > 0.05
+    for other in (2.5 * ellipse @ rot.T, ellipse[::-1], np.roll(ellipse, 77, axis=0)):
+        assert np.allclose(efd_amplitudes(other, 6), ref, atol=1e-9)
+
+
+def test_shape2_learners_fit_with_signature_pca_inside_the_fold():
+    from spermtriage.method.classify import shape2_lr, shape2_svm
+    from spermtriage.method.shape2 import FEATURE_NAMES as NAMES2
+
+    rng = np.random.default_rng(0)
+    n = 90
+    y = np.repeat(np.arange(3), n // 3)
+    shape2 = rng.normal(0, 1, (n, len(NAMES2))) + y[:, None]
+    inp = Inputs(y=y, anisotropy=np.zeros(n), extra={"shape2": shape2})
+    idx = rng.permutation(n)
+    for learner in (shape2_svm(), shape2_lr()):
+        res = fit_predict([learner], inp, idx[:70], idx[70:], k=3)
+        assert (res.proba.argmax(1) == y[idx[70:]]).mean() > 0.9
+        assert res.selected[learner.name]["n_sig"] in (8, 16)
+
+
+def test_other_backbone_views_are_frame_averaged_like_canon():
+    from spermtriage.method.classify import deep_matrix
+
+    rng = np.random.default_rng(0)
+    views = rng.normal(size=(5, 8, 4))
+    inp = Inputs(y=np.zeros(5, int), anisotropy=rng.uniform(0, 1, 5), canon=views)
+    inp.extra["canon@other"] = views
+    idx = np.arange(5)
+    assert np.allclose(
+        deep_matrix(inp, idx, "canon@other", 1.0), deep_matrix(inp, idx, "canon", 1.0)
+    )
+    assert "beta" in deep_lr("canon@other").grid
+
+
+def test_near_duplicate_signals_and_training_fold_purge():
+    from spermtriage.method.leakage import pairs_from_signals, purge_train
+
+    rng = np.random.default_rng(0)
+    feats = rng.normal(size=(6, 32))
+    feats[1] = feats[0] + 0.01 * rng.normal(size=32)  # re-encoded copy of image 0
+    canon = rng.normal(size=(6, 32))
+    canon[5] = canon[4]  # same cell, rotated: only the canonical views agree
+    dhash = rng.integers(0, 2**63, size=6, dtype=np.uint64)  # unrelated: Hamming about 32
+    dhash[3] = dhash[2] ^ np.uint64(0b111)  # 2 and 3: Hamming distance 3
+    pairs = pairs_from_signals(dhash, feats, canon)
+    assert {tuple(p) for p in pairs.tolist()} == {(0, 1), (2, 3), (4, 5)}
+    train, test = np.array([1, 2, 4, 5]), np.array([0, 3])
+    # 1 is a copy of test image 0 and 2 a copy of test image 3; 4 and 5 only copy each other.
+    assert purge_train(train, test, pairs).tolist() == [4, 5]
+    assert purge_train(train, test, np.zeros((0, 2), dtype=np.int64)).tolist() == train.tolist()

@@ -53,6 +53,22 @@ BACKBONES: dict[str, BackboneSpec] = {
             (("img_size", 224),),
         ),
         BackboneSpec(
+            "dinov2_vitb14",
+            "vit_base_patch14_dinov2.lvd142m",
+            "transformer",
+            "blocks.11",
+            "LVD-142M, self-supervised (DINOv2)",
+            (("img_size", 224),),
+        ),
+        BackboneSpec(
+            "dinov2_vitl14",
+            "vit_large_patch14_dinov2.lvd142m",
+            "transformer",
+            "blocks.23",
+            "LVD-142M, self-supervised (DINOv2)",
+            (("img_size", 224),),
+        ),
+        BackboneSpec(
             "deit_small",
             "deit_small_patch16_224.fb_in1k",
             "transformer",
