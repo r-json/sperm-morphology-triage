@@ -608,5 +608,17 @@ best by inner log-loss):
 2. Fresh-seed confirmation on HuSHeM: winner + AniFA (purged), seeds 20251010-14.
 3. HuSHeM ablations on repeat 0 (tag `x95-ablations`): `concat_no_shape`,
    `concat_single_view`, `concat_unanchored_d4`, `concat_raw`, `shape_only` (purged).
-4. Certified coverage on HuSHeM: winner and AniFA (`selective95`, tag `x95-selective`).
-5. SMIDS outer 5×5 for the 3 configurations, reported only (rule 4).
+4. SMIDS outer 5×5 for the 3 configurations, reported only (rule 4).
+
+**Change to step 4 of the plan (no HuSHeM certified-coverage run).** Before running it I
+noticed that it cannot succeed. A 20% calibration split of a HuSHeM training fold has 34
+images. SGR at 95% with δ = 0.05, union-bounded over ⌈log₂ 34⌉ = 6 steps, needs at least 35
+error-free accepted calibration samples (`selective95.min_certifiable_n`). So every fold
+would defer everything, whatever the model. HuSHeM therefore gets:
+
+* the analytical floor;
+* the descriptive pooled accuracy-coverage curve;
+* optionally, a cross-fitted variant on the full training fold's OOF predictions
+  (n ≈ 172 ≥ 104), labelled as approximate.
+
+The SMIDS certified-coverage run (n_calib ≈ 470) follows once the SMIDS winner is known.

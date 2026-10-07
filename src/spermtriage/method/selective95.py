@@ -75,9 +75,19 @@ def selective_run(
     inp = load_inputs(dataset, "dinov2_vits14", need_d4, extra, need_shape2)
     manifest = load_manifest(dataset)
     pairs = near_duplicate_pairs(dataset) if purge else np.zeros((0, 2), dtype=np.int64)
-    rows, folds = [], []
+    rows: list[dict] = []
+    folds: list[dict] = []
     t0 = time.time()
+    out = project_root() / "results" / "method" / tag / dataset
+    parts = out / "_parts" / f"{method}__selective__seed{split_seed}__purge{int(purge)}"
+    parts.mkdir(parents=True, exist_ok=True)
     for r, k, tr, te in outer_splits(dataset, repeats, split_seed):
+        part = parts / f"r{r}f{k}.json"
+        if part.exists():  # crash-resumable, like experiment.run
+            saved = json.loads(part.read_text())
+            rows += saved["rows"]
+            folds.append(saved["fold"])
+            continue
         tr = purge_train(tr, te, pairs)
         fit, cal = train_test_split(
             tr, test_size=CALIB_FRACTION, stratify=inp.y[tr], random_state=split_seed + 10 * r + k
@@ -90,23 +100,21 @@ def selective_run(
         thr = guaranteed_threshold(p_cal.max(1), ok_cal, target, delta)
         ok_te = p_te.argmax(1) == inp.y[te]
         accepted = p_te.max(1) >= thr.threshold
-        folds.append(
-            {
-                "repeat": r,
-                "fold": k,
-                "n_fit": len(fit),
-                "n_calib": len(cal),
-                "min_certifiable_n": min_certifiable_n(len(cal), target, delta),
-                "threshold": thr.threshold,
-                "calib_coverage": thr.calib_coverage,
-                "risk_bound": thr.risk_bound,
-                "test_accuracy": float(ok_te.mean()),
-                "coverage": float(accepted.mean()),
-                "n_accepted": int(accepted.sum()),
-                "selective_accuracy": float(ok_te[accepted].mean()) if accepted.any() else math.nan,
-            }
-        )
-        rows += [
+        fold = {
+            "repeat": r,
+            "fold": k,
+            "n_fit": len(fit),
+            "n_calib": len(cal),
+            "min_certifiable_n": min_certifiable_n(len(cal), target, delta),
+            "threshold": thr.threshold,
+            "calib_coverage": thr.calib_coverage,
+            "risk_bound": thr.risk_bound,
+            "test_accuracy": float(ok_te.mean()),
+            "coverage": float(accepted.mean()),
+            "n_accepted": int(accepted.sum()),
+            "selective_accuracy": float(ok_te[accepted].mean()) if accepted.any() else math.nan,
+        }
+        fold_rows = [
             {
                 "image_id": manifest["image_id"].iloc[i],
                 "repeat": r,
@@ -118,8 +126,11 @@ def selective_run(
             }
             for j, i in enumerate(te)
         ]
-    out = project_root() / "results" / "method" / tag / dataset
-    out.mkdir(parents=True, exist_ok=True)
+        tmp = part.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"fold": fold, "rows": fold_rows}))
+        tmp.replace(part)
+        rows += fold_rows
+        folds.append(fold)
     pd.DataFrame(rows).to_csv(out / f"{method}__selective.csv", index=False, float_format="%.6f")
     summary = pd.DataFrame(folds)
     summary.to_csv(out / f"{method}__selective_folds.csv", index=False, float_format="%.6f")

@@ -7,6 +7,8 @@ Stages:
   summary    inner stacked log-loss / accuracy of every screened method
   outer      promoted methods on the existing 5x5 outer folds (each configuration once)
   confirm    the single winner on fresh 5x5 seeds (``FRESH_SEED``), never used before
+  ablate     the winner's ablations on outer repeat 0 (explanation only, not selection)
+  selective  certified "refer to expert" coverage (SGR on a 20% calibration split)
 
 All stages purge near-duplicates of each fold's test images from its training fold.
 """
@@ -24,8 +26,10 @@ from spermtriage.config import project_root
 from spermtriage.method import experiment
 from spermtriage.method.features import extended_shape, frames_and_shape, view_features
 from spermtriage.method.run_study import INNER_K
+from spermtriage.method.selective95 import selective_run
 
 SCREEN_TAG, OUTER_TAG, CONFIRM_TAG = "x95-screen", "x95", "x95-confirm"
+ABLATION_TAG, SELECTIVE_TAG = "x95-ablations", "x95-selective"
 
 
 def screen_summary(dataset: str, tag: str = SCREEN_TAG) -> pd.DataFrame:
@@ -50,7 +54,10 @@ def screen_summary(dataset: str, tag: str = SCREEN_TAG) -> pd.DataFrame:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["features", "screen", "summary", "outer", "confirm"])
+    ap.add_argument(
+        "stage",
+        choices=["features", "screen", "summary", "outer", "confirm", "ablate", "selective"],
+    )
     ap.add_argument("--dataset", nargs="*", default=["hushem"])
     ap.add_argument("--methods", nargs="*", default=["anifa"])
     ap.add_argument("--backbone", default="dinov2_vits14", help="features stage only")
@@ -72,6 +79,11 @@ def main() -> None:
             print(screen_summary(ds).to_string(index=False, float_format="%.3f"))
         elif args.stage == "outer":
             experiment.run(ds, args.methods, OUTER_TAG, repeats=5, inner_k=k, purge=True)
+        elif args.stage == "ablate":
+            experiment.run(ds, args.methods, ABLATION_TAG, repeats=1, inner_k=k, purge=True)
+        elif args.stage == "selective":
+            for method in args.methods:
+                selective_run(ds, method, inner_k=k, tag=SELECTIVE_TAG)
         elif args.stage == "confirm":
             experiment.run(
                 ds,

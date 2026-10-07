@@ -533,3 +533,26 @@ def test_experiment_run_resumes_from_fold_checkpoints(tiny_project, tiny_spec, m
     assert len(calls) == 7  # only the two missing folds were recomputed
     again = pd.read_csv(out / "shape_only__predictions.csv")
     pd.testing.assert_frame_equal(first, again)
+
+
+def test_selective_run_writes_certified_coverage(tiny_project, tiny_spec, monkeypatch):
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method import selective95
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    y = manifest["label_idx"].to_numpy()
+    rng = np.random.default_rng(0)
+    inp = Inputs(
+        y=y,
+        anisotropy=rng.uniform(0, 1, len(y)),
+        shape=rng.normal(0, 1, (len(y), len(FEATURE_NAMES))) + 3 * y[:, None],
+    )
+    monkeypatch.setattr(selective95, "load_inputs", lambda *a, **k: inp)
+    folds = selective95.selective_run("tiny", "shape_only", inner_k=3, repeats=1, purge=False)
+    assert len(folds) == 5
+    # 36 images -> ~6 calibration images per fold: nothing can be certified.
+    assert (folds.min_certifiable_n > folds.n_calib).all() and (folds.coverage == 0).all()
+    again = selective95.selective_run("tiny", "shape_only", inner_k=3, repeats=1, purge=False)
+    pd.testing.assert_frame_equal(folds, again)  # resumed from the fold checkpoints
