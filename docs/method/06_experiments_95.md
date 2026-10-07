@@ -786,3 +786,12 @@ used for anything before (`results/method/x95-confirm/hushem/`):
 **Caveat.** This is repeat 0 of the original seeds, where the joint SVM looked best. On
 fresh seeds its total advantage over AniFA shrank to +0.5 pts, so the "+6 for one kernel"
 row is the least stable entry in the table.
+
+**SMIDS reporting runs (rule 4).** `concat_svm`: 88.1 ± 1.3% (351.6 errors per repeat) vs
+AniFA purged 87.8 ± 1.4% (360.6). That is +0.3 pts, t = 0.60, p = 0.55; McNemar b/c 108/98,
+112/89, 104/95, 119/105, 107/118. Its pooled coverage at 95% is 56.3% vs AniFA's 76.6%.
+`anifa_plus_concat` and `concat_svm_tuned` follow.
+
+**Figure.** `results/method/x95/figures/accuracy_coverage.png`
+(`scripts/figure_coverage_95.py`) shows the pooled accuracy-coverage curves for AniFA, the
+joint SVM and H12. The certified points are added once queues 5 and 6 finish.

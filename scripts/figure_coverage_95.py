@@ -93,14 +93,19 @@ def certified(ds: str) -> list[dict]:
 
 def main() -> None:
     plt.rcParams.update({"font.size": 10, "axes.edgecolor": INK_2, "text.color": INK})
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4.2), facecolor=SURFACE, sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.6), facecolor=SURFACE, sharey=True)
     points = []
+    curves_end = {
+        ds: {n: float(c.accuracy.iloc[-1]) for n, c in curves(ds).items()}
+        for ds in ("hushem", "smids")
+    }
     names = ("HuSHeM (216)", "SMIDS (2,947)")
     for ax, ds, title in zip(axes, ("hushem", "smids"), names, strict=True):
         ax.set_facecolor(SURFACE)
         ax.grid(True, color=GRID, linewidth=0.8)
         ax.axhline(95, color=INK_2, linewidth=1, linestyle=(0, (4, 3)), zorder=1)
-        ax.text(1, 95.4, "95% target", color=INK_2, fontsize=9)
+        ax.text(3, 94.7, "95% target", color=INK_2, fontsize=9, va="top")
+        ends = []
         for name, c in curves(ds).items():
             ax.plot(
                 100 * c.coverage,
@@ -111,11 +116,16 @@ def main() -> None:
                 label=name,
                 zorder=2,
             )
-            end = c.iloc[-1]
+            ends.append([100 * c.accuracy.iloc[-1], name])
+        # Direct labels at the line ends, spread apart so they never overlap.
+        ends.sort()
+        for i in range(1, len(ends)):
+            ends[i][0] = max(ends[i][0], ends[i - 1][0] + 1.6)
+        for y, name in ends:
             ax.annotate(
-                f"{name} {100 * end.accuracy:.1f}%",
-                (100, 100 * end.accuracy),
-                xytext=(4, 0),
+                f"{name} {100 * curves_end[ds][name]:.1f}%",
+                (100, y),
+                xytext=(6, 0),
                 textcoords="offset points",
                 va="center",
                 fontsize=8,
@@ -138,7 +148,7 @@ def main() -> None:
         ax.set_title(title, loc="left", color=INK, fontsize=11)
         ax.set_xlim(0, 100)
         ax.set_ylim(75, 100.5)
-        ax.set_xlabel("Coverage (% of images accepted, most confident first)", color=INK_2)
+        ax.set_xlabel("Coverage: % of images accepted, most confident first", color=INK_2)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
         ax.tick_params(colors=INK_2)
@@ -146,14 +156,14 @@ def main() -> None:
     axes[0].legend(loc="lower left", frameon=False, fontsize=9)
     fig.text(
         0.01,
-        0.005,
-        "Lines: pooled outer predictions, 25 folds (descriptive). "
-        "Dots: certified operating points (SGR, 95%, δ = 0.05), mean coverage and "
+        0.01,
+        "Lines: pooled outer predictions, 25 folds (descriptive).\n"
+        "Dots: certified operating points (SGR, 95%, δ = 0.05): mean coverage and "
         "realised accuracy over 25 test folds; HuSHeM cross-fitted (approximate).",
         fontsize=7.5,
         color=INK_2,
     )
-    fig.tight_layout(rect=(0, 0.04, 0.93, 1))
+    fig.tight_layout(rect=(0, 0.08, 0.95, 1), w_pad=9)
     out = ROOT / "x95" / "figures"
     out.mkdir(parents=True, exist_ok=True)
     fig.savefig(out / "accuracy_coverage.png", dpi=160, facecolor=SURFACE)
