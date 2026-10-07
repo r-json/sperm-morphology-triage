@@ -529,3 +529,20 @@ the best single backbone and adds nothing.
 * **H7 is negative** (expected +0.3 to +1). Pruning confident-learning suspects inside the
   training folds lowers accuracy slightly and harms calibration. Test labels stay noisy, so
   a model that agrees with the cleaned labels is not rewarded.
+
+### Decision rules for after the screens (fixed 2026-10-07 20:15, before any promotion)
+
+1. **Promotion** (per dataset): as defined above, applied once all screens of that dataset
+   have finished (HuSHeM: H1, H2, H3, H10, H11, H11b, H11c; SMIDS: H5, H7, H11, H11c).
+2. **The winner** is the promoted configuration with the lowest inner log-loss in the screen.
+   It is fixed before any promoted configuration touches the outer test folds. Outer results
+   are reported, with Holm, but never used to choose. If nothing is promoted on a dataset,
+   AniFA (purged) stays its best method.
+3. **Outer 5×5** runs each promoted configuration once. The paired references are AniFA
+   purged and AniFA v1.
+4. **Both datasets in the table.** Every configuration promoted on one dataset is also run
+   once on the other dataset's outer folds, for reporting only.
+5. **Confirmation.** Only the winner is re-run on fresh seeds 20251010-20251014, together
+   with AniFA (purged) as its paired reference on those same folds.
+6. **After the winner is fixed:** its ablations (repeat 0) and the certified-coverage run
+   (`selective95`).
