@@ -1,24 +1,26 @@
 dataset,label,vs,n_common_folds,diff_pts,corrected_t,p,mcnemar_b_c,mcnemar_repeats_p_lt_05,p_holm,family
-hushem,"Joint SVM, tuned (`concat_svm_tuned`, winner)",AniFA (purged),25,3.976744,1.755722,0.091893,17/9; 20/6; 17/9; 13/7; 14/7,1,0.643250,vs AniFA (purged)
+hushem,"Joint SVM, tuned (`concat_svm_tuned`, winner)",AniFA (purged),25,3.976744,1.755722,0.091893,17/9; 20/6; 17/9; 13/7; 14/7,1,0.735143,vs AniFA (purged)
 hushem,Joint SVM (`concat_svm`),AniFA (purged),25,2.579281,1.020193,0.317811,13/7; 17/6; 16/8; 12/12; 11/8,1,1.000000,vs AniFA (purged)
 hushem,AniFA + joint SVM stack (`anifa_plus_concat`),AniFA (purged),25,1.936575,0.812432,0.424530,12/6; 15/6; 10/7; 7/10; 8/2,0,1.000000,vs AniFA (purged)
-hushem,"Frozen DINOv2 raw, LR (purged)",AniFA (purged),25,-9.171247,-3.013834,0.006005,12/35; 18/33; 14/35; 13/32; 12/33,5,0.054044,vs AniFA (purged)
-hushem,Kılıç-lite (purged),AniFA (purged),25,-31.484144,-6.566166,0.000001,10/78; 9/74; 7/74; 6/74; 6/78,5,0.000009,vs AniFA (purged)
+hushem,"Frozen DINOv2 raw, LR (purged)",AniFA (purged),25,-9.171247,-3.013834,0.006005,12/35; 18/33; 14/35; 13/32; 12/33,5,0.060049,vs AniFA (purged)
+hushem,Kılıç-lite (purged),AniFA (purged),25,-31.484144,-6.566166,0.000001,10/78; 9/74; 7/74; 6/74; 6/78,5,0.000010,vs AniFA (purged)
 hushem,AniFA v1 (published),AniFA (purged),25,0.095137,0.066935,0.947188,5/2; 4/2; 3/3; 2/5; 2/3,0,1.000000,vs AniFA (purged)
+smids,"Joint SVM, tuned (`concat_svm_tuned`, winner)",AniFA (purged),25,0.312026,0.519897,0.607898,118/109; 107/96; 112/112; 120/106; 124/112,0,1.000000,vs AniFA (purged)
 smids,Joint SVM (`concat_svm`),AniFA (purged),25,0.305280,0.601070,0.553428,108/98; 112/89; 104/95; 119/105; 107/118,0,1.000000,vs AniFA (purged)
 smids,AniFA + joint SVM stack (`anifa_plus_concat`),AniFA (purged),25,0.379914,0.990760,0.331687,48/44; 56/38; 52/49; 63/46; 58/44,0,1.000000,vs AniFA (purged)
-smids,"Frozen DINOv2 raw, LR (purged)",AniFA (purged),25,-2.525084,-2.994500,0.006287,132/230; 149/220; 148/217; 152/221; 132/197,5,0.054044,vs AniFA (purged)
-smids,Kılıç-lite (purged),AniFA (purged),25,-5.171880,-5.679412,0.000008,155/310; 154/297; 151/304; 147/296; 149/311,5,0.000075,vs AniFA (purged)
+smids,"Frozen DINOv2 raw, LR (purged)",AniFA (purged),25,-2.525084,-2.994500,0.006287,132/230; 149/220; 148/217; 152/221; 132/197,5,0.060049,vs AniFA (purged)
+smids,Kılıç-lite (purged),AniFA (purged),25,-5.171880,-5.679412,0.000008,155/310; 154/297; 151/304; 147/296; 149/311,5,0.000083,vs AniFA (purged)
 smids,AniFA v1 (published),AniFA (purged),25,0.210492,0.694170,0.494241,23/15; 32/24; 41/33; 51/48; 30/26,0,1.000000,vs AniFA (purged)
 hushem,AniFA (purged),AniFA v1 (published),25,-0.095137,-0.066935,0.947188,2/5; 2/4; 3/3; 5/2; 3/2,0,1.000000,vs AniFA v1
-hushem,"Joint SVM, tuned (`concat_svm_tuned`, winner)",AniFA v1 (published),25,3.881607,1.831453,0.079475,15/10; 19/7; 17/9; 16/7; 16/8,1,0.556325,vs AniFA v1
+hushem,"Joint SVM, tuned (`concat_svm_tuned`, winner)",AniFA v1 (published),25,3.881607,1.831453,0.079475,15/10; 19/7; 17/9; 16/7; 16/8,1,0.635800,vs AniFA v1
 hushem,Joint SVM (`concat_svm`),AniFA v1 (published),25,2.484144,1.042946,0.307365,11/8; 16/7; 14/6; 15/12; 13/9,0,1.000000,vs AniFA v1
 hushem,AniFA + joint SVM stack (`anifa_plus_concat`),AniFA v1 (published),25,1.841438,0.737216,0.468138,10/7; 14/7; 12/9; 11/11; 10/3,0,1.000000,vs AniFA v1
-hushem,"Frozen DINOv2 raw, LR (purged)",AniFA v1 (published),25,-9.266385,-2.893784,0.007976,12/38; 17/34; 14/35; 16/32; 13/33,5,0.071782,vs AniFA v1
-hushem,Kılıç-lite (purged),AniFA v1 (published),25,-31.579281,-6.883902,0.000000,8/79; 6/73; 6/73; 8/73; 7/78,5,0.000004,vs AniFA v1
+hushem,"Frozen DINOv2 raw, LR (purged)",AniFA v1 (published),25,-9.266385,-2.893784,0.007976,12/38; 17/34; 14/35; 16/32; 13/33,5,0.079758,vs AniFA v1
+hushem,Kılıç-lite (purged),AniFA v1 (published),25,-31.579281,-6.883902,0.000000,8/79; 6/73; 6/73; 8/73; 7/78,5,0.000005,vs AniFA v1
 smids,AniFA (purged),AniFA v1 (published),25,-0.210492,-0.694170,0.494241,15/23; 24/32; 33/41; 48/51; 26/30,0,1.000000,vs AniFA v1
+smids,"Joint SVM, tuned (`concat_svm_tuned`, winner)",AniFA v1 (published),25,0.101534,0.142480,0.887890,115/114; 104/101; 102/110; 110/99; 118/110,0,1.000000,vs AniFA v1
 smids,Joint SVM (`concat_svm`),AniFA v1 (published),25,0.094789,0.150447,0.881669,104/102; 97/82; 94/93; 106/95; 111/126,0,1.000000,vs AniFA v1
 smids,AniFA + joint SVM stack (`anifa_plus_concat`),AniFA v1 (published),25,0.169422,0.369661,0.714877,47/51; 51/41; 53/58; 69/55; 68/58,0,1.000000,vs AniFA v1
-smids,"Frozen DINOv2 raw, LR (purged)",AniFA v1 (published),25,-2.735576,-2.884890,0.008144,128/234; 147/226; 142/219; 140/212; 130/199,5,0.071782,vs AniFA v1
-smids,Kılıç-lite (purged),AniFA v1 (published),25,-5.382372,-5.388697,0.000016,149/312; 144/295; 147/308; 136/288; 147/313,5,0.000156,vs AniFA v1
+smids,"Frozen DINOv2 raw, LR (purged)",AniFA v1 (published),25,-2.735576,-2.884890,0.008144,128/234; 147/226; 142/219; 140/212; 130/199,5,0.079758,vs AniFA v1
+smids,Kılıç-lite (purged),AniFA v1 (published),25,-5.382372,-5.388697,0.000016,149/312; 144/295; 147/308; 136/288; 147/313,5,0.000171,vs AniFA v1
 hushem,"Joint SVM, tuned, fresh seeds","AniFA (purged), fresh seeds",25,0.539112,0.159461,0.874640,14/12; 14/12; 20/12; 10/11; 7/12,0,0.874640,fresh seeds: winner vs AniFA (purged)

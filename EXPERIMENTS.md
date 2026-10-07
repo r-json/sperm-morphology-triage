@@ -91,3 +91,4 @@ Protocol: group-aware stratified 5-fold CV (perceptual-hash groups), repeated wi
 | 2026-10-07 16:39 | x95-ablations | hushem | shape_only [purged] | outer | 1 | 474d3a0 | inner acc 83.0 ± 1.7; OUTER acc 82.8 ± 5.4 (n folds 5) |
 | 2026-10-07 17:07 | x95 | smids | concat_svm [purged] | outer | 1 | 276526d | inner acc 88.1 ± 0.4; OUTER acc 88.1 ± 1.3 (n folds 25) |
 | 2026-10-07 18:08 | x95 | smids | anifa_plus_concat [purged] | outer | 1 | 276526d | inner acc 88.2 ± 0.3; OUTER acc 88.1 ± 1.2 (n folds 25) |
+| 2026-10-07 21:56 | x95 | smids | concat_svm_tuned [purged] | outer | 1 | 276526d | inner acc 88.2 ± 0.4; OUTER acc 88.1 ± 1.3 (n folds 25) |

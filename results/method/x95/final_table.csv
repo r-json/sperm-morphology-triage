@@ -10,6 +10,7 @@ hushem,"AniFA (purged), fresh seeds",x95-confirm,anifa,25,86.5751,4.1653,29.0000
 hushem,"Joint SVM, tuned, fresh seeds",x95-confirm,concat_svm_tuned,25,87.1142,4.9147,27.8000,29.1667
 smids,AniFA v1 (published),v1,anifa,25,87.9749,1.4970,354.4000,77.1429
 smids,AniFA (purged),x95,anifa,25,87.7644,1.3890,360.6000,76.6271
+smids,"Joint SVM, tuned (`concat_svm_tuned`, winner)",x95,concat_svm_tuned,25,88.0764,1.2684,351.4000,52.9623
 smids,Joint SVM (`concat_svm`),x95,concat_svm,25,88.0696,1.2945,351.6000,56.2878
 smids,AniFA + joint SVM stack (`anifa_plus_concat`),x95,anifa_plus_concat,25,88.1443,1.1774,349.4000,78.0862
 smids,"Frozen DINOv2 raw, LR (purged)",x95,frozen_raw_lr,25,85.2393,1.3301,435.0000,63.3186
