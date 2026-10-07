@@ -704,3 +704,36 @@ pts, on both datasets.
 
 **Descriptive companion.** The same score on the main outer predictions gives the pooled
 accuracy-coverage curve.
+
+### Fresh-seed confirmation on HuSHeM - the winner's advantage does NOT replicate (2026-10-08 00:36)
+
+The winner and AniFA (purged), on 5×5 folds from seeds 20251010-20251014, which were never
+used for anything before (`results/method/x95-confirm/hushem/`):
+
+| HuSHeM | Original seeds (outer) | **Fresh seeds (confirmation)** |
+| --- | --- | --- |
+| AniFA (purged) | 85.9 ± 4.6 (30.4 errors per repeat) | **86.6 ± 4.2** (29.0) |
+| `concat_svm_tuned` | 89.9 ± 4.2 (21.8) | **87.1 ± 4.9** (27.8) |
+| Difference, corrected t, p | +4.0, 1.76, 0.092 | **+0.5, 0.16, 0.87** |
+| McNemar b/c per repeat | 17/9, 20/6, 17/9, 13/7, 14/7 (b - c = +43) | 14/12, 14/12, 20/12, 10/11, 7/12 (b - c = +6) |
+| Pooled coverage at 95% accuracy | 41.5% vs 69.4% | 29.2% vs 68.9% |
+
+**Conclusion.**
+
+* **The +4.0-point gain of the original folds is not confirmed.** On untouched folds the
+  winner and AniFA are statistically indistinguishable (+0.5 pts).
+* **Why.** The winner was the best of about 15 HuSHeM configurations screened on the
+  original repeat-0 folds, then evaluated on that same seed set. Its advantage there was
+  partly specific to those partitions: a winner's curse that the pre-registered
+  confirmation step was designed to catch, and did.
+* **The winner's inner estimates were optimistic** (inner 89.7% vs outer 87.1% on the fresh
+  seeds), while AniFA's stacked inner estimate is pessimistic (85.2 vs 86.6).
+* **Honest HuSHeM estimate:** about 86.5-87% for both. AniFA remains the better triage model
+  by a wide margin (pooled coverage at 95%: 69% vs 29%).
+* **Consequences for reporting.**
+  * The fresh-seed numbers are the unbiased ones for the winner; the original-seed 89.9% is
+    reported, labelled as selection-biased.
+  * No HuSHeM method in this push beats AniFA after confirmation.
+  * The remaining queued runs (ablations, SMIDS reporting runs, certified coverage, H12) go
+    ahead as pre-registered. They describe the methods but cannot change this conclusion.
+  * GPU fine-tuning (H4/H6) is the remaining untested lever.
