@@ -622,3 +622,23 @@ would defer everything, whatever the model. HuSHeM therefore gets:
   (n ≈ 172 ≥ 104), labelled as approximate.
 
 The SMIDS certified-coverage run (n_calib ≈ 470) follows once the SMIDS winner is known.
+
+### H11c SMIDS result and the SMIDS promotion decision (2026-10-07 23:03)
+
+| Method | Inner acc. | Per fold | Inner log-loss | Meets rule (acc. ≥ 88.4, log-loss < 0.321)? |
+| --- | --- | --- | --- | --- |
+| `anifa` (purged, reference) | 87.4 ± 0.6 | 88.3 / 87.5 / 87.1 / 86.9 / 87.1 | **0.321** | - |
+| `concat_svm_tuned` (H11c) | **88.2** ± 0.3 | 88.5 / 88.2 / 87.8 / 87.8 / 88.5 | 0.394 | no (+0.8 pts; log-loss worse) |
+| `concat_svm` (H11) | 88.2 ± 0.4 | | 0.402 | no |
+| `concat_svm_mask` (H5) | 87.2 ± 1.0 | | 0.443 | no |
+| `concat_svm_cl` (H7) | 87.7 ± 0.6 | | 0.453 | no |
+
+**Nothing is promoted on SMIDS.** AniFA (purged, 87.8 ± 1.4% outer) remains the best SMIDS
+method under the rules. On SMIDS, H11c picked a wider bandwidth (m = 0.5) in 4 of 5 folds
+and λ = 2 in 2 folds. The joint SVM is consistently about 0.8 pts more accurate in inner CV
+but worse calibrated.
+
+**Queue 5** (`scripts/x95_queue_5.sh`, after queue 4): SMIDS certified coverage
+(`selective95`, 5×5, 20% calibration split) for `anifa`, the SMIDS best method, and for
+`concat_svm` as H11's representative (`concat_svm_tuned` would cost about 4 h more). Both are
+reported; neither is chosen by test results.
