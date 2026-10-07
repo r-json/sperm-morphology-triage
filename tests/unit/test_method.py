@@ -591,3 +591,33 @@ def test_fit_predict_returns_training_oof_and_crossfit_run(tiny_project, tiny_sp
     monkeypatch.setattr(selective95, "near_duplicate_pairs", lambda ds: np.zeros((0, 2), int))
     folds = selective95.crossfit_run("tiny", "shape_only", inner_k=3, repeats=1, reference_tag=None)
     assert len(folds) == 5 and (folds.n_calib > 20).all()
+
+
+def test_agreement_deferral_scores_and_pipeline(tiny_project, tiny_spec, monkeypatch):
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method import selective95
+
+    a = pd.DataFrame({"pred": [0, 1, 2], "label_idx": [0, 1, 1], "confidence": [0.9, 0.6, 0.8]})
+    b = pd.DataFrame({"pred": [0, 2, 2], "label_idx": [0, 1, 1], "confidence": [0.7, 0.9, 0.5]})
+    score, correct = selective95.agreement_scores(a, b)
+    assert np.allclose(score, [0.7, -1.0, 0.5]) and correct.tolist() == [True, True, False]
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    y = manifest["label_idx"].to_numpy()
+    rng = np.random.default_rng(0)
+    inp = Inputs(
+        y=y,
+        anisotropy=rng.uniform(0, 1, len(y)),
+        canon=rng.normal(0, 1, (len(y), 8, 6)) + 2 * y[:, None, None],
+        shape=rng.normal(0, 1, (len(y), len(FEATURE_NAMES))) + 3 * y[:, None],
+    )
+    monkeypatch.setattr(selective95, "load_inputs", lambda *a, **k: inp)
+    monkeypatch.setattr(selective95, "near_duplicate_pairs", lambda ds: np.zeros((0, 2), int))
+    for m in ("shape_only", "anifa"):
+        selective95.selective_run("tiny", m, inner_k=3, repeats=1, purge=False)
+        selective95.crossfit_run("tiny", m, inner_k=3, repeats=1, reference_tag=None)
+    for kind in ("selective", "crossfit"):
+        folds = selective95.agreement_sgr("tiny", "shape_only", "anifa", kind=kind)
+        assert len(folds) == 5 and folds.agreement_rate.between(0, 1).all()

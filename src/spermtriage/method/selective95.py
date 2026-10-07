@@ -81,6 +81,7 @@ def selective_run(
     manifest = load_manifest(dataset)
     pairs = near_duplicate_pairs(dataset) if purge else np.zeros((0, 2), dtype=np.int64)
     rows: list[dict] = []
+    calib: list[dict] = []
     folds: list[dict] = []
     t0 = time.time()
     out = project_root() / "results" / "method" / tag / dataset
@@ -91,6 +92,7 @@ def selective_run(
         if part.exists():  # crash-resumable, like experiment.run
             saved = json.loads(part.read_text())
             rows += saved["rows"]
+            calib += saved["calib"]
             folds.append(saved["fold"])
             continue
         tr = purge_train(tr, te, pairs)
@@ -131,12 +133,17 @@ def selective_run(
             }
             for j, i in enumerate(te)
         ]
+        calib_rows = _pred_rows(manifest, inp.y, cal, p_cal, r, k)
         tmp = part.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"fold": fold, "rows": fold_rows}))
+        tmp.write_text(json.dumps({"fold": fold, "rows": fold_rows, "calib": calib_rows}))
         tmp.replace(part)
         rows += fold_rows
+        calib += calib_rows
         folds.append(fold)
     pd.DataFrame(rows).to_csv(out / f"{method}__selective.csv", index=False, float_format="%.6f")
+    pd.DataFrame(calib).to_csv(
+        out / f"{method}__selective_calib.csv", index=False, float_format="%.6f"
+    )
     summary = pd.DataFrame(folds)
     summary.to_csv(out / f"{method}__selective_folds.csv", index=False, float_format="%.6f")
     acc_rows = summary[summary.n_accepted > 0]
@@ -223,12 +230,100 @@ def crossfit_run(
             "n_accepted": int(accepted.sum()),
             "selective_accuracy": float(ok_te[accepted].mean()) if accepted.any() else math.nan,
         }
+        saved = {
+            "fold": fold,
+            "calib": _pred_rows(manifest, inp.y, tr, res.oof, r, k),
+            "test": _pred_rows(manifest, inp.y, te, res.proba, r, k),
+        }
         tmp = part.with_suffix(".tmp")
-        tmp.write_text(json.dumps(fold))
+        tmp.write_text(json.dumps(saved))
         tmp.replace(part)
-        folds.append(fold)
-    summary = pd.DataFrame(folds)
+        folds.append(saved)
+    summary = pd.DataFrame([f["fold"] for f in folds])
     summary.to_csv(out / f"{method}__crossfit_folds.csv", index=False, float_format="%.6f")
+    for key in ("calib", "test"):
+        pd.DataFrame([row for f in folds for row in f[key]]).to_csv(
+            out / f"{method}__crossfit_{key}.csv", index=False, float_format="%.6f"
+        )
+    return summary
+
+
+def _pred_rows(
+    manifest: pd.DataFrame, y: np.ndarray, idx: np.ndarray, proba: np.ndarray, r: int, k: int
+) -> list[dict]:
+    return [
+        {
+            "image_id": manifest["image_id"].iloc[i],
+            "repeat": r,
+            "fold": k,
+            "label_idx": int(y[i]),
+            "pred": int(proba[j].argmax()),
+            "confidence": float(proba[j].max()),
+        }
+        for j, i in enumerate(idx)
+    ]
+
+
+def agreement_scores(a: pd.DataFrame, b: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """H12: (score, correct) for predicting ``a``'s class, accepted only when ``b`` agrees.
+    Rows must be aligned (same images, same order)."""
+    agree = a["pred"].to_numpy() == b["pred"].to_numpy()
+    score = np.where(agree, np.minimum(a["confidence"], b["confidence"]), -1.0)
+    return score, (a["pred"] == a["label_idx"]).to_numpy()
+
+
+def agreement_sgr(
+    dataset: str,
+    method_a: str,
+    method_b: str,
+    kind: str = "selective",
+    tag: str = "x95-selective",
+    target: float = TARGET,
+    delta: float = DELTA,
+) -> pd.DataFrame:
+    """H12 from saved predictions only (no refitting). ``kind`` = "selective" (20% split) or
+    "crossfit" (training-fold OOF, approximate)."""
+    out = project_root() / "results" / "method" / tag / dataset
+    if kind == "selective":
+        files = {"calib": "__selective_calib.csv", "test": "__selective.csv"}
+    else:
+        files = {"calib": "__crossfit_calib.csv", "test": "__crossfit_test.csv"}
+    keys = ["repeat", "fold", "image_id"]
+    data = {
+        part: [
+            pd.read_csv(out / f"{m}{suffix}").sort_values(keys).reset_index(drop=True)
+            for m in (method_a, method_b)
+        ]
+        for part, suffix in files.items()
+    }
+    rows = []
+    for (r, k), cal_a in data["calib"][0].groupby(["repeat", "fold"]):
+        sel = {
+            part: [d[(d.repeat == r) & (d.fold == k)].reset_index(drop=True) for d in pair]
+            for part, pair in data.items()
+        }
+        for part in sel:
+            assert (sel[part][0]["image_id"] == sel[part][1]["image_id"]).all()
+        s_cal, ok_cal = agreement_scores(*sel["calib"])
+        thr = guaranteed_threshold(s_cal, ok_cal, target, delta)
+        s_te, ok_te = agreement_scores(*sel["test"])
+        accepted = s_te >= thr.threshold
+        rows.append(
+            {
+                "repeat": r,
+                "fold": k,
+                "n_calib": len(cal_a),
+                "threshold": thr.threshold,
+                "coverage": float(accepted.mean()),
+                "n_accepted": int(accepted.sum()),
+                "selective_accuracy": float(ok_te[accepted].mean()) if accepted.any() else math.nan,
+                "agreement_rate": float((s_te > -1).mean()),
+            }
+        )
+    summary = pd.DataFrame(rows)
+    summary.to_csv(
+        out / f"agree_{method_a}__{method_b}__{kind}_folds.csv", index=False, float_format="%.6f"
+    )
     return summary
 
 

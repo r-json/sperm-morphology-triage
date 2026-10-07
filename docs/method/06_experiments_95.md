@@ -675,3 +675,32 @@ the outer run's (a determinism check), so the test folds are not looked at again
   errors much worse than AniFA's logistic stack. The pooled coverage at which accuracy
   reaches 95% drops from 69% to 41%. For the "refer to expert" target, AniFA's probabilities
   are the better triage score, even though its top-1 accuracy is lower.
+
+**`anifa_plus_concat` (HuSHeM outer).** 87.9 ± 4.4%, 26.2 errors per repeat; +1.9 pts vs
+AniFA purged, t = 0.81, p = 0.42. Pooled coverage at 95% is 60.8%: between AniFA (69.4%) and
+the winner (41.5%) on both accuracy and triage quality.
+
+### H12 - Agreement deferral for the certified "refer to expert" rule (pre-registered 2026-10-08 00:00, before running)
+
+**Motivation.** The winner is the most accurate model, but its confidence ranks errors
+poorly. AniFA ranks errors well, and the two make partly different errors.
+
+**Rule.**
+
+* **Prediction:** the winner's class ŷ.
+* **Score:** s = min(p_winner(ŷ), p_AniFA(ŷ)) if both predict ŷ, else -1 (disagreements
+  are referred first).
+* **Threshold:** SGR (95%, δ = 0.05) picks it on the same calibration data as the
+  single-model runs.
+  * SMIDS: the 20% calibration split of `selective95` (`concat_svm` stands in for the
+    winner there, see queue 5).
+  * HuSHeM: the cross-fitted training-fold OOF (approximate).
+* **No refitting.** Both members' calibration and test predictions are saved by the
+  selective runs, and the agreement rule is evaluated once from them
+  (`selective95.agreement_sgr`).
+
+**Expected:** coverage at certified ≥ 95% higher than the better single model's by 5 to 15
+pts, on both datasets.
+
+**Descriptive companion.** The same score on the main outer predictions gives the pooled
+accuracy-coverage curve.
