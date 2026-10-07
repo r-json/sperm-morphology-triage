@@ -390,3 +390,32 @@ Estimated total: about 3 h.
 | `concat_svm_vitl` | H11 on ViT-L/14 frame-averaged features | 0 to +2 |
 
 Same grid as H11. Screened in queue 2 (`scripts/x95_queue_2.sh`), which starts after queue 1.
+
+### SMIDS screen: H11, H7, H5 (pre-registered 2026-10-07 16:50, before running)
+
+**Conditions.** SMIDS outer repeat 0, inner 3-fold, purged training folds, inner scores only.
+The promotion rule is the same as for HuSHeM, applied separately per dataset.
+
+| Method | Idea | Expected gain (inner acc. vs `anifa`) |
+| --- | --- | --- |
+| `anifa` (reference) | v1 method, purged | - |
+| `concat_svm` (H11) | joint RBF-SVM on [deep PCA ‖ shape] | +0.5 to +2 (SMIDS has 14× more training data, so the stack's meta-learner is less starved than on HuSHeM) |
+| `concat_svm_cl` (H7) | as H11, but each fit first drops the training images that confident learning flags. The OOF probabilities come from a 3-fold CV of the same model *inside that training set*. Test labels are never touched | +0.3 to +1 (bounded: test labels stay noisy) |
+| `concat_svm_mask` (H5) | as H11, but on ViT-S views of the head with everything outside the dilated head mask replaced by the image's background colour, aimed at debris and multi-head errors (35% of sampled errors) | +0.5 to +2 |
+
+**Costs.** H5 needs SMIDS ViT-S view re-extraction (about 65 min CPU); the others take
+minutes. **Inference.** H7 as H11 (1.6 s per image); H5 adds the masking (< 5 ms).
+
+**Purged HuSHeM baselines (queue 1, outer 5×5).** AniFA 85.9 ± 4.6% (30.4 errors per
+repeat; v1 86.0 ± 4.8%, 30.2), frozen raw LR 76.8 ± 5.1% (v1 77.2), Kılıç-lite 54.5 ± 8.5%
+(v1 54.8). The three same-cell HuSHeM pairs did not measurably inflate v1.
+
+**H1 (ViT-B) screen.** `anifa_vitb`: 83.4 ± 1.7% inner accuracy, log-loss 0.478 (`anifa`
+82.4, 0.454). It is not promoted, because its log-loss is worse. The ViT-B deep LR alone
+(78.6-80.1% per fold) is no better than ViT-S, so a larger frozen backbone adds nothing under
+AniFA's combiner.
+
+**H5 masking check (before the run).** Masked views of 12 random SMIDS images (4 per class)
+were inspected (scratch figure). Heads are kept; tails, debris and neighbouring cells are
+replaced by background. This also removes the midpiece and tail, which may carry Abnormal
+evidence, so H5 could plausibly come out negative.

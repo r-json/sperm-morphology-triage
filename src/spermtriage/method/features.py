@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
+from scipy import ndimage
 
 from spermtriage.config import load_dataset_spec, project_root
 from spermtriage.data.images import read_rgb
@@ -92,6 +93,23 @@ def extended_shape(dataset: str) -> np.ndarray:
     return arr
 
 
+MASK_DILATION = 0.04  # of the image side: ~5 px on SMIDS (170 px), keeps the head outline
+
+
+def mask_background(img: np.ndarray) -> np.ndarray:
+    """H5: keep the dilated head region; paint the rest with the median colour of the
+    pixels outside it (the slide background). Images without a mask are returned unchanged."""
+    mask = head_mask(img)
+    if not mask.any():
+        return img
+    r = max(1, round(MASK_DILATION * min(img.shape[:2])))
+    yy, xx = np.mgrid[-r : r + 1, -r : r + 1]
+    keep = ndimage.binary_dilation(mask, structure=xx**2 + yy**2 <= r * r)
+    out = img.copy()
+    out[~keep] = np.median(img[~keep], axis=0).astype(img.dtype)
+    return out
+
+
 def _atomic_save(path: Path, arr: np.ndarray) -> None:
     tmp = path.with_name(path.name + ".tmp.npy")
     np.save(tmp, arr)
@@ -107,11 +125,14 @@ def view_features(
     batch_images: int = 8,
     checkpoint_every: int = 200,
     device: str | None = None,
+    masked: bool = False,
 ) -> np.ndarray:
     """Per-view features, checkpointed every ``checkpoint_every`` images so an interrupted
     run (crash, suspend) resumes where it stopped. Writes are atomic. Uses CUDA when
-    available (the Colab runbook); results match the CPU path up to float rounding."""
-    tag = "canon" if anchored else "d4"
+    available (the Colab runbook); results match the CPU path up to float rounding.
+    ``masked`` (H5) replaces everything outside the dilated head mask by the background
+    colour before the views are sampled."""
+    tag = ("canon" if anchored else "d4") + ("mask" if masked else "")
     path = cache_dir() / f"{dataset}__{backbone}__{tag}.npy"
     partial = path.with_name(path.stem + ".partial.npy")
     manifest = load_manifest(dataset)
@@ -138,6 +159,8 @@ def view_features(
 
     for k in range(start, len(manifest)):
         img = read_rgb(spec.extracted_dir / manifest["relpath"].iloc[k])
+        if masked:
+            img = mask_background(img)
         r = frames.iloc[k]
         fr = Frame(
             (r["cx"], r["cy"]), r["phi0"], r["anisotropy"], (1.0, 1.0), bool(r["mask_found"])

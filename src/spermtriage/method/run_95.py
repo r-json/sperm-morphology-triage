@@ -54,6 +54,7 @@ def main() -> None:
     ap.add_argument("--dataset", nargs="*", default=["hushem"])
     ap.add_argument("--methods", nargs="*", default=["anifa"])
     ap.add_argument("--backbone", default="dinov2_vits14", help="features stage only")
+    ap.add_argument("--masked", action="store_true", help="features stage: H5 masked views")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     for ds in args.dataset:
@@ -61,7 +62,7 @@ def main() -> None:
         if args.stage == "features":
             frames, _ = frames_and_shape(ds)
             extended_shape(ds)
-            view_features(ds, args.backbone, True, frames, checkpoint_every=24)
+            view_features(ds, args.backbone, True, frames, checkpoint_every=24, masked=args.masked)
         elif args.stage == "screen":
             experiment.run(
                 ds, args.methods, SCREEN_TAG, repeats=1, inner_only=True, inner_k=k, purge=True

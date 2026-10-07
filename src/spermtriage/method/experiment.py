@@ -28,6 +28,7 @@ from spermtriage.data.integrity import load_manifest
 from spermtriage.method.classify import (
     Inputs,
     Learner,
+    cl_pruned,
     concat_svm,
     deep_lr,
     fit_predict,
@@ -47,6 +48,7 @@ SPLIT_SEED = 20251005
 FRESH_SEED = 20251010  # confirmation seeds 20251010-20251014, never used for selection
 N_FOLDS = 5
 VITB, VITL = "canon@dinov2_vitb14", "canon@dinov2_vitl14"
+MASKED = "canon@dinov2_vits14+mask"
 
 METHODS: dict[str, Callable[[], list[Learner]]] = {
     # Proposed method.
@@ -79,6 +81,10 @@ METHODS: dict[str, Callable[[], list[Learner]]] = {
     # H11b: the joint SVM on the larger backbones' frame-averaged features.
     "concat_svm_vitb": lambda: [concat_svm(VITB)],
     "concat_svm_vitl": lambda: [concat_svm(VITL)],
+    # SMIDS screen. H7: confident-learning pruning inside every training fit; H5: views of
+    # the head with the background masked out (ViT-S).
+    "concat_svm_cl": lambda: [cl_pruned(concat_svm("canon"))],
+    "concat_svm_mask": lambda: [concat_svm(MASKED)],
 }
 
 
@@ -123,7 +129,8 @@ def load_inputs(
     assert len(raw) == len(m) == len(res)
     extra = {"resnet50_raw": res}
     for bk in extra_backbones:
-        extra[f"canon@{bk}"] = view_features(dataset, bk, True, frames)
+        base, masked = bk.removesuffix("+mask"), bk.endswith("+mask")
+        extra[f"canon@{bk}"] = view_features(dataset, base, True, frames, masked=masked)
     if need_shape2:
         extra["shape2"] = extended_shape(dataset)
     return Inputs(

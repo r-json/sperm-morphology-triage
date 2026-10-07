@@ -359,3 +359,32 @@ def test_requirements_find_every_learner_input():
     assert not need_d4 and shape2
     assert extra == ["dinov2_vitb14", "dinov2_vitl14"]
     assert requirements(["anifa_unanchored_d4"])[0]
+
+
+def test_cl_pruning_drops_flipped_training_labels():
+    from spermtriage.method.classify import CLPruned, svm_model
+
+    rng = np.random.default_rng(0)
+    n = 300
+    y = np.repeat(np.arange(3), n // 3)
+    X = rng.normal(0, 1, (n, 5)) + 3 * y[:, None]
+    noisy = y.copy()
+    flipped = rng.choice(n, 15, replace=False)
+    noisy[flipped] = (noisy[flipped] + 1) % 3
+    model = CLPruned(svm_model({"C": 1.0, "gamma": "scale"}, 0), seed=0).fit(X, noisy)
+    assert 10 <= model.n_pruned_ <= 30
+    assert (model.predict(X) == y).mean() > 0.95
+
+
+def test_mask_background_keeps_head_and_flattens_the_rest():
+    from spermtriage.method.experiment import requirements
+    from spermtriage.method.features import mask_background
+
+    img = pear()
+    out = mask_background(img)
+    mask = head_mask(img)
+    assert np.array_equal(out[mask], img[mask])
+    far = np.ones_like(mask)
+    far[20:-20, 20:-20] = False  # image border, far from the central head
+    assert len(np.unique(out[far].reshape(-1, 3), axis=0)) == 1
+    assert requirements(["concat_svm_mask"])[1] == ["dinov2_vits14+mask"]

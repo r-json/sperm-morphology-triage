@@ -14,13 +14,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
-from sklearn.base import BaseEstimator, ClassifierMixin
+from sklearn.base import BaseEstimator, ClassifierMixin, clone
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
@@ -282,6 +282,46 @@ def concat_svm(source: str = "canon") -> Learner:
             [deep_matrix(inp, idx, source, hp["beta"]), inp.shape[idx]]  # type: ignore[index]
         ),
         model,
+    )
+
+
+class CLPruned(ClassifierMixin, BaseEstimator):
+    """H7: before fitting, drop the training images that confident learning (Northcutt et
+    al., 2021) flags as likely mislabelled. The flags come from 3-fold out-of-fold
+    probabilities of the same model *within this training set*, so nothing outside it is
+    used. Test labels are never touched."""
+
+    def __init__(self, base: Any = None, seed: int = 0) -> None:
+        self.base = base
+        self.seed = seed
+
+    def fit(self, X: np.ndarray, y: np.ndarray) -> CLPruned:
+        from spermtriage.method.analysis import confident_learning  # avoids an import cycle
+
+        cv = StratifiedKFold(3, shuffle=True, random_state=self.seed)
+        oof = cross_val_predict(clone(self.base), X, y, cv=cv, method="predict_proba")
+        proba = np.zeros((len(y), int(y.max()) + 1))
+        proba[:, np.unique(y)] = oof
+        keep = np.ones(len(y), dtype=bool)
+        keep[confident_learning(proba, y)["suspect_rows"]] = False
+        self.n_pruned_ = int((~keep).sum())
+        self.model_ = clone(self.base).fit(X[keep], y[keep])
+        self.classes_ = self.model_.classes_
+        return self
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        return self.model_.predict_proba(X)
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return self.model_.predict(X)
+
+
+def cl_pruned(learner: Learner) -> Learner:
+    return Learner(
+        f"{learner.name}_cl",
+        learner.grid,
+        learner.features,
+        lambda hp, seed: CLPruned(learner.model(hp, seed), seed),
     )
 
 
