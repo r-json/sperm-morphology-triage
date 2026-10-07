@@ -572,3 +572,41 @@ empty/NUL files), since commits are now followed by `sync`.
 * **Observation for the hardware.** Temperatures read 73 °C (CPU and GPU) right after the
   reboot and 60 °C at idle a few minutes later. Both freezes happened under sustained CPU
   load with no kernel message. A thermal or amdgpu-driver cause is plausible but unconfirmed.
+
+### H11c HuSHeM result and the HuSHeM promotion decision (2026-10-07 22:21)
+
+| Method | Inner acc. | Per fold | Inner log-loss | Selected (λ, m) |
+| --- | --- | --- | --- | --- |
+| `concat_svm_tuned` (H11c) | **91.2 ± 2.0** | 91.3 / 91.8 / 87.8 / 93.1 / 91.8 | **0.393** | λ = 1 in 5/5 folds; m = 0.5 in 4/5 |
+| `concat_svm` (H11) | 90.1 ± 2.2 | 91.3 / 87.7 / 87.8 / 92.5 / 91.2 | 0.419 | (λ = 1, m = 1 fixed) |
+
+The H11c gain (+1.1 pts, within its expected 0 to +1.5) comes from a wider RBF bandwidth;
+the shape-block weight stayed at 1.
+
+**Rule applied to every HuSHeM screen** (log-loss < 0.454 and accuracy ≥ 83.4%; at most 3,
+best by inner log-loss):
+
+| Rank | Method | Inner acc. | Inner log-loss | Meets rule | Decision |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `concat_svm_tuned` | 91.2 | 0.393 | yes | **promoted - winner** |
+| 2 | `concat_svm` | 90.1 | 0.419 | yes | promoted |
+| 3 | `anifa_plus_concat` | 85.5 | 0.429 | yes | promoted |
+| 4 | `concat_svm_vitl` | 88.8 | 0.430 | yes | not promoted (4th; cap of 3) |
+| - | all others | ≤ 83.8 | ≥ 0.454 | no | - |
+
+**Fixed now, before any outer run:**
+
+* **Winner:** `concat_svm_tuned`. Fresh-seed confirmation, certified coverage and the
+  ablations below refer to it.
+* **Ablation reference.** The pre-registered ablations are variants of `concat_svm` (λ = 1,
+  m = 1). The winner differs from that reference only by H11c's two grid dimensions, so
+  `concat_svm` vs `concat_svm_tuned` is itself the H11c ablation.
+
+**Queue 4** (`scripts/x95_queue_4.sh`, starts after queue 3):
+
+1. HuSHeM outer 5×5 for the 3 promoted configurations.
+2. Fresh-seed confirmation on HuSHeM: winner + AniFA (purged), seeds 20251010-14.
+3. HuSHeM ablations on repeat 0 (tag `x95-ablations`): `concat_no_shape`,
+   `concat_single_view`, `concat_unanchored_d4`, `concat_raw`, `shape_only` (purged).
+4. Certified coverage on HuSHeM: winner and AniFA (`selective95`, tag `x95-selective`).
+5. SMIDS outer 5×5 for the 3 configurations, reported only (rule 4).
