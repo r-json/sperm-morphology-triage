@@ -329,3 +329,33 @@ def test_view_pooled_lr_and_concat_svm_on_synthetic_data():
     model = ViewPooledLR(C=0.1).fit(X, y)
     perm = np.hstack([canon[:, ::-1].reshape(n, -1), np.full((n, 8), 1 / 8)])
     assert np.allclose(model.predict_proba(X), model.predict_proba(perm))
+
+
+def test_certifiability_floor_and_coverage_curve():
+    from spermtriage.evaluation.selective import clopper_pearson_upper
+    from spermtriage.method.selective95 import coverage_at, coverage_curve, min_certifiable_n
+
+    m = min_certifiable_n(590)
+    d = 0.05 / math.ceil(math.log2(590))
+    assert clopper_pearson_upper(0, m, d) < 0.05 <= clopper_pearson_upper(0, m - 1, d)
+    assert min_certifiable_n(34) == 35  # HuSHeM-sized calibration splits: nothing certifiable
+    pred = pd.DataFrame(
+        {
+            "label_idx": [0, 0, 1, 1],
+            "pred": [0, 1, 1, 1],
+            "prob_0": [0.99, 0.6, 0.2, 0.05],
+            "prob_1": [0.01, 0.4, 0.8, 0.95],
+        }
+    )
+    curve = coverage_curve(pred)
+    assert curve.selective_accuracy.iloc[-1] == pytest.approx(0.75)
+    assert coverage_at(pred, 0.95) == pytest.approx(0.75)
+
+
+def test_requirements_find_every_learner_input():
+    from spermtriage.method.experiment import requirements
+
+    need_d4, extra, shape2 = requirements(["concat_svm_vitb", "anifa_vitl", "anifa_shape2"])
+    assert not need_d4 and shape2
+    assert extra == ["dinov2_vitb14", "dinov2_vitl14"]
+    assert requirements(["anifa_unanchored_d4"])[0]

@@ -58,3 +58,6 @@ Protocol: group-aware stratified 5-fold CV (perceptual-hash groups), repeated wi
 | 2026-10-07 06:11 | x95-screen | hushem | anifa_plus_shape2lr [purged] | inner | 1 | b8da0d8 | inner acc 83.8 ± 2.6 |
 | 2026-10-07 06:12 | x95-screen | hushem | shape2_only [purged] | inner | 1 | b8da0d8 | inner acc 81.6 ± 2.9 |
 | 2026-10-07 06:13 | x95-screen | hushem | shape_only [purged] | inner | 1 | b8da0d8 | inner acc 83.0 ± 1.7 |
+| 2026-10-07 08:18 | x95-screen | hushem | anifa_viewpool [purged] | inner | 1 | 59fa641 | inner acc 82.4 ± 3.3 |
+| 2026-10-07 08:20 | x95-screen | hushem | concat_svm [purged] | inner | 1 | 59fa641 | inner acc 90.1 ± 2.2 |
+| 2026-10-07 08:21 | x95-screen | hushem | anifa_plus_concat [purged] | inner | 1 | 59fa641 | inner acc 85.5 ± 3.6 |

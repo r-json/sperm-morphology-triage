@@ -1,0 +1,166 @@
+"""Secondary target of the 95% push: the certified "refer to expert" rule (SGR) for a method.
+
+Protocol, matching the main study (``evaluation/selective.py``). In every outer fold (same
+folds, purged training fold):
+
+1. A stratified 20% calibration split is carved from the training fold.
+2. The method (all of its nested selection included) is fitted on the remaining 80%.
+3. SGR (Geifman & El-Yaniv, 2017) picks the max-softmax threshold on the calibration split, so
+   that, with probability ≥ 1 - δ over the calibration draw, accepted test predictions are at
+   least ``target`` accurate.
+4. The threshold is applied once to the test fold: coverage and realised selective accuracy.
+
+``min_certifiable_n`` gives the smallest number of error-free accepted calibration samples
+that SGR could certify. Below it a fold defers everything by construction, which is the case
+for HuSHeM's ~34-image calibration splits.
+
+A descriptive (not certified) pooled accuracy-coverage curve of the main outer predictions is
+given by ``coverage_curve``.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import time
+
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+from spermtriage.config import project_root
+from spermtriage.data.integrity import load_manifest
+from spermtriage.evaluation.selective import (
+    clopper_pearson_upper,
+    guaranteed_threshold,
+    max_coverage_at_accuracy,
+    risk_coverage_curve,
+)
+from spermtriage.method.classify import fit_predict
+from spermtriage.method.experiment import (
+    METHODS,
+    SPLIT_SEED,
+    load_inputs,
+    outer_splits,
+    requirements,
+)
+from spermtriage.method.leakage import near_duplicate_pairs, purge_train
+from spermtriage.repro import git_commit
+
+TARGET, DELTA, CALIB_FRACTION = 0.95, 0.05, 0.20
+
+
+def min_certifiable_n(n_calib: int, target: float = TARGET, delta: float = DELTA) -> int:
+    """Smallest m such that 0 errors in m accepted calibration samples is certified by SGR's
+    union-bounded Clopper-Pearson test (δ split over ceil(log2 n) steps); n_calib + 1 if none."""
+    d = delta / max(1, math.ceil(math.log2(max(n_calib, 2))))
+    for m in range(1, n_calib + 1):
+        if clopper_pearson_upper(0, m, d) < 1 - target:
+            return m
+    return n_calib + 1
+
+
+def selective_run(
+    dataset: str,
+    method: str,
+    inner_k: int,
+    tag: str = "x95-selective",
+    repeats: int = 5,
+    target: float = TARGET,
+    delta: float = DELTA,
+    purge: bool = True,
+    split_seed: int = SPLIT_SEED,
+) -> pd.DataFrame:
+    need_d4, extra, need_shape2 = requirements([method])
+    inp = load_inputs(dataset, "dinov2_vits14", need_d4, extra, need_shape2)
+    manifest = load_manifest(dataset)
+    pairs = near_duplicate_pairs(dataset) if purge else np.zeros((0, 2), dtype=np.int64)
+    rows, folds = [], []
+    t0 = time.time()
+    for r, k, tr, te in outer_splits(dataset, repeats, split_seed):
+        tr = purge_train(tr, te, pairs)
+        fit, cal = train_test_split(
+            tr, test_size=CALIB_FRACTION, stratify=inp.y[tr], random_state=split_seed + 10 * r + k
+        )
+        res = fit_predict(
+            METHODS[method](), inp, fit, np.concatenate([cal, te]), inner_k, seed=r * 10 + k
+        )
+        p_cal, p_te = res.proba[: len(cal)], res.proba[len(cal) :]
+        ok_cal = p_cal.argmax(1) == inp.y[cal]
+        thr = guaranteed_threshold(p_cal.max(1), ok_cal, target, delta)
+        ok_te = p_te.argmax(1) == inp.y[te]
+        accepted = p_te.max(1) >= thr.threshold
+        folds.append(
+            {
+                "repeat": r,
+                "fold": k,
+                "n_fit": len(fit),
+                "n_calib": len(cal),
+                "min_certifiable_n": min_certifiable_n(len(cal), target, delta),
+                "threshold": thr.threshold,
+                "calib_coverage": thr.calib_coverage,
+                "risk_bound": thr.risk_bound,
+                "test_accuracy": float(ok_te.mean()),
+                "coverage": float(accepted.mean()),
+                "n_accepted": int(accepted.sum()),
+                "selective_accuracy": float(ok_te[accepted].mean()) if accepted.any() else math.nan,
+            }
+        )
+        rows += [
+            {
+                "image_id": manifest["image_id"].iloc[i],
+                "repeat": r,
+                "fold": k,
+                "label_idx": int(inp.y[i]),
+                "pred": int(p_te[j].argmax()),
+                "confidence": float(p_te[j].max()),
+                "accepted": bool(accepted[j]),
+            }
+            for j, i in enumerate(te)
+        ]
+    out = project_root() / "results" / "method" / tag / dataset
+    out.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_csv(out / f"{method}__selective.csv", index=False, float_format="%.6f")
+    summary = pd.DataFrame(folds)
+    summary.to_csv(out / f"{method}__selective_folds.csv", index=False, float_format="%.6f")
+    acc_rows = summary[summary.n_accepted > 0]
+    (out / f"{method}__selective_meta.json").write_text(
+        json.dumps(
+            {
+                "method": method,
+                "dataset": dataset,
+                "target": target,
+                "delta": delta,
+                "calib_fraction": CALIB_FRACTION,
+                "purge_near_duplicates": purge,
+                "split_seed": split_seed,
+                "code_commit": git_commit(project_root()),
+                "seconds": round(time.time() - t0, 1),
+                "coverage_mean": float(summary.coverage.mean()),
+                "coverage_sd": float(summary.coverage.std(ddof=1)),
+                "folds_with_any_acceptance": int((summary.n_accepted > 0).sum()),
+                "pooled_selective_accuracy": float(
+                    (acc_rows.selective_accuracy * acc_rows.n_accepted).sum()
+                    / max(acc_rows.n_accepted.sum(), 1)
+                ),
+                "accuracy_80pct_training_mean": float(summary.test_accuracy.mean()),
+            },
+            indent=1,
+        )
+    )
+    return summary
+
+
+def coverage_curve(predictions: pd.DataFrame) -> pd.DataFrame:
+    """Pooled (all folds and repeats) accuracy-coverage curve of outer predictions, by max
+    softmax probability. Descriptive only: thresholds are not fitted on held-out data."""
+    probs = predictions.filter(like="prob_").to_numpy()
+    correct = (predictions["pred"] == predictions["label_idx"]).to_numpy()
+    cov, risk = risk_coverage_curve(probs.max(1), correct)
+    return pd.DataFrame({"coverage": cov, "selective_accuracy": 1 - risk})
+
+
+def coverage_at(predictions: pd.DataFrame, target: float = TARGET) -> float:
+    probs = predictions.filter(like="prob_").to_numpy()
+    correct = (predictions["pred"] == predictions["label_idx"]).to_numpy()
+    return max_coverage_at_accuracy(probs.max(1), correct, target)

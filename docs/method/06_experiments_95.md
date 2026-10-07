@@ -355,3 +355,38 @@ H1, H3, H10 and H11 screens have all finished. At most 3 HuSHeM configurations a
 5. Purged 5×5 outer baselines on SMIDS.
 
 Estimated total: about 3 h.
+
+### H10/H11 screen result (2026-10-07 16:21; `results/method/x95-screen/hushem/`)
+
+| Method | Inner acc. (5 folds) | Per fold | Inner log-loss |
+| --- | --- | --- | --- |
+| `anifa` (reference) | 82.4 ± 3.0 | 82.1 / 79.5 / 79.7 / 86.1 / 84.8 | 0.454 |
+| **`concat_svm` (H11)** | **90.1 ± 2.2** | 91.3 / 87.7 / 87.8 / 92.5 / 91.2 | **0.419** |
+| `anifa_plus_concat` (H11) | 85.5 ± 3.6 | 89.6 / 81.9 / 82.6 / 89.0 / 84.2 | 0.429 |
+| `anifa_viewpool` (H10) | 82.4 ± 3.3 | 81.5 / 78.9 / 80.2 / 87.3 / 84.2 | 0.458 |
+
+**Reading (screen only; promotion is decided once all screens finish).**
+
+* **H10 is level with AniFA,** within its expected range. Averaging the classifier's outputs
+  over views gives what averaging the features gives.
+* **H11 (`concat_svm`) beats AniFA in all 5 folds,** by +7.7 pts inner accuracy, with lower
+  log-loss. It meets the promotion rule, and its gain far exceeds the expected 0-2 pts.
+* **Interpretation.** In AniFA, deep and shape evidence meet only in a logistic meta-learner
+  over two sets of class probabilities, fitted on about 140 OOF rows. A single RBF kernel over
+  both lets them interact. For example, a shape-ambiguous Tapered/Pyriform head can be
+  resolved by its texture neighbourhood.
+* **Adding AniFA's members back into a stack** (`anifa_plus_concat`) is worse than
+  `concat_svm` alone, consistent with the weak meta-learner seen in H2.
+* **Caveat.** The inner accuracy of a single learner is the OOF accuracy of the
+  hyperparameters chosen on the same inner folds (18 combinations), so it is optimistic by
+  perhaps 1-2 pts. AniFA's stack estimate carries a similar selection over 15 combinations.
+  The outer folds will settle it.
+
+### H11b - The joint SVM on larger backbones (pre-registered 2026-10-07 16:30, before running)
+
+| Method | Learner | Expected gain (inner acc. vs `concat_svm`) |
+| --- | --- | --- |
+| `concat_svm_vitb` | H11 on ViT-B/14 frame-averaged features | 0 to +2 |
+| `concat_svm_vitl` | H11 on ViT-L/14 frame-averaged features | 0 to +2 |
+
+Same grid as H11. Screened in queue 2 (`scripts/x95_queue_2.sh`), which starts after queue 1.

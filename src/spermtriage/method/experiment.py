@@ -76,14 +76,16 @@ METHODS: dict[str, Callable[[], list[Learner]]] = {
     # H11: one RBF-SVM on deep PCA + shape (ViT-S), alone and stacked with AniFA's members.
     "concat_svm": lambda: [concat_svm("canon")],
     "anifa_plus_concat": lambda: [deep_lr("canon"), shape_svm(), concat_svm("canon")],
+    # H11b: the joint SVM on the larger backbones' frame-averaged features.
+    "concat_svm_vitb": lambda: [concat_svm(VITB)],
+    "concat_svm_vitl": lambda: [concat_svm(VITL)],
 }
 
 
 def requirements(methods: list[str]) -> tuple[bool, list[str], bool]:
     """(needs D4 views, extra backbones' canonical views, needs extended shape)."""
     learners = [learner for name in methods for learner in METHODS[name]()]
-    prefix = "deep_canon@"
-    extra = sorted({lr.name.removeprefix(prefix) for lr in learners if lr.name.startswith(prefix)})
+    extra = sorted({lr.name.split("canon@", 1)[1] for lr in learners if "canon@" in lr.name})
     return (
         any("d4" in m for m in methods),
         extra,
