@@ -795,3 +795,9 @@ AniFA purged 87.8 ± 1.4% (360.6). That is +0.3 pts, t = 0.60, p = 0.55; McNemar
 **Figure.** `results/method/x95/figures/accuracy_coverage.png`
 (`scripts/figure_coverage_95.py`) shows the pooled accuracy-coverage curves for AniFA, the
 joint SVM and H12. The certified points are added once queues 5 and 6 finish.
+
+**SMIDS `anifa_plus_concat` (reporting run).** 88.1 ± 1.2% (349.4 errors per repeat) vs
+AniFA purged 87.8 ± 1.4%: +0.4 pts, t = 0.99, p = 0.33; McNemar b/c 48/44, 56/38, 52/49,
+63/46, 58/44. It is the only configuration whose pooled coverage at 95% (78.1%) is at least
+AniFA's (76.6%). On SMIDS the logistic stack keeps AniFA's good confidence ranking while
+absorbing a little of the joint SVM's accuracy.
