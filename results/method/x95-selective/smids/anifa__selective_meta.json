@@ -1,0 +1,16 @@
+{
+ "method": "anifa",
+ "dataset": "smids",
+ "target": 0.95,
+ "delta": 0.05,
+ "calib_fraction": 0.2,
+ "purge_near_duplicates": true,
+ "split_seed": 20251005,
+ "code_commit": "ada5a4e9bf6cd08de920dde8d52549d0f0a8b3bc",
+ "seconds": 1188.9,
+ "coverage_mean": 0.3453268107392593,
+ "coverage_sd": 0.24180204108813666,
+ "folds_with_any_acceptance": 18,
+ "pooled_selective_accuracy": 0.9738600628930818,
+ "accuracy_80pct_training_mean": 0.8759472820926015
+}

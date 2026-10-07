@@ -806,3 +806,27 @@ absorbing a little of the joint SVM's accuracy.
 repeat) vs AniFA purged 87.8 ± 1.4%: +0.3 pts, Holm p = 1.0; pooled coverage at 95%: 53.0%.
 Every joint-SVM variant sits within 0.4 pts of AniFA on SMIDS. Queue 4 is complete; queue 5
 (SMIDS certified coverage) started at 05:56.
+
+### Certified coverage on SMIDS: AniFA (queue 5, finished 06:31)
+
+SGR at 95%, δ = 0.05, on a 20% calibration split of each purged training fold (about 467
+images; floor about 102 error-free accepted images). The threshold is applied once to the
+test fold. Results are in `results/method/x95-selective/smids/`.
+
+| | AniFA (purged; fitted on 80% of each training fold) |
+| --- | --- |
+| Certified coverage, mean ± SD over 25 folds | **34.5 ± 24.2%** |
+| Folds certifying anything | 18 / 25 |
+| Realised accuracy on accepted test images, pooled | **97.4%** (fold range 95.9-99.2%; no fold below 95%) |
+| Overall test accuracy of the 80%-trained model | 87.6% |
+
+**Reading.**
+
+* **The guarantee held in every fold.**
+* **The coverage is limited by the certificate, not by the model.** The descriptive pooled
+  curve reaches 95% at 77% coverage. But SGR's union bound over ⌈log₂ 467⌉ = 9 binary-search
+  steps cannot certify a threshold unless about 102 accepted calibration images carry almost
+  no errors. Folds whose top quarter of the calibration split contains two or more errors
+  certify nothing.
+* **Context (not paired).** The main study's fine-tuned MobileNetV3 certified 42.7% at 98.1%
+  on its own splits.
