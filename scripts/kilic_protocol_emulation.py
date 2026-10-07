@@ -99,11 +99,12 @@ def main() -> None:
         print(f"\n{ds}: nested 5x5 kilic_lite (honest) = {100 * nested:.1f}%")
         for dup in (False, True):
             dd = d[d.oversampled_before_split == dup]
+            best = dd.loc[dd.acc_70_30.idxmax()]
+            copies = 100 * dd.test_rows_with_copy_in_train.mean()
             print(
                 f"  oversampled={dup}: median of 12 configs {100 * dd.acc_70_30.median():.1f}%, "
-                f"best-of-12 {100 * dd.acc_70_30.max():.1f}% "
-                f"({dd.loc[dd.acc_70_30.idxmax(), 'selector']}+{dd.loc[dd.acc_70_30.idxmax(), 'classifier']}); "
-                f"test rows with an exact copy in train: {100 * dd.test_rows_with_copy_in_train.mean():.0f}%"
+                f"best-of-12 {100 * best.acc_70_30:.1f}% ({best.selector}+{best.classifier}); "
+                f"test rows with an exact copy in train: {copies:.0f}%"
             )
 
 
