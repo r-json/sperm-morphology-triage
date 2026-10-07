@@ -437,3 +437,22 @@ to explain it; they are not used for selection.
 Refactoring `concat_svm` for these variants left it unchanged. Fold 0 of the HuSHeM screen,
 recomputed after the change, gives the same inner accuracy (0.91329) and the same selected
 hyperparameters.
+
+### H11c - Kernel weighting inside the joint SVM (pre-registered 2026-10-07 17:00, before running)
+
+**Hypothesis.** `concat_svm` concatenates n_pca whitened deep components with 39 standardised
+shape descriptors. Its RBF kernel is therefore a product of a deep kernel and a shape kernel,
+with a relative weight fixed implicitly by the block sizes and a bandwidth fixed at
+γ = 1 / (d · Var X). Choosing the shape-block weight λ and a bandwidth multiplier m inside
+the nested CV should fit the deep/shape balance to the dataset.
+
+* **Kernel.** k(x, x') = exp(-m γ₀ (‖d - d'‖² + λ² ‖s - s'‖²)).
+* **Grid.** n_pca {16, 32, 64} × C {1, 10, 100} × β {0, ∞} × λ {0.5, 1, 2} × m {0.5, 1, 2}
+  (162 settings, all selected by inner log-loss).
+* **Expected gain** (inner acc. vs `concat_svm`): 0 to +1.5 pts. The risk is more selection
+  noise from a 9× larger grid on about 140 inner-training images.
+* **Inference cost:** as H11.
+
+| Method | Learner |
+| --- | --- |
+| `concat_svm_tuned` | ViT-S joint SVM with λ and m in the grid (HuSHeM and SMIDS screens) |

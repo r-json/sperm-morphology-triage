@@ -22,7 +22,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.svm import SVC
 
 from spermtriage.method.canonical import N_VIEWS, frame_weights
@@ -287,6 +287,73 @@ def concat_svm(source: str = "canon", with_shape: bool = True) -> Learner:
             "beta": [0.0, math.inf] if _is_canon(source) else [math.inf],
         },
         feats,
+        model,
+    )
+
+
+class ScaledGammaSVC(ClassifierMixin, BaseEstimator):
+    """RBF-SVM whose bandwidth is ``gamma_mult`` times scikit-learn's ``"scale"`` value,
+    1 / (n_features · Var X), computed on the training data."""
+
+    def __init__(self, C: float = 1.0, gamma_mult: float = 1.0) -> None:
+        self.C = C
+        self.gamma_mult = gamma_mult
+
+    def fit(self, X: np.ndarray, y: np.ndarray) -> ScaledGammaSVC:
+        X = np.asarray(X)
+        gamma = self.gamma_mult / (X.shape[1] * max(float(X.var()), 1e-12))
+        self.svc_ = SVC(C=self.C, gamma=gamma).fit(X, y)
+        self.classes_ = self.svc_.classes_
+        return self
+
+    def decision_function(self, X: np.ndarray) -> np.ndarray:
+        return self.svc_.decision_function(X)
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return self.svc_.predict(X)
+
+
+def concat_svm_tuned(source: str = "canon") -> Learner:
+    """H11c: ``concat_svm`` with the shape block's kernel weight λ and the bandwidth
+    multiplier m chosen in the nested CV: k = exp(-m γ0 (‖Δdeep‖² + λ² ‖Δshape‖²))."""
+    n_shape = len(SHAPE_NAMES)
+
+    def model(hp: dict[str, Any], seed: int) -> Any:
+        lam = hp["shape_weight"]
+        pre = ColumnTransformer(
+            [
+                (
+                    "deep",
+                    make_pipeline(
+                        StandardScaler(),
+                        CappedPCA(n_components=hp["n_pca"], whiten=True, random_state=seed),
+                    ),
+                    slice(0, -n_shape),
+                ),
+                (
+                    "shape",
+                    make_pipeline(StandardScaler(), FunctionTransformer(lambda z: lam * z)),
+                    slice(-n_shape, None),
+                ),
+            ]
+        )
+        svc = ScaledGammaSVC(C=hp["C"], gamma_mult=hp["gamma_mult"])
+        return make_pipeline(
+            pre, CalibratedClassifierCV(svc, method="sigmoid", cv=3, ensemble=False)
+        )
+
+    return Learner(
+        f"concat_svm_tuned_{source}",
+        {
+            "n_pca": [16, 32, 64],
+            "C": [1.0, 10.0, 100.0],
+            "beta": [0.0, math.inf],
+            "shape_weight": [0.5, 1.0, 2.0],
+            "gamma_mult": [0.5, 1.0, 2.0],
+        },
+        lambda inp, idx, hp: np.hstack(
+            [deep_matrix(inp, idx, source, hp["beta"]), inp.shape[idx]]  # type: ignore[index]
+        ),
         model,
     )
 

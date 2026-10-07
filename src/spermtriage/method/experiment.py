@@ -30,6 +30,7 @@ from spermtriage.method.classify import (
     Learner,
     cl_pruned,
     concat_svm,
+    concat_svm_tuned,
     deep_lr,
     fit_predict,
     kilic_lite,
@@ -85,6 +86,8 @@ METHODS: dict[str, Callable[[], list[Learner]]] = {
     # the head with the background masked out (ViT-S).
     "concat_svm_cl": lambda: [cl_pruned(concat_svm("canon"))],
     "concat_svm_mask": lambda: [concat_svm(MASKED)],
+    # H11c: shape-block kernel weight and bandwidth multiplier in the nested grid.
+    "concat_svm_tuned": lambda: [concat_svm_tuned("canon")],
     # Ablations of H11 (run on outer repeat 0 once the winner is fixed; not used to select).
     "concat_no_shape": lambda: [concat_svm("canon", with_shape=False)],
     "concat_single_view": lambda: [concat_svm("canon_single")],

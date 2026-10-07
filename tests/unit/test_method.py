@@ -470,3 +470,33 @@ def test_h8_ensemble_weight_chosen_inside_training_fold(tiny_project, tiny_spec,
     assert len(w) == 5 and (w.w_cpu >= 0.9).all()  # the useless member gets ~no weight
     pred = pd.read_csv(out / "ens_anifa__ft__predictions.csv")
     assert len(pred) == n and (pred.pred == pred.label_idx).all()
+
+
+def test_tuned_joint_svm_reduces_to_concat_svm_at_unit_weights():
+    from sklearn.svm import SVC
+
+    from spermtriage.method.classify import ScaledGammaSVC, concat_svm, concat_svm_tuned
+
+    rng = np.random.default_rng(2)
+    n, d = 90, 12
+    y = np.repeat(np.arange(3), n // 3)
+    X = rng.normal(0, 1, (n, 7)) + y[:, None]
+    assert np.allclose(
+        ScaledGammaSVC(C=3.0).fit(X, y).decision_function(X),
+        SVC(C=3.0, gamma="scale").fit(X, y).decision_function(X),
+    )
+    inp = Inputs(
+        y=y,
+        anisotropy=rng.uniform(0, 1, n),
+        canon=rng.normal(0, 1, (n, 8, d)) + y[:, None, None],
+        shape=rng.normal(0, 1, (n, len(FEATURE_NAMES))) + y[:, None],
+    )
+    idx = rng.permutation(n)
+    base, tuned = concat_svm(), concat_svm_tuned()
+    hp = {"n_pca": 8, "C": 10.0, "gamma": "scale", "beta": 0.0}
+    hp_t = {**hp, "shape_weight": 1.0, "gamma_mult": 1.0}
+    pa = base.model(hp, 0).fit(base.features(inp, idx[:70], hp), y[idx[:70]])
+    pb = tuned.model(hp_t, 0).fit(tuned.features(inp, idx[:70], hp_t), y[idx[:70]])
+    xa, xb = base.features(inp, idx[70:], hp), tuned.features(inp, idx[70:], hp_t)
+    assert np.allclose(pa.predict_proba(xa), pb.predict_proba(xb), atol=1e-8)
+    assert len(tuned.combos()) == 162
