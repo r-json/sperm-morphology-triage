@@ -1,0 +1,3 @@
+dataset,errors_anifa,errors_ft,both_wrong,phi,yule_q,oracle_acc,avg50_acc
+hushem,26,45,12,0.2306,0.6061,0.9444,0.8843
+smids,340,359,184,0.4630,0.8850,0.9376,0.8945
