@@ -621,3 +621,57 @@ def test_agreement_deferral_scores_and_pipeline(tiny_project, tiny_spec, monkeyp
     for kind in ("selective", "crossfit"):
         folds = selective95.agreement_sgr("tiny", "shape_only", "anifa", kind=kind)
         assert len(folds) == 5 and folds.agreement_rate.between(0, 1).all()
+
+
+def test_report95_summary_paired_tests_and_screen_summary(tiny_project, tiny_spec):
+    import json
+
+    from spermtriage.config import project_root
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method.report95 import holm_family, paired, summarise
+    from spermtriage.method.run_95 import screen_summary
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    y = manifest["label_idx"].to_numpy()
+    rng = np.random.default_rng(0)
+    out = project_root() / "results" / "method" / "t" / "tiny"
+    out.mkdir(parents=True)
+    for name, flip in (("good", 0.05), ("bad", 0.4)):
+        rows = []
+        for r in range(2):
+            for k in range(5):
+                idx = np.arange(k, len(y), 5)
+                pred = np.where(rng.random(len(idx)) < flip, (y[idx] + 1) % 3, y[idx])
+                proba = np.full((len(idx), 3), 0.1)
+                proba[np.arange(len(idx)), pred] = 0.8
+                rows.append(
+                    pd.DataFrame(
+                        {
+                            "image_id": manifest["image_id"].to_numpy()[idx],
+                            "repeat": r,
+                            "fold": k,
+                            "label_idx": y[idx],
+                            "pred": pred,
+                            **{f"prob_{c}": proba[:, c] for c in range(3)},
+                        }
+                    )
+                )
+        pd.concat(rows).to_csv(out / f"{name}__predictions.csv", index=False)
+    table = summarise("tiny", [("good", "t", "good"), ("bad", "t", "bad")])
+    assert table.acc_mean.iloc[0] > table.acc_mean.iloc[1] and (table.n_folds == 10).all()
+    comps = holm_family([paired("tiny", ("good", "t", "good"), [("bad", "t", "bad")])])
+    assert comps.diff_pts.iloc[0] < 0 and comps.p_holm.iloc[0] >= comps.p.iloc[0]
+    assert comps.mcnemar_b_c.iloc[0].count("/") == 2  # one b/c pair per repeat
+
+    screen = project_root() / "results" / "method" / "x95-screen" / "tiny"
+    screen.mkdir(parents=True)
+    folds = [{"inner_acc": {"m": 0.8, "stack": 0.9}, "inner_logloss": {"m": 0.5, "stack": 0.3}}] * 2
+    (screen / "x__inner_meta.json").write_text(
+        json.dumps({"method": "x", "seconds": 60, "folds": folds})
+    )
+    s = screen_summary("tiny")
+    assert s.inner_acc.iloc[0] == pytest.approx(90) and s.inner_logloss.iloc[0] == pytest.approx(
+        0.3
+    )
