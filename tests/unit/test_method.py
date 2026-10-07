@@ -416,3 +416,57 @@ def test_concat_svm_ablation_variants_fit():
         assert (res.proba.argmax(1) == y[idx[70:]]).mean() > 0.8, learner.name
     assert concat_svm("raw").grid["beta"] == [math.inf]
     assert concat_svm("canon").name == "concat_svm_canon"
+
+
+def test_h8_ensemble_weight_chosen_inside_training_fold(tiny_project, tiny_spec, monkeypatch):
+    from sklearn.model_selection import train_test_split
+
+    from spermtriage.config import project_root
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method import ensemble95
+    from spermtriage.method.experiment import outer_splits
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    y = manifest["label_idx"].to_numpy()
+    rng = np.random.default_rng(0)
+    n = len(y)
+    inp = Inputs(
+        y=y,
+        anisotropy=rng.uniform(0, 1, n),
+        canon=rng.normal(0, 1, (n, 8, 6)) + 2 * y[:, None, None],
+        shape=rng.normal(0, 1, (n, len(FEATURE_NAMES))) + y[:, None],
+    )
+    monkeypatch.setattr(ensemble95, "load_inputs", lambda *a, **k: inp)
+    monkeypatch.setattr(ensemble95, "near_duplicate_pairs", lambda ds: np.zeros((0, 2), int))
+    out = project_root() / "results" / "method" / "x95" / "tiny"
+    out.mkdir(parents=True)
+
+    def frame(idx, proba, r, k):
+        return pd.DataFrame(
+            {
+                "image_id": manifest["image_id"].to_numpy()[idx],
+                "repeat": r,
+                "fold": k,
+                "label_idx": y[idx],
+                "pred": proba.argmax(1),
+                **{f"prob_{c}": proba[:, c] for c in range(3)},
+            }
+        )
+
+    uniform = np.full((n, 3), 1 / 3)  # an uninformative "fine-tuned" model
+    good = np.eye(3)[y] * 0.9 + 0.1 / 3  # an accurate CPU method
+    val_rows, test_rows, cpu_rows = [], [], []
+    for r, k, tr, te in outer_splits("tiny", 1):
+        _, val = train_test_split(tr, test_size=0.15, stratify=y[tr], random_state=r * 10 + k)
+        val_rows.append(frame(val, uniform[val], r, k))
+        test_rows.append(frame(te, uniform[te], r, k))
+        cpu_rows.append(frame(te, good[te], r, k))
+    pd.concat(val_rows).to_csv(out / "ft__val.csv", index=False)
+    pd.concat(test_rows).to_csv(out / "ft__predictions.csv", index=False)
+    pd.concat(cpu_rows).to_csv(out / "anifa__predictions.csv", index=False)
+    w = ensemble95.h8_ensemble("tiny", "anifa", "ft", inner_k=3, repeats=1)
+    assert len(w) == 5 and (w.w_cpu >= 0.9).all()  # the useless member gets ~no weight
+    pred = pd.read_csv(out / "ens_anifa__ft__predictions.csv")
+    assert len(pred) == n and (pred.pred == pred.label_idx).all()

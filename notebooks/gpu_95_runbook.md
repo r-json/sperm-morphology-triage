@@ -148,6 +148,17 @@ from google.colab import files; files.download("x95_gpu_results.zip")
 Unzip the archive at the repository root on the laptop. Do not commit model weights; they are
 ignored by `.gitignore`.
 
+## 7. On the laptop: H8 ensemble (CPU, minutes)
+
+After unzipping, the ensemble of the CPU winner and each fine-tuned model is formed per fold.
+The weight is chosen on the fine-tuning run's own validation split, which lies inside the
+training fold:
+
+```bash
+python -c "from spermtriage.method.ensemble95 import h8_ensemble; \
+print(h8_ensemble('hushem', 'concat_svm', 'ft_canon_dinov2_vitb14', inner_k=5))"
+```
+
 ## Notes
 
 * **GPU memory.** ViT-L/14 fine-tuning at batch 32 with mixed precision needs about 12-14 GB.
