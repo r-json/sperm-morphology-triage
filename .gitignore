@@ -216,3 +216,4 @@ models/weights/
 *.pt
 *.safetensors
 results/**/_parts/
+*.bundle

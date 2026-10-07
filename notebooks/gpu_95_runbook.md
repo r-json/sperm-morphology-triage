@@ -36,6 +36,19 @@ The branch `exp/95-push` is **not on GitHub yet**. Choose one:
 !nvidia-smi --query-gpu=name,memory.total --format=csv
 ```
 
+The folds depend on the manifests, so check that this machine has the same images, order and
+labels as the laptop. The expected fingerprints are **hushem 216 34cbd048f684f1c7** and
+**smids 2947 9ceed12f0a5c3cc9**. If they differ, stop: the folds would not be paired.
+
+```python
+import hashlib
+from spermtriage.data.integrity import load_manifest
+for ds in ("hushem", "smids"):
+    m = load_manifest(ds)
+    h = hashlib.sha256(m[["image_id", "label_idx", "dhash"]].to_csv(index=False).encode())
+    print(ds, len(m), h.hexdigest()[:16])
+```
+
 ## 1. Smoke test (about 2 minutes)
 
 ```python
@@ -134,6 +147,10 @@ Unzip the archive at the repository root on the laptop. Do not commit model weig
 ignored by `.gitignore`.
 
 ## Notes
+
+* **GPU memory.** ViT-L/14 fine-tuning at batch 32 with mixed precision needs about 12-14 GB.
+  On a 16 GB T4, use `FTConfig(backbone="dinov2_vitl14", batch_size=16)` if it runs out of
+  memory, and say so when bringing results back: batch size is part of the configuration.
 
 * **Inference cost.** Measure it on the laptop CPU for the final table (`scripts/latency_anifa.py`
   pattern). As a rough guide, one ViT-B/14 view takes about 0.9 s on this CPU, so the 8-view
