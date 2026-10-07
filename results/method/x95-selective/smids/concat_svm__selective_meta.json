@@ -1,0 +1,16 @@
+{
+ "method": "concat_svm",
+ "dataset": "smids",
+ "target": 0.95,
+ "delta": 0.05,
+ "calib_fraction": 0.2,
+ "purge_near_duplicates": true,
+ "split_seed": 20251005,
+ "code_commit": "995369f0e6db557706878a902d4f9fb4f245d245",
+ "seconds": 1287.3,
+ "coverage_mean": 0.029984748640326898,
+ "coverage_sd": 0.10770210746374152,
+ "folds_with_any_acceptance": 2,
+ "pooled_selective_accuracy": 0.9547511312217195,
+ "accuracy_80pct_training_mean": 0.8745903139478002
+}

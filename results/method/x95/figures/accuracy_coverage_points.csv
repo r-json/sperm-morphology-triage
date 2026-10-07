@@ -1,1 +1,7 @@
-
+dataset,series,kind,coverage_mean,coverage_sd,pooled_selective_accuracy,folds_with_acceptance
+hushem,AniFA,crossfit,0.0000,0.0000,,0
+hushem,Joint SVM,crossfit,0.0000,0.0000,,0
+hushem,Agreement (H12),crossfit,0.0000,0.0000,,0
+smids,AniFA,selective,0.3453,0.2418,0.9739,18
+smids,Joint SVM,selective,0.0300,0.1077,0.9548,2
+smids,Agreement (H12),selective,0.1606,0.2705,0.9696,7

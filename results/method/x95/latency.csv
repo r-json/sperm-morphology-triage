@@ -1,0 +1,7 @@
+stage,median_ms,q25_ms,q75_ms,threads,cpu
+features: mask + shape + 8 dinov2_vits14 views,1611.43,1595.00,1639.45,4,x86_64
+features: mask + shape + 8 dinov2_vitb14 views,5255.53,5128.69,5294.93,4,x86_64
+features: mask + shape + 8 dinov2_vitl14 views,18152.36,17952.46,18233.39,4,x86_64
+features: mask + extended shape descriptors (H2),16.99,16.68,17.53,4,x86_64
+classifier: joint SVM (concat_svm_tuned),4.01,3.74,4.38,4,x86_64
+classifier: AniFA stack (deep LR + shape SVM + meta LR),2.63,2.45,2.91,4,x86_64

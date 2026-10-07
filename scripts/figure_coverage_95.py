@@ -28,7 +28,8 @@ from spermtriage.method.selective95 import agreement_scores
 
 SURFACE, INK, INK_2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
 SERIES = {"AniFA": "#2a78d6", "Joint SVM": "#eb6834", "Agreement (H12)": "#1baf7a"}
-JOINT = {"hushem": "concat_svm_tuned", "smids": "concat_svm_tuned"}
+# SMIDS: `concat_svm`, the model whose certified run was pre-registered for H12.
+JOINT = {"hushem": "concat_svm_tuned", "smids": "concat_svm"}
 FALLBACK_JOINT = "concat_svm"
 ROOT = project_root() / "results" / "method"
 
@@ -159,7 +160,8 @@ def main() -> None:
         0.01,
         "Lines: pooled outer predictions, 25 folds (descriptive).\n"
         "Dots: certified operating points (SGR, 95%, δ = 0.05): mean coverage and "
-        "realised accuracy over 25 test folds; HuSHeM cross-fitted (approximate).",
+        "realised accuracy over 25 test folds (SMIDS). HuSHeM: no fold could be certified, "
+        "even with cross-fitted calibration.",
         fontsize=7.5,
         color=INK_2,
     )

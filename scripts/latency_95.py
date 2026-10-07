@@ -72,12 +72,15 @@ def pipelines(n: int = 20) -> list[dict]:
             }
         )
     it2 = iter(range(10**9))
-    m, lo, hi = median_ms(
-        lambda: extended_shape_features(imgs[next(it2) % n], head_mask(imgs[0])), 50
-    )
+
+    def shape2() -> None:
+        img = imgs[next(it2) % n]
+        extended_shape_features(img, head_mask(img))
+
+    m, lo, hi = median_ms(shape2, 50)
     rows.append(
         {
-            "stage": "features: extended shape descriptors (H2)",
+            "stage": "features: mask + extended shape descriptors (H2)",
             "median_ms": m,
             "q25_ms": lo,
             "q75_ms": hi,

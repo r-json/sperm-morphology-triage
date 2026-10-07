@@ -1,0 +1,76 @@
+diff --git a/docs/method/04_results.md b/docs/method/04_results.md
+index d966d12..22d4915 100644
+--- a/docs/method/04_results.md
++++ b/docs/method/04_results.md
+@@ -15,6 +15,16 @@ inner-only (`dev-smoke`, `v1-inner`).
+ dataset). All selection is nested inside each outer training fold. Every method runs on the
+ same folds, so predictions are paired per image.
+ 
++> **Follow-up (October 2026, branch `exp/95-push`).**
++>
++> * **Near-duplicates.** An audit found same-cell images that the v1 grouping (identical
++>   perceptual hash only) misses: 3 pairs on HuSHeM, 89 on SMIDS.
++> * **Effect on AniFA.** Purging them from the training folds changes AniFA by -0.1 points
++>   on HuSHeM (85.9 ± 4.6%) and -0.2 points on SMIDS (87.8 ± 1.4%).
++> * **The v1 numbers below are unchanged.**
++> * **The 95% push** is summarised in section 10 and reported in full in
++>   `docs/method/07_results_95.md`.
++
+ ## 1. Did AniFA reach 98%? No.
+ 
+ | Dataset | AniFA accuracy | Errors per repeat (mean, range) | Errors allowed at 98% |
+@@ -170,4 +180,53 @@ an SVM.
+ * **Costs of the multi-view design.** It costs 8× the compute of a single view; the
+   unanchored-D4 ablation was not run on SMIDS.
+ * **The error taxonomy is a non-expert triage** of a 40-image sample.
+-* **Only one frozen backbone (DINOv2 ViT-S/14) was tested.** The GPU baselines are pending.
++* **Larger frozen backbones do not help.** DINOv2 ViT-B/14 and ViT-L/14 were tested in the
++  95% push. They moved the deep member by at most 1 point, at 7-22× the inference cost
++  (`07_results_95.md`). The GPU baselines and fine-tuning are still pending.
++* **The v1 folds grouped only pixel-identical images.** Same-cell near-duplicates could
++  straddle train and test. Purging them costs AniFA 0.1 (HuSHeM) and 0.2 (SMIDS) points
++  (section 10).
++
++## 10. Follow-up: the 95% push (`exp/95-push`; full report in `07_results_95.md`)
++
++**Goal:** ≥ 95% mean accuracy under the same 5×5 protocol.
++
++* All selection is nested inside training folds.
++* Holm-adjusted comparisons.
++* Confirmation on fresh seeds (20251010-14).
++* Training folds purged of near-duplicates.
++
++**The goal was not reached on either dataset.**
++
++| | HuSHeM | SMIDS |
++| --- | --- | --- |
++| AniFA, near-duplicates purged | 85.9 ± 4.6% | 87.8 ± 1.4% |
++| Most accurate new method, original folds | joint deep + shape SVM: 89.9 ± 4.2% (+4.0 pts; Holm p = 0.74) | AniFA + joint-SVM stack: 88.1 ± 1.2% (+0.4 pts; Holm p = 1.0) |
++| The same, fresh seeds | joint SVM 87.1 ± 4.9% vs AniFA 86.6 ± 4.2% (+0.5 pts, p = 0.87) | not run (nothing passed the pre-registered screen) |
++| Ceiling of the frozen-feature family (oracle, persistent errors, confident learning) | about 91-94% | about 92-94% |
++| Coverage at which pooled accuracy reaches 95% (AniFA, descriptive) | 69% | 77% |
++
++**Certified "refer to expert" rule** (SGR at 95%, δ = 0.05; threshold fitted inside each
++training fold, applied once to its test fold).
++
++* **SMIDS.** AniFA certifies 34.5 ± 24.2% of images; realised accuracy on the accepted ones
++  is 97.4%, and no fold falls below 95%.
++* **HuSHeM.** No fold can be certified at this sample size, even with cross-fitted
++  calibration. The 100 most confident training-fold predictions already contain 1-6 errors.
++
++**Findings.**
++
++* **The joint SVM.** It replaces AniFA's stacking with one RBF kernel over [whitened PCA of
++  the frame-averaged features ‖ shape descriptors]. It was the most accurate model on the
++  original folds, but its advantage did not replicate on fresh folds. It also ranks its own
++  errors worse than AniFA.
++* **AniFA remains the recommended triage model.**
++* **Ideas that did not help:**
++  * larger frozen backbones;
++  * richer contour descriptors (elliptic Fourier, Zernike, curvature);
++  * multi-backbone stacking;
++  * per-view classifiers;
++  * label-noise pruning;
++  * background masking.
++* **Not yet run:** GPU fine-tuning on canonical views and SMIDS → HuSHeM transfer
++  (`notebooks/gpu_95_runbook.md`).

@@ -830,3 +830,50 @@ test fold. Results are in `results/method/x95-selective/smids/`.
   certify nothing.
 * **Context (not paired).** The main study's fine-tuned MobileNetV3 certified 42.7% at 98.1%
   on its own splits.
+
+### Certified coverage: SMIDS joint SVM, H12, and HuSHeM cross-fitted (queues 5-6, finished 07:15)
+
+| Dataset | Rule | Certified coverage (25 folds) | Folds certifying | Realised accuracy | Folds < 95% |
+| --- | --- | --- | --- | --- | --- |
+| SMIDS | AniFA | 34.5 ± 24.2% | 18 | 97.4% | 0 |
+| SMIDS | `concat_svm` | 3.0 ± 10.8% | 2 | 95.5% | 1 |
+| SMIDS | **H12** (joint SVM's class; refer unless AniFA agrees) | 16.1 ± 27.0% | 7 | 97.0% | 0 |
+| HuSHeM | AniFA / `concat_svm_tuned` / H12, cross-fitted | 0% | 0 | - | - |
+
+**H12 is negative** (expected +5 to +15 pts over the better single model; observed 16.1% vs
+34.5%). On the descriptive curves it is also level with AniFA:
+
+* HuSHeM: 72.9% vs 69.4% on the original seeds, 67.0% vs 68.9% on fresh seeds;
+* SMIDS: 77.7% vs 76.6%.
+
+Requiring agreement discards many correct, confident AniFA predictions, and the joint SVM's
+confidence adds no useful ranking.
+
+**HuSHeM certifies nothing, even cross-fitted (checked; not a search artefact).**
+
+* SGR needs about 99 accepted calibration images with essentially no errors (δ split over
+  8 steps).
+* Among the 100 most confident training-fold OOF predictions there are a median of 4 errors
+  (range 1-6) for AniFA and 6 (range 1-10) for the joint SVM.
+* An exhaustive threshold search (no binary search) certifies nothing in any fold either.
+* The cross-fitted refits' test predictions equalled the outer runs' in every fold (the
+  built-in determinism assertion passed).
+
+### Latency (idle machine, `scripts/latency_95.py`, 2026-10-08 07:30)
+
+| Stage | Median ms per image |
+| --- | --- |
+| features: mask + shape + 8 ViT-S/14 views (AniFA, joint SVM) | 1,611 |
+| features: mask + shape + 8 ViT-B/14 views | 5,256 |
+| features: mask + shape + 8 ViT-L/14 views | 18,152 |
+| mask + extended shape descriptors (H2) | 17.0 |
+| classifier: joint SVM | 4.0 |
+| classifier: AniFA stack | 2.6 |
+
+**Bug fixed before this run.** The first latency run failed: the H2 timing reused the first
+image's mask for every image, which raised a shape mismatch. No number came from the faulty
+run.
+
+**All pre-registered CPU runs are complete.** The final report is in
+`docs/method/07_results_95.md`. The GPU experiments (H4, H6, H8, and H1 on SMIDS) wait for
+the Colab runbook.
