@@ -106,9 +106,11 @@ def view_features(
     frames: pd.DataFrame,
     batch_images: int = 8,
     checkpoint_every: int = 200,
+    device: str | None = None,
 ) -> np.ndarray:
     """Per-view features, checkpointed every ``checkpoint_every`` images so an interrupted
-    run (crash, suspend) resumes where it stopped. Writes are atomic."""
+    run (crash, suspend) resumes where it stopped. Writes are atomic. Uses CUDA when
+    available (the Colab runbook); results match the CPU path up to float rounding."""
     tag = "canon" if anchored else "d4"
     path = cache_dir() / f"{dataset}__{backbone}__{tag}.npy"
     partial = path.with_name(path.stem + ".partial.npy")
@@ -123,13 +125,15 @@ def view_features(
         log.info("%s %s %s: resuming at %d", dataset, backbone, tag, len(done[0]))
     start = int(sum(len(d) for d in done))
     spec = load_dataset_spec(dataset)
-    net = Classifier.build(backbone, spec.num_classes, OUT_SIZE, dropout=0.0).eval()
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    net = Classifier.build(backbone, spec.num_classes, OUT_SIZE, dropout=0.0).eval().to(device)
     buf: list[torch.Tensor] = []
 
     def flush() -> None:
         if buf:
-            x = torch.cat(buf)
-            done.append(net.features(x).numpy().reshape(len(buf), 8, -1).astype(np.float32))
+            x = torch.cat(buf).to(device)
+            f = net.features(x).float().cpu().numpy()
+            done.append(f.reshape(len(buf), 8, -1).astype(np.float32))
             buf.clear()
 
     for k in range(start, len(manifest)):

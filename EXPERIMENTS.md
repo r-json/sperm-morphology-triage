@@ -53,3 +53,8 @@ Protocol: group-aware stratified 5-fold CV (perceptual-hash groups), repeated wi
 | 2026-10-07 03:04 | v1 | smids | frozen_raw_lr | outer | 0.75 | 8dfebfe | inner acc 84.1 ± 1.0; OUTER acc 84.6 ± 1.4 (n folds 5) |
 | 2026-10-07 03:06 | v1 | smids | kilic_lite | outer | 0.75 | 8dfebfe | inner acc 81.5 ± 0.9; OUTER acc 82.5 ± 1.2 (n folds 5) |
 | 2026-10-07 04:56 | v1 | hushem | anifa_unanchored_d4, anifa_single_view | invariance | 1 | 2000bd9 | rotated+mirrored test images, 5 folds: changed predictions 20/216 (unanchored D4) and 21/216 (single canonical view) vs 14/216 for anifa (results/method/v1/hushem/invariance_ablations.csv) |
+| 2026-10-07 06:04 | x95-screen | hushem | anifa [purged] | inner | 1 | b8da0d8 | inner acc 82.4 ± 3.0 |
+| 2026-10-07 06:07 | x95-screen | hushem | anifa_shape2 [purged] | inner | 1 | b8da0d8 | inner acc 81.3 ± 2.7 |
+| 2026-10-07 06:11 | x95-screen | hushem | anifa_plus_shape2lr [purged] | inner | 1 | b8da0d8 | inner acc 83.8 ± 2.6 |
+| 2026-10-07 06:12 | x95-screen | hushem | shape2_only [purged] | inner | 1 | b8da0d8 | inner acc 81.6 ± 2.9 |
+| 2026-10-07 06:13 | x95-screen | hushem | shape_only [purged] | inner | 1 | b8da0d8 | inner acc 83.0 ± 1.7 |

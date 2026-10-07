@@ -16,6 +16,8 @@ an image in that fold's *test* set. Test folds, seeds and labels are never chang
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -59,13 +61,37 @@ def pairs_from_signals(
     return np.array(out, dtype=np.int64).reshape(-1, 2)
 
 
-def near_duplicate_pairs(dataset: str) -> np.ndarray:
+def frozen_pairs_path(dataset: str) -> Path:
+    return project_root() / "results" / "method" / "x95" / dataset / "near_duplicate_pairs.csv"
+
+
+def compute_pairs(dataset: str) -> np.ndarray:
     m = load_manifest(dataset)
     root = project_root() / "results" / "cache"
     feats = np.load(root / "features" / f"{dataset}__dinov2_vits14__224.npy")
     canon = np.load(root / "method" / f"{dataset}__dinov2_vits14__canon.npy").mean(axis=1)
     dhash = np.array([int(x, 16) for x in m["dhash"]], dtype=np.uint64)
     return pairs_from_signals(dhash, feats, canon)
+
+
+def freeze_pairs(dataset: str) -> Path:
+    """Write the pair list (image ids) once, so every later run - including GPU runs on
+    another machine without the feature caches - purges exactly the same images."""
+    path = frozen_pairs_path(dataset)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pairs_table(dataset, compute_pairs(dataset)).to_csv(path, index=False)
+    return path
+
+
+def near_duplicate_pairs(dataset: str) -> np.ndarray:
+    """Row-index pairs from the frozen list if it exists, else computed from the caches."""
+    path = frozen_pairs_path(dataset)
+    if not path.exists():
+        return compute_pairs(dataset)
+    ids = load_manifest(dataset)["image_id"]
+    row = pd.Series(np.arange(len(ids)), index=ids.to_numpy())
+    df = pd.read_csv(path)
+    return np.stack([row[df["a"]].to_numpy(), row[df["b"]].to_numpy()], axis=1).astype(np.int64)
 
 
 def purge_train(train_idx: np.ndarray, test_idx: np.ndarray, pairs: np.ndarray) -> np.ndarray:

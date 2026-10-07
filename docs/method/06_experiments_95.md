@@ -263,7 +263,28 @@ EFD coefficients reconstruct a contour to within 0.001 px.
 (83.3%) by 2 to 5 pts. Added inference cost: about 10 ms per image (extended descriptors
 19 ms in total vs 8.9 ms for mask + v1 shape).
 
-*Result:* pending.
+**Result (2026-10-07, `results/method/x95-screen/hushem/`): negative. Nothing promoted.**
+
+| Method | Inner acc. (mean ± SD, 5 folds) | Inner log-loss | Meets rule? |
+| --- | --- | --- | --- |
+| `anifa` (reference) | 82.4 ± 3.0 | **0.454** | - |
+| `anifa_plus_shape2lr` | **83.8** ± 2.6 | 0.479 | No: log-loss worse |
+| `anifa_shape2` | 81.3 ± 2.7 | 0.493 | No |
+| `shape_only` (39-d, diagnostic) | 83.0 ± 1.7 | 0.522 | - |
+| `shape2_only` (171-d, diagnostic) | 81.6 ± 2.9 | 0.591 | - |
+
+**Reading.**
+
+* **The extended descriptors hurt the RBF-SVM.** 171-d is 1.4 pts worse and has a clearly
+  higher log-loss than 39-d. With about 140 training images per inner fold, 132 more
+  standardised dimensions dilute the RBF distance more than they add signal.
+* **As a separate linear learner in the stack,** they add 1.4 pts of accuracy but worsen the
+  log-loss, i.e. the stack becomes over-confident.
+* **The stack does not beat its best member here.** Inner stacked accuracy (82.4) is slightly
+  below the shape SVM alone (83.0). The inner meta-learner sees only about 140 OOF rows, so
+  the combination step itself is a candidate for improvement (H3/H10).
+* **Expected gain (+1 to +3) was not realised.** Contour detail beyond the 39 v1 descriptors
+  is not the bottleneck, at least not with an RBF-SVM or LR on 140 images.
 
 ### H1 - Larger frozen DINOv2 backbones inside AniFA (pre-registered 2026-10-07, before running)
 

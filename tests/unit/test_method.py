@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import pandas as pd
 import pytest
 import torch
 
@@ -257,3 +258,53 @@ def test_near_duplicate_signals_and_training_fold_purge():
     # 1 is a copy of test image 0 and 2 a copy of test image 3; 4 and 5 only copy each other.
     assert purge_train(train, test, pairs).tolist() == [4, 5]
     assert purge_train(train, test, np.zeros((0, 2), dtype=np.int64)).tolist() == train.tolist()
+
+
+@pytest.mark.slow
+def test_finetune_on_canonical_views_cpu_smoke(tiny_project, tiny_spec):
+    """H4 pipeline end to end on CPU: view bank, LLRD groups, one fold, outputs written."""
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method.finetune_canon import (
+        FTConfig,
+        canonical_view_bank,
+        ensemble_weight,
+        finetune_canon,
+        layerwise_param_groups,
+    )
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    bank = canonical_view_bank("tiny")
+    assert bank.shape[:2] == (36, 8) and bank.dtype == np.uint8
+    cfg = FTConfig(
+        backbone="tiny_test",
+        batch_size=8,
+        warmup_epochs=1,
+        max_epochs=1,
+        min_epochs=1,
+        pretrained=False,
+        amp=False,
+    )
+    out = finetune_canon(
+        "tiny", tag="smoke", cfg=cfg, repeats=1, device="cpu", purge=False, folds=1
+    )
+    pred = pd.read_csv(out / "ft_canon_tiny_test__predictions.csv")
+    val = pd.read_csv(out / "ft_canon_tiny_test__val.csv")
+    probs = pred.filter(like="prob_").to_numpy()
+    assert len(pred) > 0 and np.allclose(probs.sum(1), 1, atol=1e-4)
+    assert not set(pred["image_id"]) & set(val["image_id"])
+
+    vit = Classifier.build("dinov2_vits14", 3, 224, pretrained=False)
+    groups = layerwise_param_groups(vit, 1e-4, 0.5, 0.05)
+    rates = sorted({g["lr"] for g in groups})
+    assert rates[-1] == pytest.approx(1e-3) and rates[0] == pytest.approx(1e-4 * 0.5**12)
+    n_params = sum(len(g["params"]) for g in groups)
+    assert n_params == len(list(vit.parameters()))
+
+    rng = np.random.default_rng(0)
+    y = rng.integers(0, 3, 200)
+    good = np.full((200, 3), 0.1)
+    good[np.arange(200), y] = 0.8
+    noise = rng.dirichlet(np.ones(3), 200)
+    assert ensemble_weight(good, noise, y) >= 0.9
