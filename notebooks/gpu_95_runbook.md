@@ -20,17 +20,19 @@ Each step resumes where it stopped if the session dies: finished folds are kept 
 
 The branch `exp/95-push` is **not on GitHub yet**. Choose one:
 
-* **(a) No push needed.** On the laptop, run
-  `git bundle create x95.bundle exp/95-push`, then upload `x95.bundle` to Colab (Files pane)
-  or to Google Drive.
+* **(a) No push needed (recommended).** Upload the small bundle `x95.bundle` (≈ 1 MB, in the
+  repository root on the laptop) to Colab's Files pane. It holds only the branch's commits on
+  top of the public `master`. If you make new commits, regenerate it on the laptop with
+  `git bundle create x95.bundle origin/master..exp/95-push`. `x95-full.bundle` (≈ 110 MB)
+  holds the full history, if cloning from GitHub is not possible.
 * **(b)** Push the branch first (only after you approve the push), then clone it.
 
 ```bash
-# (a) from the bundle
-!git clone -b exp/95-push x95.bundle sperm-morphology-triage
-# (b) from GitHub, once pushed
-# !git clone -b exp/95-push https://github.com/r-json/sperm-morphology-triage.git
+# (a) public master + the branch from the bundle
+!git clone https://github.com/r-json/sperm-morphology-triage.git
 %cd sperm-morphology-triage
+!git fetch /content/x95.bundle exp/95-push:exp/95-push && git checkout exp/95-push
+# (b) once pushed: !git clone -b exp/95-push https://github.com/r-json/sperm-morphology-triage.git
 !pip install -q -e ".[data]"
 !spermtriage data          # official datasets, SHA-256 verified; manifests
 !nvidia-smi --query-gpu=name,memory.total --format=csv
