@@ -76,3 +76,4 @@ Protocol: group-aware stratified 5-fold CV (perceptual-hash groups), repeated wi
 | 2026-10-07 11:47 | x95-screen | smids | anifa [purged] | inner | 1 | 7914112 | inner acc 87.4 ± 0.6 |
 | 2026-10-07 11:53 | x95-screen | smids | concat_svm [purged] | inner | 1 | 7914112 | inner acc 88.2 ± 0.4 |
 | 2026-10-07 12:10 | x95-screen | smids | concat_svm_cl [purged] | inner | 1 | 7914112 | inner acc 87.7 ± 0.6 |
+| 2026-10-07 13:53 | x95-screen | smids | concat_svm_mask [purged] | inner | 1 | 5c04a88 | inner acc 87.2 ± 1.0 |

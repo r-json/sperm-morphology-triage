@@ -546,3 +546,15 @@ the best single backbone and adds nothing.
    with AniFA (purged) as its paired reference on those same folds.
 6. **After the winner is fixed:** its ablations (repeat 0) and the certified-coverage run
    (`selective95`).
+
+### SMIDS H5 result (2026-10-07 21:53)
+
+| Method | Inner acc. | Per fold | Inner log-loss |
+| --- | --- | --- | --- |
+| `concat_svm` (unmasked) | 88.2 ± 0.4 | 88.6 / 88.2 / 87.8 / 87.7 / 88.5 | 0.402 |
+| `concat_svm_mask` (H5) | 87.2 ± 1.0 | 88.5 / 87.5 / 85.9 / 86.8 / 87.5 | 0.443 |
+
+**H5 is negative** (expected +0.5 to +2): -1.0 pt against the unmasked joint SVM and below
+AniFA. Painting out everything but the dilated head removes the midpiece and tail and,
+for Non-sperm patches, the debris texture around the selected blob. As anticipated in the
+masking check, that context is evidence, not just clutter. Not promoted.

@@ -1,0 +1,114 @@
+{
+ "method": "concat_svm_mask",
+ "dataset": "smids",
+ "backbone": "dinov2_vits14",
+ "repeats": 1,
+ "train_fraction": 1.0,
+ "mode": "inner",
+ "purge_near_duplicates": true,
+ "split_seed": 20251005,
+ "code_commit": "5c04a88e986737053a3e8c2bd5387570fade5c2d",
+ "seconds": 369.7,
+ "folds": [
+  {
+   "repeat": 0,
+   "fold": 0,
+   "n_train": 2333,
+   "n_purged": 24,
+   "selected": {
+    "concat_svm_canon@dinov2_vits14+mask": {
+     "n_pca": 16,
+     "C": 1.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon@dinov2_vits14+mask": 0.42117025184587936
+   },
+   "inner_acc": {
+    "concat_svm_canon@dinov2_vits14+mask": 0.8851264466352337
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 1,
+   "n_train": 2326,
+   "n_purged": 31,
+   "selected": {
+    "concat_svm_canon@dinov2_vits14+mask": {
+     "n_pca": 32,
+     "C": 1.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon@dinov2_vits14+mask": 0.44418230113404705
+   },
+   "inner_acc": {
+    "concat_svm_canon@dinov2_vits14+mask": 0.8748925193465176
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 2,
+   "n_train": 2334,
+   "n_purged": 24,
+   "selected": {
+    "concat_svm_canon@dinov2_vits14+mask": {
+     "n_pca": 16,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon@dinov2_vits14+mask": 0.45017602002315443
+   },
+   "inner_acc": {
+    "concat_svm_canon@dinov2_vits14+mask": 0.8586118251928021
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 3,
+   "n_train": 2337,
+   "n_purged": 21,
+   "selected": {
+    "concat_svm_canon@dinov2_vits14+mask": {
+     "n_pca": 32,
+     "C": 1.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon@dinov2_vits14+mask": 0.45866055635442643
+   },
+   "inner_acc": {
+    "concat_svm_canon@dinov2_vits14+mask": 0.8677792041078306
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 4,
+   "n_train": 2328,
+   "n_purged": 30,
+   "selected": {
+    "concat_svm_canon@dinov2_vits14+mask": {
+     "n_pca": 16,
+     "C": 1.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon@dinov2_vits14+mask": 0.4394560776565716
+   },
+   "inner_acc": {
+    "concat_svm_canon@dinov2_vits14+mask": 0.8745704467353952
+   }
+  }
+ ]
+}
