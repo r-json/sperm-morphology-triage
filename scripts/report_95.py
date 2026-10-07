@@ -15,6 +15,7 @@ import pandas as pd
 
 from spermtriage.config import project_root
 from spermtriage.method.report95 import fmt_p, holm_family, paired, summarise
+from spermtriage.method.selective95 import agreement_sgr
 
 ROWS = [
     ("AniFA v1 (published)", "v1", "anifa"),
@@ -83,5 +84,67 @@ def main() -> None:
         print("\nFresh seeds:", c[["dataset", "label", "diff_pts", "p", "p_holm"]].to_string())
 
 
+# Certified "refer to expert" rule (SGR, 95%, δ = 0.05): SMIDS on a 20% calibration split,
+# HuSHeM cross-fitted on the training fold's inner OOF (approximate). H12 = joint SVM's class,
+# accepted only when AniFA agrees.
+CERTIFIED = {
+    "smids": ("selective", "concat_svm"),
+    "hushem": ("crossfit", "concat_svm_tuned"),
+}
+
+
+def coverage_section() -> pd.DataFrame | None:
+    base = project_root() / "results" / "method" / "x95-selective"
+    rows = []
+    for ds, (kind, joint) in CERTIFIED.items():
+        files = {m: base / ds / f"{m}__{kind}_folds.csv" for m in ("anifa", joint)}
+        if not all(f.exists() for f in files.values()):
+            continue
+        agreement_sgr(ds, joint, "anifa", kind=kind)
+        files["H12 agreement"] = base / ds / f"agree_{joint}__anifa__{kind}_folds.csv"
+        for name, path in files.items():
+            f = pd.read_csv(path)
+            acc = f[f.n_accepted > 0]
+            n_acc = int(acc.n_accepted.sum())
+            pooled = (
+                float((acc.selective_accuracy * acc.n_accepted).sum() / n_acc) if n_acc else None
+            )
+            rows.append(
+                {
+                    "dataset": ds,
+                    "rule": name,
+                    "calibration": kind,
+                    "coverage_mean": 100 * f.coverage.mean(),
+                    "coverage_sd": 100 * f.coverage.std(ddof=1),
+                    "folds_with_acceptance": int((f.n_accepted > 0).sum()),
+                    "accepted_total": n_acc,
+                    "realised_accuracy_pooled": None if pooled is None else 100 * pooled,
+                    "folds_below_95": int((acc.selective_accuracy < 0.95).sum()),
+                }
+            )
+    if not rows:
+        return None
+    df = pd.DataFrame(rows)
+    df.to_csv(
+        project_root() / "results" / "method" / "x95" / "certified_coverage.csv",
+        index=False,
+        float_format="%.3f",
+    )
+    print(
+        "\n| Dataset | Rule | Calibration | Certified coverage (mean ± SD, 25 folds) "
+        "| Folds accepting anything | Realised accuracy on accepted (pooled) "
+        "| Folds below 95% |"
+    )
+    print("| --- | --- | --- | --- | --- | --- | --- |")
+    for _, r in df.iterrows():
+        acc = "-" if pd.isna(r.realised_accuracy_pooled) else f"{r.realised_accuracy_pooled:.1f}%"
+        print(
+            f"| {r.dataset} | {r.rule} | {r.calibration} | {r.coverage_mean:.1f} ± "
+            f"{r.coverage_sd:.1f}% | {r.folds_with_acceptance}/25 | {acc} | {r.folds_below_95} |"
+        )
+    return df
+
+
 if __name__ == "__main__":
     main()
+    coverage_section()
