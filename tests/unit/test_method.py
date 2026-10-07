@@ -500,3 +500,36 @@ def test_tuned_joint_svm_reduces_to_concat_svm_at_unit_weights():
     xa, xb = base.features(inp, idx[70:], hp), tuned.features(inp, idx[70:], hp_t)
     assert np.allclose(pa.predict_proba(xa), pb.predict_proba(xb), atol=1e-8)
     assert len(tuned.combos()) == 162
+
+
+def test_experiment_run_resumes_from_fold_checkpoints(tiny_project, tiny_spec, monkeypatch):
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method import experiment
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    y = manifest["label_idx"].to_numpy()
+    rng = np.random.default_rng(0)
+    inp = Inputs(
+        y=y,
+        anisotropy=rng.uniform(0, 1, len(y)),
+        shape=rng.normal(0, 1, (len(y), len(FEATURE_NAMES))) + y[:, None],
+    )
+    monkeypatch.setattr(experiment, "load_inputs", lambda *a, **k: inp)
+    monkeypatch.setattr(experiment, "_log_experiment", lambda *a, **k: None)
+    calls = []
+    real = experiment.fit_predict
+    monkeypatch.setattr(experiment, "fit_predict", lambda *a, **k: calls.append(1) or real(*a, **k))
+    out = experiment.run("tiny", ["shape_only"], "resume", repeats=1, inner_k=3)
+    first = pd.read_csv(out / "shape_only__predictions.csv")
+    assert len(calls) == 5
+    # Crash after fold 2: the final outputs and the last two checkpoints are gone.
+    (out / "shape_only__outer_meta.json").unlink()
+    parts = sorted((out / "_parts").glob("*/*.json"))
+    for p in parts[3:]:
+        p.unlink()
+    experiment.run("tiny", ["shape_only"], "resume", repeats=1, inner_k=3)
+    assert len(calls) == 7  # only the two missing folds were recomputed
+    again = pd.read_csv(out / "shape_only__predictions.csv")
+    pd.testing.assert_frame_equal(first, again)

@@ -558,3 +558,17 @@ the best single backbone and adds nothing.
 AniFA. Painting out everything but the dilated head removes the midpiece and tail and,
 for Non-sperm patches, the debris texture around the selected blob. As anticipated in the
 masking check, that context is evidence, not just clutter. Not promoted.
+
+### E2 - Second crash (2026-10-07, about 22:00)
+
+The laptop froze again, about 5 minutes into the H11c HuSHeM screen. No result had been
+written for H11c; the repository and every file were intact (`git fsck` clean, no
+empty/NUL files), since commits are now followed by `sync`.
+
+* **Fix.** `experiment.run` now checkpoints every finished outer fold (`_parts/`, atomic
+  writes) and resumes from them. A test checks that a resumed run gives identical
+  predictions and recomputes only the missing folds.
+* **Queue 3 restarted.**
+* **Observation for the hardware.** Temperatures read 73 °C (CPU and GPU) right after the
+  reboot and 60 °C at idle a few minutes later. Both freezes happened under sustained CPU
+  load with no kernel message. A thermal or amdgpu-driver cause is plausible but unconfirmed.

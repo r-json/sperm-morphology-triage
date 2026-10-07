@@ -193,19 +193,30 @@ def run(
         if done.exists():  # resumable: a completed method run is never repeated
             log.info("skip (complete): %s", done)
             continue
-        rows, meta = [], []
-        t0 = time.time()
+        rows: list[dict] = []
+        meta: list[dict] = []
+        # Finished folds are checkpointed, so a crash costs one fold, not the whole run.
+        parts = out_dir / "_parts" / f"{name}{suffix}__{mode}__seed{split_seed}__purge{int(purge)}"
+        parts.mkdir(parents=True, exist_ok=True)
         for r, k, tr, te in splits:
+            part = parts / f"r{r}f{k}.json"
+            if part.exists():
+                saved = json.loads(part.read_text())
+                rows += saved["rows"]
+                meta.append(saved["meta"])
+                continue
+            t_fold = time.time()
             n_before = len(tr)
             tr = purge_train(tr, te, pairs)
             n_purged = n_before - len(tr)
             tr = stratified_subsample(tr, inp.y, train_fraction, SPLIT_SEED + 100 * r + k)
+            fold_rows = []
             if inner_only:
                 res = fit_predict(METHODS[name](), inp, tr, te[:1], inner_k, seed=r * 10 + k)
             else:
                 res = fit_predict(METHODS[name](), inp, tr, te, inner_k, seed=r * 10 + k)
                 for i, idx in enumerate(te):
-                    rows.append(
+                    fold_rows.append(
                         {
                             "image_id": manifest["image_id"].iloc[idx],
                             "repeat": r,
@@ -215,17 +226,21 @@ def run(
                             **{f"prob_{c}": float(p) for c, p in enumerate(res.proba[i])},
                         }
                     )
-            meta.append(
-                {
-                    "repeat": r,
-                    "fold": k,
-                    "n_train": len(tr),
-                    "n_purged": n_purged,
-                    "selected": res.selected,
-                    "inner_logloss": res.inner_logloss,
-                    "inner_acc": res.inner_acc,
-                }
-            )
+            fold_meta = {
+                "repeat": r,
+                "fold": k,
+                "n_train": len(tr),
+                "n_purged": n_purged,
+                "selected": res.selected,
+                "inner_logloss": res.inner_logloss,
+                "inner_acc": res.inner_acc,
+                "seconds": round(time.time() - t_fold, 1),
+            }
+            tmp = part.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"meta": fold_meta, "rows": fold_rows}))
+            tmp.replace(part)
+            rows += fold_rows
+            meta.append(fold_meta)
             log.info("%s %s r%d f%d inner %s", dataset, name, r, k, res.inner_acc)
         if rows:
             pd.DataFrame(rows).to_csv(
@@ -243,7 +258,7 @@ def run(
                     "purge_near_duplicates": purge,
                     "split_seed": split_seed,
                     "code_commit": commit,
-                    "seconds": round(time.time() - t0, 1),
+                    "seconds": round(sum(f["seconds"] for f in meta), 1),
                     "folds": meta,
                 },
                 indent=1,
