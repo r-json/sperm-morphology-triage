@@ -28,12 +28,14 @@ from spermtriage.data.integrity import load_manifest
 from spermtriage.method.classify import (
     Inputs,
     Learner,
+    concat_svm,
     deep_lr,
     fit_predict,
     kilic_lite,
     shape2_lr,
     shape2_svm,
     shape_svm,
+    view_pooled_lr,
 )
 from spermtriage.method.features import extended_shape, frames_and_shape, view_features
 from spermtriage.method.leakage import near_duplicate_pairs, purge_train
@@ -66,6 +68,14 @@ METHODS: dict[str, Callable[[], list[Learner]]] = {
     # H1: larger frozen self-supervised backbones inside AniFA.
     "anifa_vitb": lambda: [deep_lr(VITB), shape_svm()],
     "anifa_vitl": lambda: [deep_lr(VITL), shape_svm()],
+    # H3: several frozen backbones stacked with the shape SVM.
+    "stack_sbl": lambda: [deep_lr("canon"), deep_lr(VITB), deep_lr(VITL), shape_svm()],
+    "stack_bl": lambda: [deep_lr(VITB), deep_lr(VITL), shape_svm()],
+    # H10: per-view classifier, log-probabilities averaged over the frame (ViT-S).
+    "anifa_viewpool": lambda: [view_pooled_lr("canon"), shape_svm()],
+    # H11: one RBF-SVM on deep PCA + shape (ViT-S), alone and stacked with AniFA's members.
+    "concat_svm": lambda: [concat_svm("canon")],
+    "anifa_plus_concat": lambda: [deep_lr("canon"), shape_svm(), concat_svm("canon")],
 }
 
 

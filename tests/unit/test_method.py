@@ -308,3 +308,24 @@ def test_finetune_on_canonical_views_cpu_smoke(tiny_project, tiny_spec):
     good[np.arange(200), y] = 0.8
     noise = rng.dirichlet(np.ones(3), 200)
     assert ensemble_weight(good, noise, y) >= 0.9
+
+
+def test_view_pooled_lr_and_concat_svm_on_synthetic_data():
+    from spermtriage.method.classify import ViewPooledLR, concat_svm, view_pooled_lr
+
+    rng = np.random.default_rng(0)
+    n, d = 120, 16
+    y = np.repeat(np.arange(3), n // 3)
+    canon = rng.normal(0, 1, (n, 8, d)) + y[:, None, None] * 1.5
+    shape = rng.normal(0, 1, (n, len(FEATURE_NAMES))) + y[:, None]
+    inp = Inputs(y=y, anisotropy=rng.uniform(0, 1, n), canon=canon, shape=shape)
+    idx = rng.permutation(n)
+    for learner in (view_pooled_lr(), concat_svm()):
+        res = fit_predict([learner], inp, idx[:90], idx[90:], k=3)
+        assert np.allclose(res.proba.sum(1), 1)
+        assert (res.proba.argmax(1) == y[idx[90:]]).mean() > 0.9
+    # Pooling with uniform weights does not depend on the order of the views.
+    X = np.hstack([canon.reshape(n, -1), np.full((n, 8), 1 / 8)])
+    model = ViewPooledLR(C=0.1).fit(X, y)
+    perm = np.hstack([canon[:, ::-1].reshape(n, -1), np.full((n, 8), 1 / 8)])
+    assert np.allclose(model.predict_proba(X), model.predict_proba(perm))

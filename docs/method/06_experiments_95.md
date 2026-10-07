@@ -302,3 +302,56 @@ changes. Weights are public (timm `vit_base_patch14_dinov2.lvd142m`,
 deferred to the Colab runbook.
 
 *Result:* pending.
+
+### E1 - Crash and repository repair (2026-10-07, 14:15)
+
+The laptop froze under load, with no kernel message, about 12 minutes into the ViT-B
+extraction and 11 s after a second CPU job started.
+
+* **Lost:** the extraction progress (it checkpointed only every 200 images) and the git
+  objects of the last commit (34 empty object files).
+* **Repair.** `.git` was backed up, the empty objects were quarantined, and the branch was
+  reset to the intact pre-registration commit `b8da0d8`. `git fsck` is clean. The lost
+  commit's content was still in the working tree (every file checked: non-empty, no NUL
+  bytes) and was recommitted as `af22383`.
+* **No result was lost or altered.** The H2 screen outputs predate the crash and are
+  unchanged.
+* **Precautions from now on:** one CPU job at a time, view checkpoints every 24 images, and
+  `sync` after every commit.
+
+### H10, H11 - How deep and shape evidence are combined (pre-registered 2026-10-07, before running)
+
+**Motivation (from H2).** The inner stacked accuracy (82.4%) does not beat its best member
+(the shape SVM, 83.0%). The combination step is therefore a candidate bottleneck. Both ideas
+use ViT-S features only, so they cost minutes.
+
+| Method | Idea | Grid | Expected gain (inner acc. vs `anifa`) |
+| --- | --- | --- | --- |
+| `anifa_viewpool` (H10) | LR fitted on every anchored view as a separate sample (8× rows); test log-probabilities averaged over the views. Stacked with the shape SVM | C {0.01, 0.03, 0.1} × β {0, ∞} | -0.5 to +0.5 |
+| `concat_svm` (H11) | One RBF-SVM on [whitened PCA of the frame-averaged deep features ‖ standardised shape]; PCA fitted inside the fold | n_pca {16, 32, 64} × C {1, 10, 100} × β {0, ∞} | 0 to +2 |
+| `anifa_plus_concat` (H11) | AniFA's two members plus `concat_svm`, 3-way stack | as above | +0.5 to +2 |
+
+Inference cost: as AniFA (1.6 s per image; the classifiers add < 1 ms).
+
+### H3 - Several frozen backbones, stacked (pre-registered 2026-10-07, before running)
+
+| Method | Learners | Expected gain |
+| --- | --- | --- |
+| `stack_sbl` | ViT-S, ViT-B and ViT-L canonical LRs + shape SVM | +1 to +2 over the best single-backbone AniFA |
+| `stack_bl` | ViT-B and ViT-L canonical LRs + shape SVM | as above |
+
+Inference cost: the sum of the backbones (≈ 1.6 + 7 + 22 s per image on this CPU).
+
+**Promotion rule:** as above. The rule is applied to the whole screened set at once, after the
+H1, H3, H10 and H11 screens have all finished. At most 3 HuSHeM configurations are promoted.
+
+### Queue 1 (CPU, sequential, detached; `scripts/x95_queue_1.sh`)
+
+1. H10/H11 screen.
+2. ViT-B views, then the H1 `anifa_vitb` screen.
+3. Purged 5×5 outer baselines on HuSHeM (`anifa`, `frozen_raw_lr`, `kilic_lite`). These are
+   the paired references for every later comparison; each is a fixed configuration run once.
+4. ViT-L views, then the `anifa_vitl`, `stack_sbl` and `stack_bl` screens.
+5. Purged 5×5 outer baselines on SMIDS.
+
+Estimated total: about 3 h.

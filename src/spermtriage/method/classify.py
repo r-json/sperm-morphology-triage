@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
+from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
@@ -24,7 +25,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
-from spermtriage.method.canonical import frame_weights
+from spermtriage.method.canonical import N_VIEWS, frame_weights
+from spermtriage.method.shape import FEATURE_NAMES as SHAPE_NAMES
 from spermtriage.method.shape2 import FEATURE_NAMES as SHAPE2_NAMES
 from spermtriage.method.shape2 import N_SIGNATURE
 
@@ -192,6 +194,94 @@ def shape2_lr() -> Learner:
         {"kind": ["lr"], "C": [0.01, 0.1, 1.0], "n_sig": [8, 16]},
         lambda inp, idx, hp: inp.extra["shape2"][idx],
         shape2_model,
+    )
+
+
+class ViewPooledLR(ClassifierMixin, BaseEstimator):
+    """H10: logistic regression fitted on every anchored view as its own sample; at test time
+    log-probabilities are averaged over the views (Reynolds averaging of the classifier
+    instead of the features). Input rows are ``[views (8 x D) | frame weights (8)]``; views
+    with zero weight (β = ∞: minor-axis views) are dropped."""
+
+    def __init__(self, C: float = 0.1, seed: int = 0) -> None:
+        self.C = C
+        self.seed = seed
+
+    @staticmethod
+    def _unpack(X: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        w = X[:, -N_VIEWS:]
+        return X[:, :-N_VIEWS].reshape(len(X), N_VIEWS, -1), w
+
+    def fit(self, X: np.ndarray, y: np.ndarray) -> ViewPooledLR:
+        views, w = self._unpack(X)
+        keep = w > 0
+        self.model_ = lr_model({"C": self.C}, self.seed).fit(
+            views[keep], np.repeat(y[:, None], N_VIEWS, axis=1)[keep]
+        )
+        self.classes_ = self.model_.classes_
+        return self
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        views, w = self._unpack(X)
+        n, k, d = views.shape
+        logp = np.log(np.clip(self.model_.predict_proba(views.reshape(n * k, d)), 1e-12, 1))
+        z = np.einsum("nk,nkc->nc", w / w.sum(1, keepdims=True), logp.reshape(n, k, -1))
+        z = np.exp(z - z.max(1, keepdims=True))
+        return z / z.sum(1, keepdims=True)
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return self.classes_[self.predict_proba(X).argmax(1)]
+
+
+def view_pooled_lr(source: str = "canon") -> Learner:
+    def feats(inp: Inputs, idx: np.ndarray, hp: dict[str, Any]) -> np.ndarray:
+        views = inp.canon if source == "canon" else inp.extra[source]
+        assert views is not None
+        w = frame_weights(inp.anisotropy[idx], hp["beta"])
+        return np.hstack([views[idx].reshape(len(idx), -1), w])
+
+    return Learner(
+        f"viewpool_{source}",
+        {"C": [0.01, 0.03, 0.1], "beta": [0.0, math.inf]},
+        feats,
+        lambda hp, seed: ViewPooledLR(hp["C"], seed),
+    )
+
+
+def concat_svm(source: str = "canon") -> Learner:
+    """H11: one RBF-SVM on [whitened PCA of the frame-averaged deep features | standardised
+    shape descriptors], so deep and shape evidence interact non-linearly instead of being
+    combined only through a stacking meta-learner. PCA is fitted inside the fold."""
+    n_shape = len(SHAPE_NAMES)
+
+    def model(hp: dict[str, Any], seed: int) -> Any:
+        pre = ColumnTransformer(
+            [
+                (
+                    "deep",
+                    make_pipeline(
+                        StandardScaler(),
+                        CappedPCA(n_components=hp["n_pca"], whiten=True, random_state=seed),
+                    ),
+                    slice(0, -n_shape),
+                ),
+                ("shape", StandardScaler(), slice(-n_shape, None)),
+            ]
+        )
+        return make_pipeline(pre, _platt_svc(hp))
+
+    return Learner(
+        f"concat_svm_{source}",
+        {
+            "n_pca": [16, 32, 64],
+            "C": [1.0, 10.0, 100.0],
+            "gamma": ["scale"],
+            "beta": [0.0, math.inf],
+        },
+        lambda inp, idx, hp: np.hstack(
+            [deep_matrix(inp, idx, source, hp["beta"]), inp.shape[idx]]  # type: ignore[index]
+        ),
+        model,
     )
 
 

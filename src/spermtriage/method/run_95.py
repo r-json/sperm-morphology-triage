@@ -61,7 +61,7 @@ def main() -> None:
         if args.stage == "features":
             frames, _ = frames_and_shape(ds)
             extended_shape(ds)
-            view_features(ds, args.backbone, True, frames)
+            view_features(ds, args.backbone, True, frames, checkpoint_every=24)
         elif args.stage == "screen":
             experiment.run(
                 ds, args.methods, SCREEN_TAG, repeats=1, inner_only=True, inner_k=k, purge=True
