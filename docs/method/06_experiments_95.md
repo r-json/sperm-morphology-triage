@@ -737,3 +737,27 @@ used for anything before (`results/method/x95-confirm/hushem/`):
   * The remaining queued runs (ablations, SMIDS reporting runs, certified coverage, H12) go
     ahead as pre-registered. They describe the methods but cannot change this conclusion.
   * GPU fine-tuning (H4/H6) is the remaining untested lever.
+
+### Ceiling estimates for the frozen-feature family (2026-10-08 00:45; from saved predictions)
+
+| Evidence | HuSHeM | SMIDS |
+| --- | --- | --- |
+| Best confirmed single method (outer) | ≈ 86.5-87% (AniFA / winner, fresh seeds) | 87.8% (AniFA purged) |
+| Oracle: correct if *any* of the methods is correct, same folds | 94.0% (AniFA, winner, `anifa_plus_concat`) | 92.6% (AniFA, frozen raw LR) |
+| Persistent errors: images wrong in ≥ 80% of repeats by *every* method | 12 / 216 (5.6%), so ≤ 94.4% | 177 / 2,947 (6.0%), so ≤ 94.0% |
+| Confident learning (AniFA purged, repeat 0): accuracy if every flagged error were a label error | 91.2% (10 flags) | 92.2% (117 flags) |
+| Learning curve (v1, repeat 0), 75% → 100% of each training fold | 87.5 → 88.0 (+0.5) | 87.8 → 88.5 (+0.7) |
+
+**Defensible ceiling for this family.**
+
+* **HuSHeM: about 91-94%.** Above it sit a dozen images that every method misclassifies
+  in almost every repeat. The learning curve is flat, so more data of the same kind would not
+  close the gap.
+* **SMIDS: about 92-94%,** consistent with the v1 error taxonomy: 85% of sampled errors are
+  borderline morphology or cluttered patches.
+* **95% lies above every estimate on both datasets.** Reaching it needs a different
+  representation (GPU fine-tuning, H4/H6; not yet run) and, on SMIDS, cleaner labels or
+  patches.
+* **These are not Bayes-error bounds.** The oracle needs a perfect selector, and the
+  confident-learning bound assumes every flagged error is a label error. They bound what
+  combining or relabelling the present models could achieve.

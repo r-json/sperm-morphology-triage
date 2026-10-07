@@ -1,0 +1,119 @@
+{
+ "method": "concat_single_view",
+ "dataset": "hushem",
+ "backbone": "dinov2_vits14",
+ "repeats": 1,
+ "train_fraction": 1.0,
+ "mode": "outer",
+ "purge_near_duplicates": true,
+ "split_seed": 20251005,
+ "code_commit": "474d3a076b865388958f5980bca5895813a3fc2a",
+ "seconds": 35.4,
+ "folds": [
+  {
+   "repeat": 0,
+   "fold": 0,
+   "n_train": 173,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_canon_single": {
+     "n_pca": 32,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon_single": 0.4036046762344087
+   },
+   "inner_acc": {
+    "concat_svm_canon_single": 0.8728323699421965
+   },
+   "seconds": 6.2
+  },
+  {
+   "repeat": 0,
+   "fold": 1,
+   "n_train": 171,
+   "n_purged": 2,
+   "selected": {
+    "concat_svm_canon_single": {
+     "n_pca": 32,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon_single": 0.4404500529076715
+   },
+   "inner_acc": {
+    "concat_svm_canon_single": 0.8771929824561403
+   },
+   "seconds": 6.0
+  },
+  {
+   "repeat": 0,
+   "fold": 2,
+   "n_train": 172,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_canon_single": {
+     "n_pca": 32,
+     "C": 1.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon_single": 0.5458249018396054
+   },
+   "inner_acc": {
+    "concat_svm_canon_single": 0.8662790697674418
+   },
+   "seconds": 5.5
+  },
+  {
+   "repeat": 0,
+   "fold": 3,
+   "n_train": 173,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_canon_single": {
+     "n_pca": 16,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon_single": 0.4167045238527582
+   },
+   "inner_acc": {
+    "concat_svm_canon_single": 0.8959537572254336
+   },
+   "seconds": 6.2
+  },
+  {
+   "repeat": 0,
+   "fold": 4,
+   "n_train": 171,
+   "n_purged": 2,
+   "selected": {
+    "concat_svm_canon_single": {
+     "n_pca": 32,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon_single": 0.41655463082714994
+   },
+   "inner_acc": {
+    "concat_svm_canon_single": 0.8888888888888888
+   },
+   "seconds": 11.5
+  }
+ ]
+}
