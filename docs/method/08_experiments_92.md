@@ -174,3 +174,179 @@ each outer fold. The Kaggle runs saved test predictions only.
 images of every fold model (brief, Step 3, item 2). This gives in-sample, not out-of-fold,
 training predictions: usable for gates calibrated on AniFA alone, not for honest stacking.
 Stacking is therefore not run.
+
+---
+
+## Step 2 - Results (2026-10-09; `scripts/fusion_92.py`, `results/method/x92/`)
+
+All numbers are on AniFA's 25 folds, with every system scored on the same test images.
+Members: AniFA v1, Kılıç full, Ilhan & Serbes (HuSHeM only; SMIDS pending). The AniFA gates
+(F4, F5) were computed from 25 per-fold refits, each asserted identical to the saved v1
+predictions.
+
+### Diversity (mean over 5 repeats)
+
+| Members | Disagreement | Double fault | Yule's Q | Oracle (any correct) |
+| --- | --- | --- | --- | --- |
+| HuSHeM AniFA + Kılıç full | 16.4% | 5.6% | 0.78 | 94.4% |
+| HuSHeM AniFA + Ilhan & Serbes | 16.2% | 4.6% | 0.73 | 95.4% |
+| HuSHeM Kılıç full + Ilhan & Serbes | 14.4% | 4.7% | 0.81 | 95.3% |
+| HuSHeM all three | - | 3.5% (all wrong) | - | **96.5%** |
+| SMIDS AniFA + Kılıç full | 10.3% | 6.0% | **0.91** | 94.0% |
+
+### Accuracy
+
+| System | HuSHeM | errors per repeat | SMIDS (provisional: 2 members) | errors per repeat |
+| --- | --- | --- | --- | --- |
+| AniFA v1 | 86.0 ± 4.8 | 30.2 | 88.0 ± 1.5 | 354.4 |
+| Kılıç full | 87.7 ± 4.9 | 26.6 | 90.4 ± 1.3 | 283.6 |
+| Ilhan & Serbes | 89.6 ± 3.8 | 22.4 | - | - |
+| **F1 linear pool (PRIMARY)** | **92.2 ± 3.4** | **16.8** | **90.7 ± 1.1** | **274.2** |
+| F2 log-linear pool | 91.6 ± 3.7 | 18.2 | 90.8 ± 1.2 | 271.6 |
+| F3 majority vote | 92.5 ± 2.8 | 16.2 | 90.7 ± 1.1 (= F1, M = 2) | 274.2 |
+| F4 margin-gated | 90.3 ± 3.6 | 21.0 | 90.5 ± 1.2 | 280.0 |
+| F5 view-gated | 89.6 ± 4.9 | 22.6 | 89.8 ± 1.2 | 300.6 |
+| *ablation:* F1 on AniFA + Ilhan & Serbes | 91.0 ± 3.0 | 19.4 | | |
+| *ablation:* F1 on AniFA + Kılıç full | 90.2 ± 4.1 | 21.2 | (= F1) | |
+| *ablation:* F1 on the two CNNs only | 89.4 ± 4.6 | 23.0 | | |
+
+### Paired tests
+
+* **Exact McNemar per repeat:** b = only the system right, c = only the reference right.
+* **Corrected t-test** on the 25 AniFA folds.
+* **Holm** over 5 candidates × 2 datasets per family, as pre-registered.
+
+| Family | Dataset | System | Δ pts | t | p | Holm p | McNemar b/c per repeat |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| vs AniFA v1 | HuSHeM | **F1** | **+6.2** | 2.46 | **0.022** | 0.086 | 13/2, 20/4, 19/2, 17/5, 14/3 (each p ≤ 0.017) |
+| vs AniFA v1 | HuSHeM | F3 | +6.5 | 2.87 | 0.009 | 0.043 | 13/2, 20/3, 19/0, 16/4, 13/2 |
+| vs AniFA v1 | HuSHeM | F2 / F4 / F5 | +5.5 / +4.2 / +3.5 | | 0.05 / 0.13 / 0.28 | ≥ 0.15 | |
+| vs AniFA v1 | SMIDS | **F1** | **+2.7** | 4.50 | 0.0001 | **0.0013** | 153/82, 161/78, 179/85, 163/72, 150/88 |
+| vs AniFA v1 | SMIDS | F2 / F4 / F5 | +2.8 / +2.5 / +1.8 | | ≤ 0.003 | ≤ 0.019 | |
+| vs best GPU baseline | HuSHeM (Ilhan & Serbes) | F1 | +2.6 | 1.01 | 0.32 | 1.00 | 10/5, 11/10, 15/5, 10/6, 12/4 |
+| vs best GPU baseline | SMIDS (Kılıç full) | F1 | +0.3 | 1.08 | 0.29 | 1.00 | 21/18, 25/19, 25/14, 32/18, 33/20 |
+| GPU baseline vs AniFA | HuSHeM | Kılıç full / Ilhan & Serbes | +1.7 / +3.6 | | 0.60 / 0.27 | 0.60 / 0.53 | |
+| GPU baseline vs AniFA | SMIDS | Kılıç full | +2.4 | 3.75 | 0.0010 | 0.0030 | 171/103, 180/103, 193/110, 181/104, 170/121 |
+
+**On the primary rule's p-value.** The brief tests the primary rule without correction:
+p = 0.022 on HuSHeM. My pre-registration (above) put F1 inside the Holm family, which gives
+0.086. Both are reported; the stricter one is the pre-registered analysis. The per-repeat
+exact McNemar tests favour F1 over AniFA in every repeat (p ≤ 0.017 each).
+
+### Reading
+
+1. **HuSHeM: the primary rule reaches the target on the original folds: 92.2 ± 3.4%**
+   (16.8 errors per repeat, against 30.2 for AniFA and 22.4 for the best single baseline).
+   * Under the pre-registered decision rule, the HuSHeM GPU run becomes a **fresh-seed
+     confirmation of F1**.
+   * F1 is not significantly better than Ilhan & Serbes alone (+2.6, p = 0.32), so the
+     confirmation must show it holds; it is not yet a proven gain over the best CNN.
+2. **AniFA adds to the CNNs.** The two CNNs averaged give 89.4%; adding AniFA gives 92.2%.
+   AniFA's errors are the least correlated with Ilhan & Serbes's (Q = 0.73).
+3. **SMIDS: 92% is not reached.** F1 gives 90.7 ± 1.1%: +2.7 over AniFA, but only +0.3 over
+   Kılıç full alone.
+   * AniFA and Kılıç make strongly correlated errors (Q = 0.91). Their oracle is 94.0%, and
+     6.0% of images are wrong for both.
+   * This matches the x95 label-noise ceiling estimate (about 92-94%).
+   * Ilhan & Serbes may add a few tenths: on HuSHeM its errors were the most complementary.
+   * Reaching 92% would need about 1.3 more points from a member whose errors differ from
+     both.
+4. **Gating does not help.**
+   * F4 and F5 trust AniFA on 63% / 37% (HuSHeM) and 76% / 58% (SMIDS) of images.
+   * Where AniFA is confident, the CNNs are usually right too, while AniFA's confident errors
+     slip through.
+   * Equal-weight pooling beats every gate.
+5. **Triage coverage** (descriptive pooled curves,
+   `results/method/x92/figures/accuracy_coverage_92.png`): fusion raises the coverage at
+   which accuracy reaches 95%.
+
+   | Dataset | AniFA | Best single CNN | F1 |
+   | --- | --- | --- | --- |
+   | HuSHeM | 70% | 86% (Ilhan & Serbes) | **93%** |
+   | SMIDS | 77% | 79% (Kılıç full) | **86%** |
+
+   A certified (SGR) version needs calibration-split predictions for the GPU members (see
+   §2.4).
+6. **Inference time** (this CPU, 4 threads; the networks were timed with random weights,
+   which does not change cost):
+
+   | Model | Per image |
+   | --- | --- |
+   | AniFA | 1,611 ms |
+   | Kılıç full (CBAM-ResNet50, 1 view) | 159 ms |
+   | Ilhan & Serbes (VGG16 636 ms + GoogLeNet 67 ms) | 703 ms |
+   | **F1 HuSHeM** (sum of the three) | **≈ 2.5 s** |
+   | **F1 SMIDS** (AniFA + Kılıç) | **≈ 1.8 s** |
+
+   With 8-view test-time averaging the CNNs would cost 1.2 s (Kılıç) and 3.3 s (Ilhan &
+   Serbes).
+
+---
+
+## Step 3 - Proposed GPU plan (awaiting approval; no GPU code written yet)
+
+### Infrastructure every GPU run needs
+
+* **I1 - Pinned folds.** Commit `results/method/folds/{dataset}__seeds{first}-{last}.csv`
+  (image_id → fold for each repeat) for:
+  * (a) the original seeds 20251005-09, AniFA's partition;
+  * (b) **confirmation set A: seeds 20251020-24**, never used, reserved for confirming F1
+    only;
+  * (c) **confirmation set B: seeds 20251030-34**, reserved for any later winner.
+
+  Kaggle *reads* the CSVs, checks the manifest fingerprints, aborts on any mismatch, and
+  purges training folds with the frozen near-duplicate lists.
+* **I2 - Instrumentation.** Every GPU fold model saves, for its training *and* test images:
+  * the softmax of all 8 dihedral views;
+  * the penultimate embeddings (CBAM GAP; VGG16 and GoogLeNet pooled features).
+
+  Every later fusion, test-time averaging or SVM-stage experiment then runs on CPU.
+* **I3 - One resumable session.** Per-fold checkpoints in `/kaggle/working`, a wall-clock
+  guard, and stages in the priority order below. "Save & Run All" restarts where it stopped.
+
+### Session 1 (≤ 11 h on a T4; estimates to be checked against your repeat timings)
+
+| Order | Run | Why | GPU time (est.) |
+| --- | --- | --- | --- |
+| 1 | HuSHeM, confirmation set A: Kılıç full and Ilhan & Serbes (stage 1 on SMIDS, trained once), instrumented; AniFA on CPU on the same folds | Required by the decision rule: confirm F1 at ≥ 92% | ≈ 2-2.5 h |
+| 2 | SMIDS Ilhan & Serbes repeats 2-5, instrumented, on the partition of the existing repeat 1, with that partition dumped to CSV | Completes the 3-member SMIDS fusion (turns "provisional" final) | ≈ 6-8 h |
+| 3 | If time remains: HuSHeM original seeds, Kılıç full and Ilhan & Serbes re-run on AniFA's pinned partition, instrumented | Exact fold pairing on the original folds; enables screening G1/G2 | ≈ 2 h (else session 2) |
+
+### GPU candidates (at most 3), ranked by expected gain ÷ GPU hours
+
+| Rank | ID | Candidate | Extra GPU hours | Expected gain |
+| --- | --- | --- | --- | --- |
+| 1 | **G1** | **Shape inside Kılıç's SVM stage**: CBAM DFE embeddings ‖ AniFA's 39 shape descriptors → nested PCA-SVM. The x95 ablations show shape descriptors carry the most | **0** (CPU, from I2 embeddings) | +0.5 to +1.5 pts on the Kılıç member (HuSHeM); +0.3 to +1 on F1 |
+| 2 | **G2** | **Dihedral test-time averaging** for both CNNs (mean of the 8-view softmax) | **0** (CPU, from I2 view softmaxes) | +0.3 to +1 per CNN; smaller after fusion |
+| 3 | **G3** | **A fourth, more diverse member:** DINOv2 ViT-B/14 fine-tuned on AniFA's canonical views (`finetune_canon.py`, already CPU-smoke-tested), HuSHeM | ≈ 1-1.5 h | Member at about 88-92% with different errors; F1 +0 to +1.5 |
+
+**Not chosen.**
+
+* **Noise-robust fine-tuning on SMIDS** (GCE or co-teaching): about 8-10 GPU hours for 5
+  repeats. Expected ≤ +0.5, because test labels stay noisy and x95 H7 (confident-learning
+  pruning) was negative.
+* **SMIDS → HuSHeM transfer to a stronger backbone:** overlaps G3, about 2 h. Deferred.
+
+**Screening and confirmation.**
+
+* G1 and G2 are screened on the instrumented original-fold runs (item 3), using inner
+  scores where training predictions allow.
+* Any winner among them is confirmed on set B, never on set A. Set A is spent on F1 alone.
+
+### SMIDS confirmation
+
+SMIDS did not reach 92% on the original folds, so the decision rule asks for no SMIDS
+fresh-seed confirmation. I propose none until a SMIDS system is close to 92%.
+
+**If one is needed later,** fewer repeats cost little certainty under the corrected t-test,
+whose variance factor is 1/(k·r) + n_test/n_train:
+
+| Repeats | Variance factor | Standard error vs 5 repeats |
+| --- | --- | --- |
+| 5 | 0.29 | - |
+| 2 | 0.35 | +10% |
+| 1 | 0.45 | +25% |
+
+The real cost of fewer repeats is fewer McNemar replications (2 instead of 5) and less
+protection against an unlucky partition. **Two repeats** of both baselines on set A is the
+proposed minimum: ≈ 6-8 h of T4 time.

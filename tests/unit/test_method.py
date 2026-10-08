@@ -675,3 +675,37 @@ def test_report95_summary_paired_tests_and_screen_summary(tiny_project, tiny_spe
     assert s.inner_acc.iloc[0] == pytest.approx(90) and s.inner_logloss.iloc[0] == pytest.approx(
         0.3
     )
+
+
+def test_fusion_rules_and_diversity():
+    from spermtriage.method.fusion92 import (
+        gate_threshold,
+        gated,
+        linear_pool,
+        log_pool,
+        majority_vote,
+        margin,
+        yule_q,
+    )
+
+    a = np.array([[0.7, 0.2, 0.1], [0.1, 0.8, 0.1]])
+    b = np.array([[0.4, 0.5, 0.1], [0.2, 0.2, 0.6]])
+    c = np.array([[0.5, 0.4, 0.1], [0.1, 0.3, 0.6]])
+    assert np.allclose(linear_pool([a, b]), (a + b) / 2)
+    lp = log_pool([a, b])
+    assert np.allclose(lp.sum(1), 1) and lp[0].argmax() == np.sqrt(a[0] * b[0]).argmax()
+    # A confident veto: one member gives ~0 to the class the others like.
+    veto = np.array([[1e-9, 0.5, 0.5 - 1e-9]])
+    assert log_pool([np.array([[0.9, 0.05, 0.05]]), veto])[0].argmax() != 0
+    assert majority_vote([a, b, c]).argmax(1).tolist() == [0, 2]
+    assert majority_vote([a, b]).argmax(1).tolist() == linear_pool([a, b]).argmax(1).tolist()
+    trust = np.array([True, False])
+    g = gated(a, [b, c], trust)
+    assert np.allclose(g[0], a[0]) and np.allclose(g[1], (b[1] + c[1]) / 2)
+    assert np.allclose(margin(a), [0.5, 0.7])
+    m = np.array([0.9, 0.8, 0.7, 0.6, 0.1])
+    ok = np.array([True, True, True, False, False])
+    assert gate_threshold(m, ok, 0.95) == pytest.approx(0.7)
+    assert gate_threshold(m, ~ok, 0.95) == float("inf")
+    x = np.array([True, True, False, False])
+    assert yule_q(x, x) == pytest.approx(1.0) and yule_q(x, ~x) == pytest.approx(-1.0)

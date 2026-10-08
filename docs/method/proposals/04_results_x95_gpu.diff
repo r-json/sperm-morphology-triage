@@ -1,0 +1,140 @@
+diff --git a/docs/method/04_results.md b/docs/method/04_results.md
+index d966d12..42c612d 100644
+--- a/docs/method/04_results.md
++++ b/docs/method/04_results.md
+@@ -15,6 +15,16 @@ inner-only (`dev-smoke`, `v1-inner`).
+ dataset). All selection is nested inside each outer training fold. Every method runs on the
+ same folds, so predictions are paired per image.
+ 
++> **Follow-up (October 2026, branch `exp/95-push`).**
++>
++> * **Near-duplicates.** An audit found same-cell images that the v1 grouping (identical
++>   perceptual hash only) misses: 3 pairs on HuSHeM, 89 on SMIDS.
++> * **Effect on AniFA.** Purging them from the training folds changes AniFA by -0.1 points
++>   on HuSHeM (85.9 ± 4.6%) and -0.2 points on SMIDS (87.8 ± 1.4%).
++> * **The v1 numbers below are unchanged.**
++> * **The 95% push** is summarised in section 10 and reported in full in
++>   `docs/method/07_results_95.md`.
++
+ ## 1. Did AniFA reach 98%? No.
+ 
+ | Dataset | AniFA accuracy | Errors per repeat (mean, range) | Errors allowed at 98% |
+@@ -47,9 +57,31 @@ reached 79.2 ± 6.7% (HuSHeM) and 87.8 ± 1.8% (SMIDS) (`results/main/aggregate.
+ fits fewer than 10⁴ parameters and uses no backpropagation, yet it is about 7 points higher
+ on HuSHeM and level on SMIDS.
+ 
+-**Not yet run (GPU).** The full Kılıç CBAM-ResNet50 pipeline and Ilhan & Serbes's two-stage
+-fusion are implemented on the same folds (`notebooks/gpu_baselines.md`). Until they run, the
+-head-to-head is against the CPU re-implementations only.
++**GPU baselines (run on Kaggle, T4; `docs/method/08_experiments_92.md`).** The full Kılıç
++CBAM-ResNet50 pipeline (fine-tuning + deep feature engineering + nested SVM) and Ilhan &
++Serbes's two-stage fusion (VGG16 + GoogLeNet, stage 1 on the other dataset) were run with
++the same seeds. The Kaggle environment produced a **different fold partition**, likely a
++scikit-learn version difference, so these rows are paired **per image**:
++
++* both systems are scored on AniFA's 25 folds;
++* exact McNemar per repeat on identical images;
++* the corrected t-test is an approximation, because the training sets differ.
++
++| Dataset | Method | Accuracy (AniFA's 25 folds) | Errors per repeat | Only this method right / only AniFA right, per repeat | vs AniFA: Δ pts, Holm p |
++| --- | --- | --- | --- | --- | --- |
++| HuSHeM | Kılıç full | 87.7 ± 4.9% | 26.6 | 14/17, 21/13, 20/7, 19/20, 17/16 | +1.7, 0.60 |
++| HuSHeM | Ilhan & Serbes | 89.6 ± 3.8% | 22.4 | 17/11, 28/13, 21/14, 19/11, 16/13 | +3.6, 0.53 |
++| SMIDS | Kılıç full | **90.4 ± 1.3%** | 283.6 | 171/103, 180/103, 193/110, 181/104, 170/121 | **+2.4, 0.003** |
++| SMIDS | Ilhan & Serbes | provisional: 1 of 5 repeats done | | | |
++
++**What this means.**
++
++* **SMIDS.** Kılıç full is more accurate than AniFA in all 5 repeats.
++* **HuSHeM.** Neither GPU baseline differs significantly from AniFA.
++* **Kılıç's published numbers do not replicate** under this protocol. Published (best of 40
++  configurations, no nested selection): 96.77 ± 0.8% (HuSHeM) and 96.08 ± 1.2% (SMIDS).
++  Here: 87.7% and 90.4%.
++* **Ilhan & Serbes** published 92.13% (HuSHeM) and 90.87% (SMIDS); here 89.6% on HuSHeM.
+ 
+ ## 3. Ablations (repeat 0, 5 folds; errors out of 216 / 2,947)
+ 
+@@ -157,8 +189,8 @@ an SVM.
+ 
+ | Criterion | Outcome |
+ | --- | --- |
+-| SMIDS: significantly better than both re-implemented baselines (McNemar, corrected) | **Met** against the CPU re-implementations (frozen DINOv2, Kılıç-lite). **Pending** against full Kılıç (CBAM fine-tuning) and Ilhan & Serbes (GPU) |
+-| HuSHeM: non-inferior within the CI, plus a gain in rotation robustness or data efficiency | **Met**: significantly better than both CPU baselines; 3.4× fewer rotation-induced changes than raw features; 25% of the data matches 100% |
++| SMIDS: significantly better than both re-implemented baselines (McNemar, corrected) | **Met** against the CPU re-implementations (frozen DINOv2, Kılıç-lite). **Not met** against the fine-tuned Kılıç full, which is *more* accurate (+2.4 pts, Holm p = 0.003). Ilhan & Serbes pending |
++| HuSHeM: non-inferior within the CI, plus a gain in rotation robustness or data efficiency | **Met against the CPU baselines**: significantly better than both; 3.4× fewer rotation-induced changes than raw features; 25% of the data matches 100%. Against the GPU baselines: no significant difference (Kılıç full +1.7, Ilhan & Serbes +3.6 pts, Holm p ≥ 0.53); robustness and data efficiency were not measured for them |
+ | 98% mean accuracy on both datasets | **Missed**: 86.0% and 88.0%. The ceiling analysis attributes most remaining SMIDS errors to borderline labels and cluttered patches |
+ | Reframed contribution | A training-free representation with O(2) invariance by construction (continuous model), measured rotation robustness, strong data efficiency, no configuration search on test data, and no backpropagation |
+ 
+@@ -170,4 +202,71 @@ an SVM.
+ * **Costs of the multi-view design.** It costs 8× the compute of a single view; the
+   unanchored-D4 ablation was not run on SMIDS.
+ * **The error taxonomy is a non-expert triage** of a 40-image sample.
+-* **Only one frozen backbone (DINOv2 ViT-S/14) was tested.** The GPU baselines are pending.
++* **AniFA is not the most accurate model against fine-tuned CNNs.** It is behind Kılıç full
++  on SMIDS and level with both GPU baselines on HuSHeM (section 2). What it still offers:
++  * **Invariance by construction,** with measured rotation robustness. This has not yet
++    been measured for the CNNs.
++  * **Data efficiency.** Measured against frozen features only; not yet against the CNNs.
++  * **Training cost.** No backpropagation: it trains on a CPU in minutes, while the CNNs need
++    GPU fine-tuning.
++  * **Complementary errors.** Adding AniFA to the two GPU baselines raises HuSHeM from 89.4%
++    (the two CNNs averaged) to 92.2% (all three, pre-registered equal-weight average;
++    fresh-seed confirmation pending).
++
++  Two former advantages do **not** hold against the GPU baselines:
++  * **Triage coverage.** At 95% pooled accuracy, Ilhan & Serbes covers 86% of HuSHeM images
++    against AniFA's 70%; Kılıç full is level on SMIDS (79% vs 77%).
++  * **CPU inference time.** AniFA takes 1.6 s per image, against 0.16 s (Kılıç full) and
++    0.70 s (Ilhan & Serbes).
++* **Larger frozen backbones do not help.** DINOv2 ViT-B/14 and ViT-L/14 were tested in the
++  95% push. They moved the deep member by at most 1 point, at 7-22× the inference cost
++  (`07_results_95.md`). The GPU baselines have since been run (section 2); fine-tuning on
++  canonical views is still pending.
++* **The v1 folds grouped only pixel-identical images.** Same-cell near-duplicates could
++  straddle train and test. Purging them costs AniFA 0.1 (HuSHeM) and 0.2 (SMIDS) points
++  (section 10).
++
++## 10. Follow-up: the 95% push (`exp/95-push`; full report in `07_results_95.md`)
++
++**Goal:** ≥ 95% mean accuracy under the same 5×5 protocol.
++
++* All selection is nested inside training folds.
++* Holm-adjusted comparisons.
++* Confirmation on fresh seeds (20251010-14).
++* Training folds purged of near-duplicates.
++
++**The goal was not reached on either dataset.**
++
++| | HuSHeM | SMIDS |
++| --- | --- | --- |
++| AniFA, near-duplicates purged | 85.9 ± 4.6% | 87.8 ± 1.4% |
++| Most accurate new method, original folds | joint deep + shape SVM: 89.9 ± 4.2% (+4.0 pts; Holm p = 0.74) | AniFA + joint-SVM stack: 88.1 ± 1.2% (+0.4 pts; Holm p = 1.0) |
++| The same, fresh seeds | joint SVM 87.1 ± 4.9% vs AniFA 86.6 ± 4.2% (+0.5 pts, p = 0.87) | not run (nothing passed the pre-registered screen) |
++| Ceiling of the frozen-feature family (oracle, persistent errors, confident learning) | about 91-94% | about 92-94% |
++| Coverage at which pooled accuracy reaches 95% (AniFA, descriptive) | 69% | 77% |
++
++**Certified "refer to expert" rule** (SGR at 95%, δ = 0.05; threshold fitted inside each
++training fold, applied once to its test fold).
++
++* **SMIDS.** AniFA certifies 34.5 ± 24.2% of images; realised accuracy on the accepted ones
++  is 97.4%, and no fold falls below 95%.
++* **HuSHeM.** No fold can be certified at this sample size, even with cross-fitted
++  calibration. The 100 most confident training-fold predictions already contain 1-6 errors.
++
++**Findings.**
++
++* **The joint SVM.** It replaces AniFA's stacking with one RBF kernel over [whitened PCA of
++  the frame-averaged features ‖ shape descriptors]. It was the most accurate model on the
++  original folds, but its advantage did not replicate on fresh folds. It also ranks its own
++  errors worse than AniFA.
++* **Triage.** AniFA remains the best triage model among the frozen-feature methods. The GPU
++  baselines and their fusion with AniFA cover more (section 2).
++* **Ideas that did not help:**
++  * larger frozen backbones;
++  * richer contour descriptors (elliptic Fourier, Zernike, curvature);
++  * multi-backbone stacking;
++  * per-view classifiers;
++  * label-noise pruning;
++  * background masking.
++* **Not yet run:** GPU fine-tuning on canonical views and SMIDS → HuSHeM transfer
++  (`notebooks/gpu_95_runbook.md`).

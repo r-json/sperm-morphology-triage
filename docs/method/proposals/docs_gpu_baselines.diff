@@ -1,0 +1,95 @@
+diff --git a/README.md b/README.md
+index 01f1b5c..cb39b02 100644
+--- a/README.md
++++ b/README.md
+@@ -65,16 +65,29 @@ Results come from a group-aware 5 × 5-fold protocol with paired tests
+ | --- | --- | --- |
+ | **AniFA** | **86.0 ± 4.8%** | **88.0 ± 1.5%** |
+ | Same frozen features, no canonicalisation | 77.2 ± 5.0% | 85.3 ± 1.4% |
+-| Kılıç-lite (GAP → PCA → SVM, nested) | 54.8 ± 7.0% | 83.2 ± 1.3% |
++| Kılıç-lite (GAP → PCA → SVM, nested; CPU re-implementation) | 54.8 ± 7.0% | 83.2 ± 1.3% |
++| Kılıç full (CBAM-ResNet50 fine-tuned + DFE + SVM; GPU) | 87.7 ± 4.9% | **90.4 ± 1.3%** |
++| Ilhan & Serbes (VGG16 + GoogLeNet, cross-dataset stage 1; GPU) | 89.6 ± 3.8% | provisional |
+ | Predictions changed by random rotation + mirroring (AniFA vs raw) | 14 vs 48 of 216 | 26 vs 84 of 590 |
+ 
+-* AniFA beat both baselines in all 5 repeats on both datasets (exact McNemar p < 0.05).
++* AniFA beat both **CPU re-implementations** (raw frozen features, Kılıç-lite) in all 5 repeats
++  on both datasets (exact McNemar p < 0.05).
++* Against the **fine-tuned GPU baselines** it does not win:
++  * Kılıç full is more accurate on SMIDS (+2.4 pts, Holm p = 0.003, better in 5/5 repeats);
++  * on HuSHeM neither GPU baseline differs significantly from AniFA.
++  * Kılıç's published 96.8% / 96.1% do not replicate under this protocol.
++* **Fusion.** A pre-registered equal-weight average of AniFA and the GPU baselines reaches
++  92.2% (HuSHeM) and 90.7% (SMIDS) on the original folds. Fresh-seed confirmation is
++  pending ([`docs/method/08_experiments_92.md`](docs/method/08_experiments_92.md)).
+ * With 25% of the training data it matched the raw features trained on 100%.
+ * **The 98% target was not reached.** Confident learning flags 3.9% of SMIDS labels as
+   suspect, and even counting all of them correct caps AniFA at 92.3%. Most remaining errors
+   are borderline morphology or cluttered patches.
+-* Full GPU baselines (CBAM-ResNet50, Ilhan & Serbes) are ready in
+-  [`notebooks/gpu_baselines.md`](notebooks/gpu_baselines.md).
++* **AniFA's remaining case.** Invariance by construction with measured rotation robustness;
++  data efficiency; CPU-only training with no backpropagation; and errors that complement the
++  CNNs.
++  * Its triage coverage does not beat the GPU baselines.
++  * Its CPU inference (1.6 s per image) is slower than theirs.
+ 
+ ## Data integrity finding
+ 
+diff --git a/docs/method/03_method_section.md b/docs/method/03_method_section.md
+index cd02996..355bc97 100644
+--- a/docs/method/03_method_section.md
++++ b/docs/method/03_method_section.md
+@@ -82,7 +82,9 @@ No backpropagation is required: fewer than 10⁴ parameters are fitted, against
+   * the frozen-backbone linear probe without canonicalisation (`frozen_raw_lr`);
+   * a re-implementation of Kılıç (2025) with nested selection, but without CBAM fine-tuning
+     on this CPU budget: ImageNet ResNet-50 GAP features → PCA → RBF-SVM (`kilic_lite`).
+-  * The full CBAM-ResNet50 pipeline and Ilhan & Serbes (2022) are provided for GPU execution.
++  * The full CBAM-ResNet50 pipeline (Kılıç full) and Ilhan & Serbes (2022) were run on a GPU
++    (Kaggle T4). Their runs used a different fold partition, so they are compared per image
++    (exact McNemar on identical images; accuracies scored on AniFA's folds).
+ * **Tests.** We report:
+   * exact McNemar tests on per-image predictions;
+   * the corrected repeated k-fold t-test (Bouckaert & Frank, 2004) on per-fold accuracies;
+@@ -103,7 +105,11 @@ No backpropagation is required: fewer than 10⁴ parameters are fitted, against
+   * SMIDS: 85.3% → 88.0%.
+ 
+   It also beat a nested re-implementation of the Kılıç (2025) pipeline without CBAM
+-  fine-tuning: 54.8% and 83.2%.
++  fine-tuning (54.8% and 83.2%).
++  It did **not** beat the fine-tuned pipelines:
++  * Kılıç full reached 87.7% (HuSHeM, not significant) and 90.4% (SMIDS: 2.4 pts above
++    AniFA, Holm p = 0.003).
++  * Ilhan & Serbes reached 89.6% (HuSHeM, not significant).
+ * We **measure** rotation robustness. Under random rotation and mirroring of the test
+   images, AniFA changed 14 of 216 HuSHeM predictions against 48 for the raw features, and 26
+   of 590 SMIDS predictions against 84. We also measure data efficiency: with 25% of the
+diff --git a/docs/method/05_risk_register.md b/docs/method/05_risk_register.md
+index 26339f4..f0ec923 100644
+--- a/docs/method/05_risk_register.md
++++ b/docs/method/05_risk_register.md
+@@ -6,7 +6,7 @@
+ | R2 | **Segmentation fails** on cluttered SMIDS patches (several heads, debris), giving a wrong frame | Medium | Medium | Component scoring by area and centrality; a fallback frame when no mask is found (a = 0, uniform weights); the deep branch still sees the full window | Report the failure rate; future work on a learned in-fold segmenter |
+ | R3 | **Near-isotropic heads** (a ≈ 0) have an unstable principal axis, so the canonical frame jumps | Medium | Low-Med | Anisotropy-dependent weights tend to uniform anchored-D4 averaging; β is chosen by inner CV | Dense rotation grids (more views); continuous weighted frames (Dym et al., 2024) |
+ | R4 | **Frozen features underfit** compared with fine-tuned GPU models | High | Medium | Stacking with explicit shape descriptors | C8: fine-tune the backbone on canonical views (GPU notebook) |
+-| R5 | **Baseline gap.** The CBAM fine-tuning and Ilhan & Serbes baselines need a GPU, so the CPU study compares against `kilic_lite` only | Certain (on this machine) | Medium | Ready-to-run GPU code on the same folds; paired statistics apply unchanged | State the limitation; run the notebook before submission |
++| R5 | **Baseline gap.** The CBAM fine-tuning and Ilhan & Serbes baselines need a GPU, so the CPU study compares against `kilic_lite` only | **Partly resolved** (2026-10): Kılıç full ran on both datasets and Ilhan & Serbes on HuSHeM (SMIDS 1/5 repeats). The Kaggle run regenerated *different* folds | Medium | Per-image pairing for the existing runs; folds pinned in committed CSVs for every future GPU run | Report the GPU baselines (Kılıç full beats AniFA on SMIDS); finish Ilhan & Serbes on SMIDS |
+ | R6 | **Hidden leakage** (near-duplicates beyond identical dHash) | Low | High | Pixel-hash dedup, dHash groups, group-aware folds; any result ≥ 99% triggers a leakage hunt | Looser perceptual grouping as a sensitivity analysis |
+ | R7 | **Selection overfitting** in the inner loop on HuSHeM (about 35 images per inner fold) | Medium | Medium | Small, pre-registered grids; log-loss rather than accuracy for selection | Fix β = ∞ (hard frame) a priori, as reported in the ablation |
+ | R8 | **Compute and hardware.** The laptop crashed twice on resume from suspend (amdgpu) | Occurred | Medium | Checkpointed, atomic and resumable stages; sleep inhibitor; detached pipeline | Run `scripts/run_pipeline.sh` again; it resumes |
+diff --git a/docs/method/01_literature_and_candidates.md b/docs/method/01_literature_and_candidates.md
+index 2d8e72d..609d23a 100644
+--- a/docs/method/01_literature_and_candidates.md
++++ b/docs/method/01_literature_and_candidates.md
+@@ -8,9 +8,9 @@ below there before claiming novelty.
+ 
+ | Work | Reported | Protocol facts that matter | Fair bar? |
+ | --- | --- | --- | --- |
+-| Kılıç (2025), PLOS ONE | HuSHeM 96.77 ± 0.8%, SMIDS 96.08 ± 1.2% | CBAM after each ResNet50 stage. Features from GAP, GMP, CBAM and pre-FC layers. 10 feature selectors (PCA, χ², RF importance, variance threshold, 6 intersections) and SVM-RBF/linear/kNN classifiers, giving **40 configurations per dataset**. Best configuration reported per dataset from the CV results, with no nested selection described. No deduplication. | Optimistic: best-of-40 selected on the evaluation folds. Re-implemented here with nested selection (`kilic_lite`; CBAM fine-tuning needs a GPU, see `notebooks/gpu_baselines.md`) |
++| Kılıç (2025), PLOS ONE | HuSHeM 96.77 ± 0.8%, SMIDS 96.08 ± 1.2% | CBAM after each ResNet50 stage. Features from GAP, GMP, CBAM and pre-FC layers. 10 feature selectors (PCA, χ², RF importance, variance threshold, 6 intersections) and SVM-RBF/linear/kNN classifiers, giving **40 configurations per dataset**. Best configuration reported per dataset from the CV results, with no nested selection described. No deduplication. | Optimistic: best-of-40 selected on the evaluation folds. Re-implemented here with nested selection: `kilic_lite` (CPU) and the full CBAM pipeline (GPU). **Our replication** on group-aware 5×5 folds: **87.7% (HuSHeM), 90.4% (SMIDS)** |
+ | Aktas et al. (2025), PeerJ CS | 93.52%, 92.5% (BEiT-Base) | 5-fold CV; RMSprop lr 1e-5; 40× / 10× augmentation; paired t-tests | Yes (fully automated), though no nested selection |
+-| Ilhan & Serbes (2022) | 92.13%, 90.87% | Two-stage fine-tuning (ImageNet → SMIDS → target), VGG16 + GoogleNet fusion | Yes; GPU re-implementation in the notebook |
++| Ilhan & Serbes (2022) | 92.13%, 90.87% | Two-stage fine-tuning (ImageNet → SMIDS → target), VGG16 + GoogleNet fusion | Yes. **Our replication:** 89.6% (HuSHeM); SMIDS pending |
+ | Zhang, …, Chen (2022), ISBI | HuSHeM 96.5% (SCIAN 65.9%) | Unsupervised anatomical feature distillation with pseudo-masks | Yes. **Closest mask-prior work**; AniFA must differ |
+ | SHMC-Net (Sapkota et al., 2024), ISBI | "state of the art on SCIAN and HuSHeM" | Mask-guided dual-network feature fusion; Soft Mixup | Exact accuracy not retrieved [UNVERIFIED] |
+ | Applied Sciences 14(23):11303 (2024) | HuSHeM 97.5% (with "Chenwy") | Supervised segmentation; **learned pose-correction network**; flip-feature fusion; deformable convolutions | **Closest pose-normalisation work**; protocol details not retrieved (MDPI blocked) [UNVERIFIED] |

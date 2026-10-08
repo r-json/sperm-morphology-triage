@@ -1,0 +1,6 @@
+members,oracle,all_wrong,disagreement,double_fault,yule_q,dataset
+anifa + kilic_full,0.9444,0.0556,0.1639,0.0556,0.7775,hushem
+anifa + ilhan_serbes,0.9537,0.0463,0.1620,0.0463,0.7299,hushem
+kilic_full + ilhan_serbes,0.9528,0.0472,0.1444,0.0472,0.8061,hushem
+anifa + kilic_full + ilhan_serbes,0.9648,0.0352,,,,hushem
+anifa + kilic_full,0.9405,0.0595,0.1025,0.0595,0.9146,smids
