@@ -522,3 +522,79 @@ before the confirmation.
 **Correction to the previous entry.** The "Session A code" entry (commit `11ab63c`) listed
 `notebooks/gpu_92_runbook.md`, but the file was never written: the shell step that created it
 was skipped. It exists from this commit on.
+
+---
+
+## CONFIRMATORY RESULT - HuSHeM, set A (Session A on Kaggle T4; analysis run 2026-10-09)
+
+**Session A completeness** (checked before any analysis): complete, nothing missing.
+
+* Kılıç full and Ilhan & Serbes, on both `x92-confirmA` and `x92-origA`:
+  * 1,080 predictions; 25 folds; every image once per repeat;
+  * probabilities sum to 1; pred = argmax;
+  * fold hash = pin, both in the predictions and in the meta;
+  * `folds_done` = 25; purge on; scikit-learn 1.9.1; commit `962e7d4`; Tesla T4;
+    torch 2.11.0+cu128.
+* No assertion failed: each fold's prediction file is written only after its view-0
+  assertions pass, and all 25 per member exist.
+* All 100 instrumentation files are valid; no test image is marked as training.
+* The AniFA set-A file in the archive is byte-identical to the local one.
+
+**Output of `scripts/confirm_92.py`, unchanged analysis** (`results/method/x92-confirmA/hushem/confirmatory_result.json`):
+
+| System (set A, 25 folds) | Accuracy | Errors per repeat |
+| --- | --- | --- |
+| AniFA | 85.9 ± 5.2 | 30.4 |
+| Kılıç full | 85.6 ± 4.2 | 31.0 |
+| Ilhan & Serbes | 90.8 ± 4.0 | 19.8 |
+| C2 (two CNNs) | 88.1 ± 3.9 | 25.8 |
+| **F1 (all three)** | **91.5 ± 4.3** | **18.4** |
+
+| Test | Δ pts | t | p | Holm p | McNemar b/c per repeat (b = only F1 right) |
+| --- | --- | --- | --- | --- | --- |
+| **H_A (primary): F1 vs C2** | +3.4 | 1.60 | 0.123 | **0.123** | 11/1, 8/0, 6/4, 14/2, 7/2 (exact p 0.006, 0.008, 0.75, 0.004, 0.18) |
+| **H_B: F1 vs AniFA** | +5.5 | 2.87 | 0.0084 | **0.017** | 12/4, 18/3, 17/1, 10/4, 17/2 |
+
+**92% check: not met.** F1 = 91.47%, 95% interval [86.7, 96.3].
+
+**Verdict, as pre-registered.**
+
+* **H_A (does AniFA add to the two CNNs?): not significant** (Holm p = 0.12), although F1
+  fixes more images than it breaks in all 5 repeats (46 vs 9 discordant images in total).
+* **H_B: F1 is significantly more accurate than AniFA** (Holm p = 0.017).
+* **F1 does not reach 92%** on fresh seeds.
+
+**Descriptive, not a pre-registered test.** F1 is 0.6 pts above Ilhan & Serbes alone on set
+A (91.5 vs 90.8).
+
+### Exploratory: HuSHeM on AniFA's own partition (`x92-origA`, purged; fold-paired)
+
+All three members are on the pinned `seeds20251005-20251009` folds; AniFA is the x95 purged
+run.
+
+| System | Accuracy | Errors per repeat |
+| --- | --- | --- |
+| AniFA | 85.9 ± 4.6 | 30.4 |
+| Kılıç full | 86.9 ± 6.3 | 28.4 |
+| Ilhan & Serbes | 90.5 ± 4.8 | 20.6 |
+| C2 | 89.9 ± 5.1 | 21.8 |
+| F1 | 91.4 ± 4.3 | 18.6 |
+
+| Comparison | Δ pts | p | McNemar b/c |
+| --- | --- | --- | --- |
+| F1 vs C2 | +1.5 | 0.33 | 4/1, 5/2, 6/4, 9/3, 7/5 |
+| F1 vs AniFA | +5.5 | 0.047 | 18/1, 21/5, 12/1, 13/2, 12/8 |
+| F1 vs Ilhan & Serbes | +0.9 | 0.70 | |
+
+**Reading.**
+
+* **F1 sits at about 91.5% on two independent fold sets.** The earlier 92.2% (Kaggle
+  partition, members unpurged) was on the high side.
+* **The CNN pair is where most of F1's accuracy comes from.** AniFA's added value over it
+  is +1.5 to +3.4 pts, not significant on either fold set.
+
+### SMIDS provisional (repeat 0)
+
+**Not run.** `ilhan_serbes__r0.csv` could not be downloaded, and the pasted copy was
+truncated by the message limit (fold 0 and part of fold 1 only). It was not reconstructed. The
+Session B notebook copies the file from the attached first-run output into its archive.
