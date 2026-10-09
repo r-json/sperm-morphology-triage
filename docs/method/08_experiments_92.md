@@ -611,3 +611,42 @@ Session B notebook copies the file from the attached first-run output into its a
     SMIDS fusion read from.
 * **Runs:** Ilhan & Serbes repeats 2-5 on `kaggle-v1`, unpurged. ≈ 9-10 h including the
   8-view instrumentation; resumable.
+
+### SMIDS provisional three-member fusion, repeat 1 only (2026-10-09) - PROVISIONAL
+
+**Source.** `ilhan_serbes__r0.csv` was fetched from the first Kaggle run's output with the
+Kaggle CLI (`kaggle kernels output rosxlarjay/anifa-project --file-pattern ilhan_serbes__r0`).
+
+* 2,947 rows, on the `kaggle-v1` partition (asserted);
+* its first row matches the copy pasted earlier;
+* run time 7,396 s.
+
+**Results.** Members on the Kaggle partition, unpurged; AniFA v1 on its own partition. All
+predictions are out-of-fold per image.
+
+| System (SMIDS, repeat 1) | Accuracy | Errors | vs AniFA b/c |
+| --- | --- | --- | --- |
+| AniFA v1 | 88.5% | 340 | - |
+| Kılıç full | 90.8% | 272 | 171/103 |
+| Ilhan & Serbes | 90.8% | 272 | 156/88 |
+| C2 (two CNNs) | 90.9% | 267 | 166/93 |
+| F1 (AniFA + Kılıç) | 90.9% | 269 | 153/82 |
+| **F1 (three members)** | **91.7%** | **246** | 150/56 |
+
+**Paired comparisons** (one repeat, exact McNemar; provisional, outside any pre-registered
+family):
+
+| Comparison | b/c | p |
+| --- | --- | --- |
+| F1 vs C2 | 37/16 | 0.0055 |
+| F1 vs Ilhan & Serbes | 70/44 | 0.019 |
+
+**Reading (provisional).**
+
+* On this repeat AniFA does add to the two CNNs on SMIDS.
+* F1 stays below 92%.
+* The 5-repeat SMIDS fusion follows Session B.
+
+**Session B status.** The Session B notebook started on Kaggle (2026-10-09 14:00) has no
+saved output (the API returns "not found"), so there are no finished folds to resume. It will
+start from repeat 2 when the GPU quota resets.
