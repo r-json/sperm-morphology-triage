@@ -745,7 +745,7 @@ def test_gpu92_session_cpu_smoke(tiny_project, tiny_spec, monkeypatch):
     instrumentation shapes, resume, deadline, and tamper detection before training."""
     import torch
 
-    from spermtriage.config import TrainConfig
+    from spermtriage.config import TrainConfig, project_root
     from spermtriage.data.integrity import build_manifest, manifest_path
     from spermtriage.method import folds, gpu92
 
@@ -789,6 +789,36 @@ def test_gpu92_session_cpu_smoke(tiny_project, tiny_spec, monkeypatch):
     z = np.load(out / "_parts" / "ilhan_serbes__r0f0__views.npz")
     assert z["vgg16_view_proba"].shape == (36, 8, 3) and z["googlenet_emb"].shape[0] == 36
     assert len(pd.read_csv(out / "ilhan_serbes__predictions.csv")) == 36
+    # Stage 1 is cached once, shared across tags, as whole-classifier state dicts (the first
+    # Kaggle notebook's format); a second tag reuses it without retraining stage 1.
+    stage1_dir = project_root() / gpu92.STAGE1_DIR
+    state = torch.load(stage1_dir / "tiny__googlenet.pt")
+    assert any(k.startswith("backbone.") for k in state)
+    assert any(k.startswith("head.") for k in state)
+    seeds = []
+    real = gpu92._finetune
+    monkeypatch.setattr(
+        gpu92, "_finetune", lambda *a, **k: seeds.append(k["seed"]) or real(*a, **k)
+    )
+    gpu92.run_ilhan(
+        "tiny", "tiny", "smoke", "t92-other", purge=False, device="cpu", cfg=cfg, pretrained=False
+    )
+    assert 7 not in seeds and len(seeds) == 4  # 2 folds x 2 networks, no stage-1 fit
+    # Session B's mode: a required stage 1 that is missing stops before any training.
+    with pytest.raises(FileNotFoundError):
+        gpu92.run_ilhan(
+            "tiny",
+            "tiny",
+            "smoke",
+            "t92-b",
+            device="cpu",
+            cfg=cfg,
+            pretrained=False,
+            stage1_dir=stage1_dir / "absent",
+            stage1_must_exist=True,
+        )
+    with pytest.raises(ValueError, match="stage1"):
+        gpu92.run_session("session-b", hours=0.01, device="cpu")
 
     # Resume: nothing left to do, so nothing is retrained.
     calls = []

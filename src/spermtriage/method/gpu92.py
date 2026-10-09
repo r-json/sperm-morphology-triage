@@ -1,24 +1,31 @@
 """GPU sessions of the 92% push (``docs/method/08_experiments_92.md``), Kaggle-ready.
 
-The training configurations are exactly those of ``gpu_baselines.kilic_full`` and
-``gpu_baselines.ilhan_serbes``, the code the Kaggle v1 run used. The only changes:
+**The reported predictions are computed by the code of ``gpu_baselines.kilic_full`` /
+``ilhan_serbes``, verbatim.** That is the code of the first Kaggle run: same seeding order,
+TrainConfig, augmentation, early stopping, inner_k = 5 PCA-SVM stage and 224 px images.
+Allowed changes only:
 
-* **Folds** come from the pinned CSVs (``folds.load_splits``: hash-checked; a mismatch stops
-  everything before any training).
-* **Purge.** Training folds can be purged of near-duplicates of their test images, using the
+* **Pinned folds.** Read from the committed CSVs (``folds.load_splits``: hash-checked; a
+  mismatch stops everything before any training).
+* **Purge.** Training folds are purged of near-duplicates of their test images, using the
   committed frozen pair lists.
-* **Instrumentation** (after training; it does not touch the model). For every image,
-  training and test alike:
+* **Instrumentation,** computed after the reported prediction, so it cannot change it. For
+  every image, training and test alike:
   * the softmax of the 8 dihedral views (order: rot 0°, 90°, 180°, 270°, then the same after
     a horizontal flip);
   * the penultimate embeddings (Kılıç: CBAM GAP for all 8 views; Ilhan & Serbes: VGG16 and
     GoogLeNet pooled features of the plain view).
 
-  Kılıç also gets its PCA-SVM probabilities for the 8 views of each test image (view 0 is
-  asserted equal to its reported prediction). Training-image outputs are **in-sample**: the
-  fold model saw those images.
-* **Resumable.** Every finished fold is written to ``_parts/``; Ilhan's stage-1 backbones are
-  cached. A wall-clock deadline stops cleanly between folds.
+  Kılıç also gets its PCA-SVM probabilities for the 8 views of each test image. **Asserted:**
+  view 0 equals the plain-view features, and view 0 of the 8-view SVM output equals the
+  reported probabilities (a separate plain-view fit). Training-image outputs are
+  **in-sample**: the fold model saw those images. They must not be used to fit fusion
+  weights, temperatures or stackers.
+* **Ilhan & Serbes stage 1** is cached once per source dataset in a shared directory, as
+  whole-classifier state dicts (the first notebook's format). It is reused across tags; only
+  backbone weights are loaded. Session B loads the first run's own stage-1 networks and
+  refuses to train new ones.
+* **Resumable** per fold, with a wall-clock deadline between folds.
 
 Usage (Kaggle): ``python -m spermtriage.method.gpu92 session-a --hours 11``
 """
@@ -54,6 +61,7 @@ from spermtriage.method.gpu_baselines import (
 from spermtriage.method.leakage import near_duplicate_pairs, purge_train
 from spermtriage.models.heads import Classifier
 from spermtriage.repro import git_commit, seed_everything
+from spermtriage.training.finetune import predict_logits
 
 log = logging.getLogger(__name__)
 
@@ -184,27 +192,39 @@ def run_kilic(
         t0 = time.time()
         tr = purge_train(tr, te, pairs)
         seed_everything(1000 * r + k)
+        # ---- the reported prediction: gpu_baselines.kilic_full, verbatim ----
         net = _classifier(
             cbam_resnet50(pretrained), spec.num_classes, cfg.image_size, "cbam_resnet50"
-        )
-        net = _finetune(
-            net.to(device), images, y, tr, replace(cfg, seed=1000 * r + k), seed=r * 10 + k
-        )
+        ).to(device)
+        _finetune(net, images, y, tr, replace(cfg, seed=1000 * r + k), seed=r * 10 + k)
+        net.eval()
+        with torch.no_grad():
+            feats = np.concatenate(
+                [
+                    net.features(images[i : i + 64].to(device)).cpu().numpy()
+                    for i in range(0, len(images), 64)
+                ]
+            )
+        inp = Inputs(y=y, anisotropy=np.zeros(len(y)), extra={"cbam_gap": feats})
+        proba = fit_predict([kilic_lite("cbam_gap")], inp, tr, te, inner_k, seed=r * 10 + k).proba
+        # ---- instrumentation (after; it cannot change the prediction above) ----
         view_p, view_e = view_outputs(net, images, device)
-        feats = view_e[:, 0]  # the plain view: what v1 fed to the SVM stage
-        # Test rows for all 8 views of each test image; row 0 of each block is the plain view.
+        assert np.allclose(view_e[:, 0], feats, rtol=1e-3, atol=1e-3), (
+            "view 0 is not the plain view"
+        )
         stacked = Inputs(
             y=np.zeros(len(y) * N_VIEWS, int),
             anisotropy=np.zeros(len(y) * N_VIEWS),
             extra={"cbam_gap": view_e.reshape(-1, view_e.shape[-1])},
         )
-        inp = Inputs(y=y, anisotropy=np.zeros(len(y)), extra={"cbam_gap": feats})
         view_rows = (te[:, None] * N_VIEWS + np.arange(N_VIEWS)).ravel()
-        res = fit_predict(
+        res_v = fit_predict(
             [kilic_lite("cbam_gap")], inp, tr, view_rows, inner_k, seed=r * 10 + k, test_inp=stacked
         )
-        svm_views = res.proba.reshape(len(te), N_VIEWS, -1)
-        proba = svm_views[:, 0]
+        svm_views = res_v.proba.reshape(len(te), N_VIEWS, -1)
+        # The same fitted SVM stage (same training features, seeds and selection) on view 0
+        # must reproduce the reported plain-view probabilities.
+        assert np.allclose(svm_views[:, 0], proba, atol=1e-3), "8-view SVM output, view 0 != plain"
         np.savez_compressed(
             out / "_parts" / f"kilic_full__r{r}f{k}__views.npz",
             index=np.arange(len(y)),
@@ -244,30 +264,53 @@ def _ilhan_builders(pretrained: bool) -> dict:
     }
 
 
+STAGE1_DIR = Path("results") / "method" / "x92-stage1"
+
+
 def ilhan_stage1(
-    source: str, out: Path, cfg: TrainConfig, device: str, pretrained: bool
+    source: str,
+    cfg: TrainConfig,
+    device: str,
+    pretrained: bool,
+    stage1_dir: Path | None = None,
+    must_exist: bool = False,
 ) -> dict[str, nn.Module]:
-    """Stage 1 on all of ``source`` (a different dataset); cached per backbone."""
+    """Stage 1 on all of ``source`` (a different dataset), exactly as
+    ``gpu_baselines.ilhan_serbes``: seed 7, *then* build, then fine-tune. Cached as
+    whole-classifier state dicts ``<source>__<net>.pt``, the format of the first Kaggle
+    notebook, so its files can be reused. Only the backbone weights are loaded from a cache."""
+    stage1_dir = stage1_dir or project_root() / STAGE1_DIR
     sspec, sman = load_dataset_spec(source), load_manifest(source)
     s_y = sman["label_idx"].to_numpy()
     s_images = None
     stage1: dict[str, nn.Module] = {}
     for name, build in _ilhan_builders(pretrained).items():
-        cache = out / "_parts" / f"ilhan_stage1__{source}__{name}.pt"
-        backbone = build()
+        cache = stage1_dir / f"{source}__{name}.pt"
+        seed_everything(7)
+        net = _classifier(build(), sspec.num_classes, cfg.image_size, name)
         if cache.exists():
-            backbone.load_state_dict(torch.load(cache, map_location="cpu"))
+            state = torch.load(cache, map_location="cpu")
+            backbone = {
+                k.removeprefix("backbone."): v
+                for k, v in state.items()
+                if k.startswith("backbone.")
+            }
+            net.backbone.load_state_dict(backbone)  # strict: every backbone weight present
+            log.info("stage 1 %s on %s: loaded %s", name, source, cache)
+        elif must_exist:
+            raise FileNotFoundError(f"stage-1 network {cache} is required but missing")
         else:
             if s_images is None:
                 s_images = load_images(
                     [sspec.extracted_dir / p for p in sman["relpath"]], cfg.image_size
                 )
-            seed_everything(7)
-            net = _classifier(backbone, sspec.num_classes, cfg.image_size, name).to(device)
+            net = net.to(device)
             _finetune(net, s_images, s_y, np.arange(len(s_y)), cfg, seed=7)
-            backbone = net.backbone.cpu()
-            torch.save(backbone.state_dict(), cache)
-        stage1[name] = backbone
+            stage1_dir.mkdir(parents=True, exist_ok=True)
+            tmp = cache.with_suffix(".part")
+            torch.save({k: v.cpu() for k, v in net.state_dict().items()}, tmp)
+            tmp.replace(cache)
+        stage1[name] = net.backbone.cpu()
     return stage1
 
 
@@ -282,8 +325,11 @@ def run_ilhan(
     pretrained: bool = True,
     repeats: list[int] | None = None,
     deadline: float | None = None,
+    stage1_dir: Path | None = None,
+    stage1_must_exist: bool = False,
 ) -> Path:
-    """``gpu_baselines.ilhan_serbes`` on pinned folds, purged, instrumented, resumable."""
+    """``gpu_baselines.ilhan_serbes`` on pinned folds, purged, instrumented, resumable. The
+    stage-1 networks are shared across tags (trained once per source dataset)."""
     spec, manifest, splits, pairs, images, y = _setup(dataset, folds_name, purge, cfg.image_size)
     out = _out(tag, dataset)
     stage1 = None
@@ -294,19 +340,25 @@ def run_ilhan(
         if part.exists():
             continue
         _check_deadline(deadline)
-        stage1 = stage1 or ilhan_stage1(source, out, cfg, device, pretrained)
+        stage1 = stage1 or ilhan_stage1(
+            source, cfg, device, pretrained, stage1_dir, stage1_must_exist
+        )
         t0 = time.time()
         tr = purge_train(tr, te, pairs)
         probas: list[np.ndarray] = []
         saved: dict[str, Any] = {}
         for name in _ilhan_builders(pretrained):
+            # ---- the reported prediction: gpu_baselines.ilhan_serbes, verbatim ----
             seed_everything(1000 * r + k)
-            net = _classifier(copy.deepcopy(stage1[name]), spec.num_classes, cfg.image_size, name)
-            net = _finetune(
-                net.to(device), images, y, tr, replace(cfg, seed=1000 * r + k), seed=r * 10 + k
-            )
+            net = _classifier(
+                copy.deepcopy(stage1[name]), spec.num_classes, cfg.image_size, name
+            ).to(device)
+            _finetune(net, images, y, tr, replace(cfg, seed=1000 * r + k), seed=r * 10 + k)
+            p_plain = torch.softmax(predict_logits(net, images[te]), 1).numpy()
+            probas.append(p_plain)
+            # ---- instrumentation (after) ----
             view_p, view_e = view_outputs(net, images, device)
-            probas.append(view_p[te, 0])  # the plain view, as in v1
+            assert np.allclose(view_p[te, 0], p_plain, atol=1e-4), "view 0 is not the plain view"
             saved[f"{name}_view_proba"] = view_p.astype(np.float32)
             saved[f"{name}_emb"] = view_e[:, 0].astype(np.float16)
             del net
@@ -356,7 +408,15 @@ SESSIONS: dict[str, list[Step]] = {
 SOURCE = {"hushem": "smids", "smids": "hushem"}
 
 
-def run_session(name: str, hours: float, device: str = "cuda") -> None:
+def run_session(
+    name: str, hours: float, device: str = "cuda", stage1_dir: Path | None = None
+) -> None:
+    """Session B must reuse the first Kaggle run's stage-1 networks (``stage1_dir``), so its
+    repeats share stage 1 with repeat 1; it refuses to train new ones."""
+    if name == "session-b" and stage1_dir is None:
+        raise ValueError(
+            "session-b needs --stage1-dir (the first run's spermtriage-results/stage1)"
+        )
     deadline = time.time() + 3600 * hours
     try:
         for kind, ds, folds_name, tag, purge, reps in SESSIONS[name]:
@@ -365,7 +425,16 @@ def run_session(name: str, hours: float, device: str = "cuda") -> None:
                 run_kilic(ds, folds_name, tag, purge, device, repeats=reps, deadline=deadline)
             else:
                 run_ilhan(
-                    ds, SOURCE[ds], folds_name, tag, purge, device, repeats=reps, deadline=deadline
+                    ds,
+                    SOURCE[ds],
+                    folds_name,
+                    tag,
+                    purge,
+                    device,
+                    repeats=reps,
+                    deadline=deadline,
+                    stage1_dir=stage1_dir,
+                    stage1_must_exist=name == "session-b",
                 )
     except DeadlineReachedError:
         log.warning("Deadline reached: finished folds are saved; re-run to continue.")
@@ -378,9 +447,10 @@ def main() -> None:
     ap.add_argument("session", choices=sorted(SESSIONS))
     ap.add_argument("--hours", type=float, default=11.0)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--stage1-dir", type=Path, default=None)
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    run_session(args.session, args.hours, args.device)
+    run_session(args.session, args.hours, args.device, args.stage1_dir)
 
 
 if __name__ == "__main__":
