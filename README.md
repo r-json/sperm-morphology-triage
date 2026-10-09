@@ -65,16 +65,26 @@ Results come from a group-aware 5 × 5-fold protocol with paired tests
 | --- | --- | --- |
 | **AniFA** | **86.0 ± 4.8%** | **88.0 ± 1.5%** |
 | Same frozen features, no canonicalisation | 77.2 ± 5.0% | 85.3 ± 1.4% |
-| Kılıç-lite (GAP → PCA → SVM, nested) | 54.8 ± 7.0% | 83.2 ± 1.3% |
+| Kılıç-lite (GAP → PCA → SVM, nested; CPU re-implementation) | 54.8 ± 7.0% | 83.2 ± 1.3% |
+| Kılıç full (CBAM-ResNet50 fine-tuned + DFE + SVM; GPU) | 87.7 ± 4.9% | 90.4 ± 1.3% |
+| Ilhan & Serbes (VGG16 + GoogLeNet, cross-dataset stage 1; GPU) | 89.6 ± 3.8% | pending |
 | Predictions changed by random rotation + mirroring (AniFA vs raw) | 14 vs 48 of 216 | 26 vs 84 of 590 |
 
-* AniFA beat both baselines in all 5 repeats on both datasets (exact McNemar p < 0.05).
+* AniFA beat both **CPU re-implementations** (raw frozen features, Kılıç-lite) in all 5
+  repeats on both datasets (exact McNemar p < 0.05).
+* Against the **fine-tuned GPU baselines** it does not win:
+  * Kılıç full is more accurate on SMIDS (+2.4 pts, Holm p = 0.003, better in 5/5 repeats).
+  * On HuSHeM neither GPU baseline differs significantly from AniFA.
+* **Kılıç (2025)'s published 96.77% (HuSHeM) and 96.08% (SMIDS) do not replicate** under
+  this protocol: 87.7% and 90.4%.
 * With 25% of the training data it matched the raw features trained on 100%.
 * **The 98% target was not reached.** Confident learning flags 3.9% of SMIDS labels as
   suspect, and even counting all of them correct caps AniFA at 92.3%. Most remaining errors
   are borderline morphology or cluttered patches.
-* Full GPU baselines (CBAM-ResNet50, Ilhan & Serbes) are ready in
-  [`notebooks/gpu_baselines.md`](notebooks/gpu_baselines.md).
+* The GPU baselines were run on Kaggle (T4). That environment produced a different fold
+  partition, so they are compared with AniFA per image
+  ([`docs/method/08_experiments_92.md`](docs/method/08_experiments_92.md)). From now on,
+  folds are pinned in committed CSVs.
 
 ## Data integrity finding
 

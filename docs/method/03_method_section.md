@@ -82,7 +82,9 @@ No backpropagation is required: fewer than 10⁴ parameters are fitted, against 
   * the frozen-backbone linear probe without canonicalisation (`frozen_raw_lr`);
   * a re-implementation of Kılıç (2025) with nested selection, but without CBAM fine-tuning
     on this CPU budget: ImageNet ResNet-50 GAP features → PCA → RBF-SVM (`kilic_lite`).
-  * The full CBAM-ResNet50 pipeline and Ilhan & Serbes (2022) are provided for GPU execution.
+  * The full CBAM-ResNet50 pipeline (Kılıç full) and Ilhan & Serbes (2022) were run on a GPU
+    (Kaggle T4). Their runs used a different fold partition, so they are compared per image
+    (exact McNemar on identical images; accuracies scored on AniFA's folds).
 * **Tests.** We report:
   * exact McNemar tests on per-image predictions;
   * the corrected repeated k-fold t-test (Bouckaert & Frank, 2004) on per-fold accuracies;
