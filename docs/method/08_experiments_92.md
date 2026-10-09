@@ -432,3 +432,30 @@ saved 8-view outputs are **not** used here.
 * Any use of the saved 8-view outputs or embeddings.
 * For F1 vs AniFA on the original folds, the number of record is the pre-registered
   **Holm p = 0.086** (not the uncorrected 0.022).
+
+## Session A code (2026-10-09, before any Session A run)
+
+* **`src/spermtriage/method/gpu92.py`.**
+  * `run_kilic` / `run_ilhan` are the v1 configurations (`gpu_baselines.py`, unchanged since
+    `c9300d7`), on pinned, hash-checked folds with an optional purge.
+  * Instrumentation: 8-view softmax for training and test images; embeddings (Kılıç: CBAM
+    GAP for all 8 views; Ilhan & Serbes: plain view for each network); Kılıç PCA-SVM
+    probabilities for the 8 views of each test image.
+  * Resumable per fold, with a wall-clock deadline.
+  * `session-a` / `session-b` entry points.
+* **`notebooks/kaggle_92_session_a.ipynb` + `notebooks/gpu_92_runbook.md`.**
+  * The notebook pins scikit-learn 1.9.1 and asserts it.
+  * It verifies the manifest fingerprints and the fold hashes before training; the same check
+    script passed locally.
+* **CPU smoke test** (`test_gpu92_session_cpu_smoke`): both pipelines end to end on the tiny
+  dataset. It checks:
+  * the instrumentation shapes;
+  * that test images are never marked as training;
+  * that the near-duplicate twin of a test image is excluded from training;
+  * resume (no retraining);
+  * the deadline stop;
+  * that a tampered fold table stops everything before training.
+* **AniFA on set A** has been computed on CPU (`results/method/x92-confirmA/hushem/anifa__*`;
+  fold hash matches the pin). Its accuracy was not inspected; no decision depends on it.
+* **`scripts/confirm_92.py`** implements the confirmatory analysis exactly as fixed above,
+  and is tested on synthetic members.

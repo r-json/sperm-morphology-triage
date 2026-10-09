@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 
 import numpy as np
@@ -736,3 +737,122 @@ def test_pinned_folds_roundtrip_and_tamper_detection(tiny_project, tiny_spec):
         folds.load_splits("tiny", folds.seeds_name(777))
     with pytest.raises(folds.FoldMismatchError):
         folds.write_folds("tiny", folds.seeds_name(777), t)
+
+
+@pytest.mark.slow
+def test_gpu92_session_cpu_smoke(tiny_project, tiny_spec, monkeypatch):
+    """Session A code end to end on CPU: pinned + hash-checked folds, purge, both pipelines,
+    instrumentation shapes, resume, deadline, and tamper detection before training."""
+    import torch
+
+    from spermtriage.config import TrainConfig
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method import folds, gpu92
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    # Two folds (alternating images, both classes in each) keep the CPU run short.
+    ids = manifest["image_id"].to_numpy()
+    folds.write_folds(
+        "tiny", "smoke", pd.DataFrame({"image_id": ids, "repeat": 0, "fold": np.arange(36) % 2})
+    )
+    # One near-duplicate pair straddling a fold: 0 is a test image of some fold, 1 its twin.
+    monkeypatch.setattr(gpu92, "near_duplicate_pairs", lambda ds: np.array([[0, 1]]))
+    cfg = TrainConfig(
+        batch_size=8, max_epochs=1, warmup_epochs=1, min_epochs=1, patience=1, image_size=64
+    )
+    x = torch.arange(16.0).view(1, 1, 4, 4)
+    v = gpu92.d4_views(x)
+    assert len(v) == 8 and torch.equal(v[0], x) and torch.equal(torch.rot90(v[3], 1, (-2, -1)), x)
+
+    out = gpu92.run_kilic(
+        "tiny", "smoke", "t92", purge=True, device="cpu", inner_k=3, cfg=cfg, pretrained=False
+    )
+    pred = pd.read_csv(out / "kilic_full__predictions.csv")
+    assert len(pred) == 36 and np.allclose(pred.filter(like="prob_").sum(axis=1), 1, atol=1e-5)
+    z = np.load(out / "_parts" / "kilic_full__r0f0__views.npz")
+    te = z["test_index"]
+    assert z["cnn_view_proba"].shape == (36, 8, 3) and z["gap_views"].shape[:2] == (36, 8)
+    assert z["svm_view_proba_test"].shape == (len(te), 8, 3)
+    assert not z["is_train"][te].any()
+    for r, k, _tr, te_k in folds.load_splits("tiny", "smoke"):
+        zk = np.load(out / "_parts" / f"kilic_full__r{r}f{k}__views.npz")
+        if 0 in te_k:
+            assert not zk["is_train"][1], "near-duplicate twin of a test image was trained on"
+    meta = json.loads((out / "kilic_full__meta.json").read_text())
+    assert meta["folds_done"] == 2 and meta["folds_sha256"] == folds._hashes()["tiny/smoke"]
+
+    out = gpu92.run_ilhan(
+        "tiny", "tiny", "smoke", "t92", purge=False, device="cpu", cfg=cfg, pretrained=False
+    )
+    z = np.load(out / "_parts" / "ilhan_serbes__r0f0__views.npz")
+    assert z["vgg16_view_proba"].shape == (36, 8, 3) and z["googlenet_emb"].shape[0] == 36
+    assert len(pd.read_csv(out / "ilhan_serbes__predictions.csv")) == 36
+
+    # Resume: nothing left to do, so nothing is retrained.
+    calls = []
+    monkeypatch.setattr(gpu92, "_finetune", lambda *a, **k: calls.append(1))
+    gpu92.run_kilic("tiny", "smoke", "t92", device="cpu", cfg=cfg, pretrained=False)
+    assert calls == []
+    # Deadline in the past: stops before training a new fold.
+    with pytest.raises(gpu92.DeadlineReachedError):
+        gpu92.run_kilic(
+            "tiny", "smoke", "t92b", device="cpu", cfg=cfg, pretrained=False, deadline=0.0
+        )
+    # A tampered fold table stops everything before any training.
+    path = folds.folds_path("tiny", "smoke")
+    t = pd.read_csv(path)
+    i0, i1 = t.index[t.fold == 0][0], t.index[t.fold == 1][0]  # swap two images' folds
+    t.loc[[i0, i1], "fold"] = [1, 0]
+    t.to_csv(path, index=False)
+    with pytest.raises(folds.FoldMismatchError):
+        gpu92.run_kilic("tiny", "smoke", "t92c", device="cpu", cfg=cfg, pretrained=False)
+    assert calls == []
+
+
+def test_confirmatory_analysis_on_synthetic_members(tiny_project, tiny_spec):
+    from spermtriage.config import project_root
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method import folds
+    from spermtriage.method.experiment import outer_splits
+    from spermtriage.method.fusion92 import confirmatory
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    splits = outer_splits("tiny", 2, 11)
+    folds.write_folds("tiny", "conf", folds.table_from_splits("tiny", splits))
+    y = manifest["label_idx"].to_numpy()
+    rng = np.random.default_rng(0)
+    out = project_root() / "results" / "method" / "t" / "tiny"
+    out.mkdir(parents=True)
+    # AniFA right 70%, the CNNs right 75% with independent errors -> F1 beats each.
+    for name, acc in (("anifa", 0.7), ("kilic_full", 0.75), ("ilhan_serbes", 0.75)):
+        rows = []
+        for r, k, _tr, te in splits:
+            ok = rng.random(len(te)) < acc
+            pred = np.where(ok, y[te], (y[te] + 1) % 3)
+            p = np.full((len(te), 3), 0.2)
+            p[np.arange(len(te)), pred] = 0.6
+            rows.append(
+                pd.DataFrame(
+                    {
+                        "image_id": manifest["image_id"].to_numpy()[te],
+                        "repeat": r,
+                        "fold": k,
+                        "label_idx": y[te],
+                        "pred": pred,
+                        **{f"prob_{c}": p[:, c] for c in range(3)},
+                    }
+                )
+            )
+        pd.concat(rows).to_csv(out / f"{name}__predictions.csv", index=False)
+    res = confirmatory("t", "conf", "tiny")
+    assert set(res["tests"]) == {"H_A: F1 vs C2 (primary)", "H_B: F1 vs AniFA"}
+    for t in res["tests"].values():
+        assert t["p_holm"] >= t["p"]
+    lo, hi = res["check_92"]["ci95"]
+    assert lo < res["check_92"]["f1_mean"] < hi
+    assert res["summary"]["F1"]["acc_mean"] > res["summary"]["AniFA"]["acc_mean"]
+    assert (out / "confirmatory_result.json").exists()

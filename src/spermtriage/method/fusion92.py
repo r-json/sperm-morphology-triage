@@ -290,3 +290,78 @@ def provisional_smids_r0() -> pd.DataFrame | None:
             }
         )
     return pd.DataFrame(out)
+
+
+def confirmatory(
+    tag: str = "x92-confirmA",
+    folds_name: str = "seeds20251020-20251024",
+    dataset: str = "hushem",
+) -> dict:
+    """The pre-registered confirmatory analysis (08_experiments_92.md), nothing more:
+    H_A F1 vs C2 (primary), H_B F1 vs AniFA, corrected repeated-CV t-tests on the 25 identical
+    folds, Holm over the two; the 92% check with its 95% interval; McNemar per repeat."""
+    from scipy import stats
+
+    from spermtriage.evaluation.stats import holm
+    from spermtriage.method.folds import fold_hash
+
+    root = project_root() / "results" / "method" / tag / dataset
+    members = {
+        m: pd.read_csv(root / f"{m}__predictions.csv")
+        for m in ("anifa", "kilic_full", "ilhan_serbes")
+    }
+    expected = json.loads((project_root() / "results/method/folds/HASHES.json").read_text())[
+        f"{dataset}/{folds_name}"
+    ]
+    for m, d in members.items():
+        assert fold_hash(d) == expected, f"{m} is not on the pinned folds {folds_name}"
+    key = ["repeat", "fold", "image_id"]
+    base = members["anifa"].sort_values(key).reset_index(drop=True)
+    probs = {}
+    for m, d in members.items():
+        d = d.sort_values(key).reset_index(drop=True)
+        assert (d["image_id"] == base["image_id"]).all() and (
+            d["label_idx"] == base["label_idx"]
+        ).all()
+        probs[m] = d.filter(like="prob_").to_numpy(dtype=float)
+    keys = base[["repeat", "fold", "image_id", "label_idx"]]
+    f1 = linear_pool(list(probs.values()))
+    c2 = linear_pool([probs["kilic_full"], probs["ilhan_serbes"]])
+    n = load_manifest(dataset).shape[0]
+    n_rep = keys["repeat"].nunique()
+    tests = {
+        "H_A: F1 vs C2 (primary)": compare(keys, c2, f1, n),
+        "H_B: F1 vs AniFA": compare(keys, probs["anifa"], f1, n),
+    }
+    raw_p = [float(t["p"]) for t in tests.values()]
+    for t, p in zip(tests.values(), holm(raw_p), strict=True):
+        t["p_holm"] = p
+    acc = evaluate(keys, f1)
+    s2 = float(acc.var(ddof=1))
+    half = float(stats.t.ppf(0.975, len(acc) - 1) * np.sqrt((1 / len(acc) + 1 / 4) * s2))
+    summary = {
+        name: {
+            "acc_mean": 100 * evaluate(keys, p).mean(),
+            "acc_sd": 100 * evaluate(keys, p).std(ddof=1),
+            "errors_per_repeat": float((p.argmax(1) != keys["label_idx"].to_numpy()).sum() / n_rep),
+        }
+        for name, p in {
+            "AniFA": probs["anifa"],
+            "Kılıç full": probs["kilic_full"],
+            "Ilhan & Serbes": probs["ilhan_serbes"],
+            "C2 (two CNNs)": c2,
+            "F1": f1,
+        }.items()
+    }
+    result = {
+        "folds": folds_name,
+        "summary": summary,
+        "tests": tests,
+        "check_92": {
+            "f1_mean": 100 * float(acc.mean()),
+            "ci95": [100 * (acc.mean() - half), 100 * (acc.mean() + half)],
+            "passes": bool(acc.mean() >= 0.92),
+        },
+    }
+    (root / "confirmatory_result.json").write_text(json.dumps(result, indent=1, default=float))
+    return result
