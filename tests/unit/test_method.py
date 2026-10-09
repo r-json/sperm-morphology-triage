@@ -709,3 +709,30 @@ def test_fusion_rules_and_diversity():
     assert gate_threshold(m, ~ok, 0.95) == float("inf")
     x = np.array([True, True, False, False])
     assert yule_q(x, x) == pytest.approx(1.0) and yule_q(x, ~x) == pytest.approx(-1.0)
+
+
+def test_pinned_folds_roundtrip_and_tamper_detection(tiny_project, tiny_spec):
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method import folds
+    from spermtriage.method.experiment import outer_splits
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    computed = outer_splits("tiny", 5, 777)
+    table = folds.table_from_splits("tiny", computed)
+    folds.write_folds("tiny", folds.seeds_name(777), table)
+    pinned = outer_splits("tiny", 5, 777)  # now read from the CSV
+    assert [(r, k) for r, k, _, _ in pinned] == [(r, k) for r, k, _, _ in computed]
+    assert all(np.array_equal(a[3], b[3]) for a, b in zip(pinned, computed, strict=True))
+    assert len(outer_splits("tiny", 2, 777)) == 10
+    # Tampering with one assignment is caught by the hash.
+    path = folds.folds_path("tiny", folds.seeds_name(777))
+    t = pd.read_csv(path)
+    swap = t.index[(t.repeat == 0) & (t.fold == 0)][0], t.index[(t.repeat == 0) & (t.fold == 1)][0]
+    t.loc[list(swap), "fold"] = t.loc[list(swap)[::-1], "fold"].to_numpy()
+    t.to_csv(path, index=False)
+    with pytest.raises(folds.FoldMismatchError):
+        folds.load_splits("tiny", folds.seeds_name(777))
+    with pytest.raises(folds.FoldMismatchError):
+        folds.write_folds("tiny", folds.seeds_name(777), t)

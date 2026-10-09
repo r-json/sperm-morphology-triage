@@ -244,3 +244,49 @@ def save_meta(dataset: str, info: dict) -> None:
     path = project_root() / "results" / "method" / "x92" / dataset / "fusion_meta.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(info, indent=1, default=str))
+
+
+def provisional_smids_r0() -> pd.DataFrame | None:
+    """Three-member SMIDS fusion on repeat 0 only (Ilhan & Serbes has one finished repeat).
+    PROVISIONAL. Returns None if ``ilhan_serbes__r0.csv`` is not there yet. The Ilhan file
+    must sit on the Kaggle partition (``kaggle-v1`` repeat 0)."""
+    from spermtriage.method.folds import load_splits
+
+    root = project_root()
+    path = root / GPU_DIR / "smids" / "ilhan_serbes__r0.csv"
+    if not path.exists():
+        return None
+    ilhan = pd.read_csv(path)
+    ilhan = ilhan[ilhan["repeat"] == 0]
+    ids = load_manifest("smids")["image_id"].to_numpy()
+    kaggle = {i: k for r, k, _tr, te in load_splits("smids", "kaggle-v1", 1) for i in ids[te]}
+    assert all(kaggle[i] == k for i, k in zip(ilhan["image_id"], ilhan["fold"], strict=True)), (
+        "Ilhan SMIDS repeat 0 is not on the kaggle-v1 partition"
+    )
+    keys, probs = aligned("smids")
+    sel = (keys["repeat"] == 0).to_numpy()
+    k0 = keys[sel].reset_index(drop=True)
+    p = {m: v[sel] for m, v in probs.items()}
+    rows = ilhan.set_index("image_id").loc[k0["image_id"]]
+    p["ilhan_serbes"] = rows.filter(like="prob_").to_numpy(dtype=float)
+    systems_r0 = {
+        **p,
+        "F1 linear pool (3 members)": linear_pool(list(p.values())),
+        "F1 linear pool (AniFA + Kılıç)": linear_pool([p["anifa"], p["kilic_full"]]),
+        "F1 linear pool (two CNNs)": linear_pool([p["kilic_full"], p["ilhan_serbes"]]),
+    }
+    y = k0["label_idx"].to_numpy()
+    out = []
+    for name, prob in systems_r0.items():
+        ok = prob.argmax(1) == y
+        b, c, pv = mcnemar_exact(ok, systems_r0["anifa"].argmax(1) == y)
+        out.append(
+            {
+                "system": name,
+                "repeat0_accuracy": 100 * ok.mean(),
+                "errors": int((~ok).sum()),
+                "vs_anifa_b_c": f"{b}/{c}",
+                "mcnemar_p": pv,
+            }
+        )
+    return pd.DataFrame(out)

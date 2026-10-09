@@ -15,7 +15,14 @@ from spermtriage.config import project_root
 from spermtriage.data.integrity import load_manifest
 from spermtriage.evaluation.selective import max_coverage_at_accuracy
 from spermtriage.evaluation.stats import holm
-from spermtriage.method.fusion92 import aligned, compare, diversity, evaluate, systems
+from spermtriage.method.fusion92 import (
+    aligned,
+    compare,
+    diversity,
+    evaluate,
+    provisional_smids_r0,
+    systems,
+)
 
 CANDIDATES = [
     "F1 linear pool",
@@ -99,4 +106,17 @@ def main(datasets: list[str]) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["hushem"])
+    if sys.argv[1:] == ["provisional-smids-r0"]:
+        res = provisional_smids_r0()
+        if res is None:
+            print("ilhan_serbes__r0.csv not found in gpu_baseline_predictions/.../smids/")
+        else:
+            print("PROVISIONAL (SMIDS repeat 0 only, 2,947 images):")
+            print(res.round(4).to_string(index=False))
+            res.to_csv(
+                project_root() / "results" / "method" / "x92" / "smids_provisional_r0.csv",
+                index=False,
+                float_format="%.4f",
+            )
+    else:
+        main(sys.argv[1:] or ["hushem"])

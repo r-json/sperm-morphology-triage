@@ -40,6 +40,7 @@ from spermtriage.method.classify import (
     view_pooled_lr,
 )
 from spermtriage.method.features import extended_shape, frames_and_shape, view_features
+from spermtriage.method.folds import is_pinned, load_splits, seeds_name
 from spermtriage.method.leakage import near_duplicate_pairs, purge_train
 from spermtriage.repro import git_commit
 
@@ -110,6 +111,9 @@ def requirements(methods: list[str]) -> tuple[bool, list[str], bool]:
 def outer_splits(
     dataset: str, repeats: int, seed: int = SPLIT_SEED
 ) -> list[tuple[int, int, np.ndarray, np.ndarray]]:
+    name = seeds_name(seed)
+    if is_pinned(dataset, name):  # committed folds win over re-running the splitter
+        return load_splits(dataset, name, repeats)
     m = load_manifest(dataset)
     y = m["label_idx"].to_numpy()
     groups = pd.factorize(m["dhash"])[0]

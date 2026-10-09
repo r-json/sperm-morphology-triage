@@ -350,3 +350,85 @@ whose variance factor is 1/(k·r) + n_test/n_train:
 The real cost of fewer repeats is fewer McNemar replications (2 instead of 5) and less
 protection against an unlucky partition. **Two repeats** of both baselines on set A is the
 proposed minimum: ≈ 6-8 h of T4 time.
+
+---
+
+## Decisions after review (2026-10-09)
+
+* **Plan approved, split into two sessions.**
+  * **Session A (HuSHeM, ≈ 3-4 h, runs first):**
+    * item 1: confirmation on set A;
+    * item 3: the GPU baselines re-run on AniFA's original partition.
+  * **Session B (SMIDS, ≈ 9 h):** Ilhan & Serbes repeats 2-5.
+  * **The DINOv2 fourth member (G3) is deferred:** it would change the pre-registered system.
+* **SMIDS partition for Session B.** Ilhan & Serbes repeats 2-5 run on the **Kaggle partition
+  reconstructed from the delivered Kılıç full SMIDS predictions** (`kaggle-v1`), so all GPU
+  SMIDS runs share one partition with repeat 1.
+  * Re-running on AniFA's partition instead would cost all 5 Ilhan & Serbes repeats
+    (≈ 10-11 h) plus all 5 Kılıç repeats (≈ 5-6 h): about two sessions more.
+* **Pinned folds** (`src/spermtriage/method/folds.py`, `results/method/folds/`).
+  * Committed CSVs exist for: the original seeds, the spent x95 set, set A, set B, and
+    `kaggle-v1` (both datasets).
+  * Checks: AniFA's v1 predictions match the `seeds20251005-20251009` pin, and the Kaggle
+    predictions match `kaggle-v1` (all 25 folds, both datasets). Both Kaggle HuSHeM runs used
+    the same partition, so the Kaggle environment was self-consistent.
+  * `outer_splits` now reads a pin when one exists.
+  * Every run re-derives the assignment from the CSV and checks its SHA-256 against
+    `HASHES.json` before training.
+
+---
+
+## CONFIRMATORY ANALYSIS - HuSHeM, confirmation set A (fixed 2026-10-09, committed before Session A; not to be changed)
+
+**Folds.**
+
+* `results/method/folds/hushem__seeds20251020-20251024.csv`, SHA-256
+  `6f9c0ed378073e8a1b3204da6b2525fbec9fc2036f5fb2574fbf11f0426c2775`: 5 repeats × 5 folds,
+  never used before.
+* Every training fold is purged of near-duplicates of its test images
+  (`results/method/x95/hushem/near_duplicate_pairs.csv`).
+* Test folds are untouched.
+
+**Members.** Each is retrained on these folds with its configuration unchanged; nothing is
+tuned on them.
+
+* **AniFA:** the v1 configuration, with all selection nested inside each training fold. CPU;
+  `experiment.run`, tag `x92-confirmA`.
+* **Kılıç full:** `gpu_baselines.kilic_full`, same settings as the Kaggle v1 run.
+* **Ilhan & Serbes:** `gpu_baselines.ilhan_serbes`, with stage 1 on all of SMIDS (a different
+  dataset), same settings as the Kaggle v1 run.
+
+**Systems.** Every member's test probabilities come from the plain test image. The
+saved 8-view outputs are **not** used here.
+
+* **F1** = equal-weight mean of the three members' class probabilities.
+* **C2** = equal-weight mean of Kılıç full and Ilhan & Serbes.
+* Prediction = argmax.
+
+**Tests.**
+
+| | Comparison | Method |
+| --- | --- | --- |
+| **Primary H_A** | F1 vs C2 (does AniFA add anything?) | Corrected repeated k-fold t-test (Bouckaert & Frank, 2004) on the 25 paired fold accuracy differences (identical folds), n_train/n_test = 4, two-sided |
+| **Secondary H_B** | F1 vs AniFA | same test |
+
+* **Multiplicity:** Holm over {H_A, H_B} only, α = 0.05.
+* **Supporting** (no inferential role): exact McNemar per repeat, mean ± SD over 25 folds,
+  errors per repeat.
+* **92% check:** F1's mean accuracy over the 25 set-A folds is ≥ 92.0%. Reported with a 95%
+  interval: mean ± t₂₄,₀.₉₇₅ · √((1/25 + 1/4) · s²), where s² is the variance of the 25 fold
+  accuracies.
+
+**Failure handling.**
+
+* If the fold-hash check fails, nothing trains.
+* A missing fold or member is reported as missing. No configuration changes and no re-runs
+  after results are seen.
+
+**Exploratory, not confirmatory.**
+
+* Everything on the original folds.
+* The Session A item-3 re-runs on AniFA's partition.
+* Any use of the saved 8-view outputs or embeddings.
+* For F1 vs AniFA on the original folds, the number of record is the pre-registered
+  **Holm p = 0.086** (not the uncorrected 0.022).
