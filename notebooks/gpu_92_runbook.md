@@ -58,17 +58,30 @@ python scripts/confirm_92.py       # the pre-registered confirmatory analysis, u
 AniFA on set A is already computed (`results/method/x92-confirmA/hushem/anifa__*`); its
 accuracy stays unopened until this script runs on the complete Session A outputs.
 
-## Session B: SMIDS (≈ 9 h; after Session A)
+## Session B: SMIDS (≈ 9-10 h)
 
-* **What it runs:** Ilhan & Serbes repeats 2-5 (0-based 1-4) on the `kaggle-v1` partition,
-  which was reconstructed from the delivered Kılıç SMIDS predictions and is shared with
-  repeat 1. Unpurged, like repeat 1 and the Kılıç SMIDS run.
-* **Stage 1** comes from the first Kaggle run's output: `spermtriage-results/stage1/`,
-  `hushem__vgg16.pt` and `hushem__googlenet.pt`, backbone weights only. So repeats 2-5 share
-  stage 1 with repeat 1. The code refuses to train a new stage 1:
+**What it runs:** Ilhan & Serbes repeats 2-5 (0-based 1-4) on the pinned `kaggle-v1`
+partition, which was reconstructed from the first run's Kılıç SMIDS predictions and is shared
+with repeat 1. Unpurged, like repeat 1.
 
-  ```bash
-  python -m spermtriage.method.gpu92 session-b --stage1-dir <attached>/spermtriage-results/stage1
-  ```
+1. Upload the new `x92.bundle` as a new version of the same bundle dataset (keep exactly one
+   bundle).
+2. Create a notebook from `notebooks/kaggle_92_session_b.ipynb` with:
+   * Accelerator: GPU T4;
+   * Internet: on;
+   * inputs: the bundle dataset **and the first Kaggle run's output** (Add Input → Your Work).
+3. Set `EXPECTED_COMMIT` in the first code cell.
+4. **Save & Run All.** The run stops before training if any of these fail:
+   * exactly one bundle;
+   * the first run's `spermtriage-results/stage1/` exists, with `hushem__vgg16.pt` and
+     `hushem__googlenet.pt`;
+   * HEAD = `EXPECTED_COMMIT`;
+   * the manifests and the `kaggle-v1` fold hash;
+   * repeat 1's predictions sit on `kaggle-v1`.
 
-* **Its notebook** will be written once Session A has validated the pinning and saving code.
+   Stage 1 is loaded (backbone weights only) and never retrained.
+5. **If it stops at the time limit,** add its output as a further input and run again; it
+   continues where it stopped.
+6. **Download** `x92_session_b.zip` and unzip it **at the repository root**: its paths start
+   with `results/` and `gpu_baseline_predictions/`, so the files land in place.
+   * It includes repeat 1's `ilhan_serbes__r0.csv`, copied from the first run's output.

@@ -598,3 +598,16 @@ run.
 **Not run.** `ilhan_serbes__r0.csv` could not be downloaded, and the pasted copy was
 truncated by the message limit (fold 0 and part of fold 1 only). It was not reconstructed. The
 Session B notebook copies the file from the attached first-run output into its archive.
+
+## Session B notebook (2026-10-09)
+
+* **`notebooks/kaggle_92_session_b.ipynb`:** the Session A safeguards, plus three additions.
+  * It finds the first run's `spermtriage-results/stage1/` and stops unless it exists once,
+    with both `hushem__vgg16.pt` and `hushem__googlenet.pt`. Stage 1 is loaded (backbone
+    weights only) and never retrained.
+  * It checks that repeat 1's `ilhan_serbes__r0.csv` sits on the pinned `kaggle-v1`
+    partition.
+  * It copies that file into its download archive, under the path the provisional and final
+    SMIDS fusion read from.
+* **Runs:** Ilhan & Serbes repeats 2-5 on `kaggle-v1`, unpurged. ≈ 9-10 h including the
+  8-view instrumentation; resumable.
