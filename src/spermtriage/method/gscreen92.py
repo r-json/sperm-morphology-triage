@@ -49,6 +49,8 @@ GRID: dict[str, list[Any]] = {"n_pca": [32, 64, 128], "C": [1.0, 10.0], "gamma":
 PROMOTE_PTS = 1.0  # promotion rule (fixed in the pre-registration)
 PROMOTE_REPEATS = 4
 CANDIDATES = ["G12 (primary)", "G1", "G2"]
+# AniFA's run on each tag's folds (purged): x95 on AniFA's partition, its own run on set A.
+ANIFA_TAG = {"x92-origA": "x95", "x92-confirmA": "x92-confirmA"}
 
 
 # --------------------------------------------------------------------------- G1 learner
@@ -117,7 +119,7 @@ def load_members(tag: str, dataset: str) -> tuple[pd.DataFrame, dict[str, np.nda
     folds_name = json.loads((root / tag / dataset / "kilic_full__meta.json").read_text())["folds"]
     expected = json.loads((root / "folds" / "HASHES.json").read_text())[f"{dataset}/{folds_name}"]
     paths = {
-        "anifa": root / "x95" / dataset / "anifa__predictions.csv",
+        "anifa": root / ANIFA_TAG[tag] / dataset / "anifa__predictions.csv",
         "kilic_full": root / tag / dataset / "kilic_full__predictions.csv",
         "ilhan_serbes": root / tag / dataset / "ilhan_serbes__predictions.csv",
     }
@@ -263,3 +265,66 @@ def save(table: pd.DataFrame, comp: pd.DataFrame, sel: pd.DataFrame, out: Path) 
     table.to_csv(out / "gscreen_table.csv", index=False, float_format="%.4f")
     comp.to_csv(out / "gscreen_comparisons.csv", index=False, float_format="%.6f")
     sel.to_csv(out / "gscreen_selected.csv", index=False)
+
+
+# --------------------------------------------------------------------------- G2 on set A
+def g2_check(tag: str = "x92-confirmA", dataset: str = "hushem") -> dict:
+    """The pre-registered G2 check on set A (08 log, "G2 CHECK ON SET A"): G2 exactly as in
+    the G-screen vs plain F1, corrected t-test on the 25 identical folds + exact McNemar per
+    repeat. Writes ``results/method/x92/g2_setA/g2_check.json``."""
+    from scipy import stats
+
+    keys, probs, folds_name = load_members(tag, dataset)
+    n_cls = probs["anifa"].shape[1]
+    kilic_tta, ilhan_tta = np.zeros((len(keys), n_cls)), np.zeros((len(keys), n_cls))
+    for f in fold_views(tag, dataset, keys, probs).values():
+        kilic_tta[f["rows"]], ilhan_tta[f["rows"]] = f["kilic_tta"], f["ilhan_tta"]
+    a, kf, il = probs["anifa"], probs["kilic_full"], probs["ilhan_serbes"]
+    f1 = linear_pool([a, kf, il])
+    g2 = linear_pool([a, kilic_tta, ilhan_tta])
+    root = project_root() / "results" / "method"
+    confirmed = json.loads((root / tag / dataset / "confirmatory_result.json").read_text())
+    assert abs(100 * evaluate(keys, f1).mean() - confirmed["summary"]["F1"]["acc_mean"]) < 1e-9
+    test = compare(keys, f1, g2, load_manifest(dataset).shape[0])
+    acc = evaluate(keys, g2)
+    s2 = float(acc.var(ddof=1))
+    half = float(stats.t.ppf(0.975, len(acc) - 1) * np.sqrt((1 / len(acc) + 1 / 4) * s2))
+    diff, p = float(test["diff_pts"]), float(test["p"])
+    outcome = (
+        "A: improvement shown"
+        if diff > 0 and p < 0.05
+        else "B: not shown"
+        if diff > 0
+        else "C: not reproduced"
+    )
+    y = keys["label_idx"].to_numpy()
+    summary = {
+        name: {
+            "acc_mean": 100 * float(evaluate(keys, q).mean()),
+            "acc_sd": 100 * float(evaluate(keys, q).std(ddof=1)),
+            "errors_per_repeat": float((q.argmax(1) != y).sum() / keys["repeat"].nunique()),
+        }
+        for name, q in {
+            "Kılıç full": kf,
+            "Kılıç, 8-view mean": kilic_tta,
+            "Ilhan & Serbes": il,
+            "Ilhan & Serbes, 8-view mean": ilhan_tta,
+            "F1 (plain)": f1,
+            "G2": g2,
+        }.items()
+    }
+    res = {
+        "folds": folds_name,
+        "summary": summary,
+        "test_G2_vs_F1": test,
+        "outcome": outcome,
+        "g2_92": {
+            "mean": 100 * float(acc.mean()),
+            "ci95": [100 * (float(acc.mean()) - half), 100 * (float(acc.mean()) + half)],
+            "at_least_92": bool(acc.mean() >= 0.92),
+        },
+    }
+    out = root / "x92" / "g2_setA" / "g2_check.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(res, indent=1, default=float))
+    return res

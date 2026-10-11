@@ -914,3 +914,74 @@ data):
 * `aligned()` now picks up the assembled member, so `scripts/fusion_92.py hushem smids`
   recomputes Step 2. Re-running Step 2 on HuSHeM after this change reproduced its committed
   outputs byte for byte.
+
+---
+
+## G2 CHECK ON SET A (pre-registered 2026-10-11, before computing; not to be changed)
+
+**A decision made after the G-screen.**
+
+* G2 was proposed in the Step 3 plan (rank 2), before any set-A result existed.
+* It has never been computed on set A: the 8-view outputs saved there have not been opened.
+* The G-screen on `x92-origA` formed the hypothesis: +0.92 pts, not promoted.
+* This check evaluates it, as pre-registered here, on a partition where it was not formed.
+
+**Caveats, fixed before computing:**
+
+* **Same images.** Every HuSHeM partition uses the same 216 images. Set A tests G2 on new
+  training/test splits, not on new images, so it is not independent of `x92-origA` in the
+  sense a new dataset would be.
+* **Plain F1 on set A is already known** (91.47%), and the members' plain outputs were seen
+  in the confirmation.
+* **This is a second look at set A,** after F1 fell 0.5 pts short of 92%. It was chosen
+  knowing that.
+* **It cannot be the brief's fresh-seed confirmation of G2.** At most, it is a pre-registered
+  held-out check.
+
+**System:** G2 exactly as defined in the G-screen.
+
+* Kılıç member = mean over the 8 dihedral views of its PCA-SVM probabilities (saved in-run,
+  same fitted SVM).
+* Ilhan & Serbes member = mean over the 8 views of each network's softmax, then the mean of the
+  two networks.
+* AniFA = the set-A AniFA run (purged), plain.
+* Equal-weight linear pool; argmax.
+
+**Data and checks** (`gscreen92.g2_check`; any failure stops it):
+
+* All three members are on the set-A pin `seeds20251020-20251024`.
+* Saved view 0 reproduces the reported predictions: Kılıç to atol 1e-3, Ilhan & Serbes to atol
+  1e-4.
+* The recomputed plain F1 equals the confirmatory F1 in `confirmatory_result.json`.
+
+**Test (one test, no multiplicity):**
+
+* G2's F1 vs plain F1: corrected repeated-CV t-test on the 25 identical set-A folds,
+  n_train/n_test = 4, two-sided, α = 0.05.
+* Supporting: exact McNemar per repeat (identical images, identical fold models).
+* Descriptive:
+  * G2's mean with the 95% interval mean ± t₂₄ · √((1/25 + 1/4) s²);
+  * each member's 8-view accuracy.
+
+**Power, computed from `x92-origA`** (already seen) before running:
+
+* The corrected standard error there was 1.64 pts.
+* At set A's likely similar SE, power is about **0.08** for a true +0.92 pts and about 0.06
+  for +0.46.
+* Reaching p < 0.05 would need an observed gain of about +3.4 pts.
+* **So a non-significant result is the expected outcome even if the origA effect is real.**
+
+**What each outcome lets us claim:**
+
+| Outcome | Condition | Claim |
+| --- | --- | --- |
+| **A: improvement shown** | Δ > 0 and p < 0.05 | 8-view averaging improves the fused HuSHeM system on a partition where the hypothesis was not formed. If G2's mean is also ≥ 92.0%, we may say "G2 reached X% on set A in a pre-registered check". This is still **not** the brief's confirmation on a new seed set, because of the caveats above |
+| **B: not shown** | Δ > 0 and p ≥ 0.05 | The direction is consistent with origA, but improvement is not demonstrated (power ≈ 0.08). G2 stays exploratory. A G2 mean ≥ 92% would be **descriptive only**, not a 92% claim |
+| **C: not reproduced** | Δ ≤ 0 | The origA gain does not carry over. It is treated as noise and G2 is dropped |
+
+**Code** (committed with this section; tested on synthetic instrumentation):
+
+* `gscreen92.g2_check`;
+* `scripts/g2_setA_92.py` → `results/method/x92/g2_setA/g2_check.json`;
+* `gscreen92.load_members` now takes AniFA from the tag's own run on set A (`x95` remains the
+  source for `x92-origA`).

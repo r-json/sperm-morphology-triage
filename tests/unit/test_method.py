@@ -960,3 +960,98 @@ def test_smids_final_analysis_on_synthetic_members():
     assert [r["seen"] for r in res["mcnemar_per_repeat_exact"]["F1 vs C2"]] == [True] + [False] * 4
     desc = res["descriptive"]
     assert desc["F1"]["confirm_acc_mean"] > desc["AniFA"]["confirm_acc_mean"]
+
+
+def test_g2_check_on_synthetic_instrumentation(tiny_project, tiny_spec):
+    """G2 = AniFA + the 8-view means of both CNN members; the plain F1 must equal the saved
+    confirmatory F1; saved view 0 must reproduce the reported predictions."""
+    from spermtriage.config import project_root
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method import folds
+    from spermtriage.method.experiment import outer_splits
+    from spermtriage.method.fusion92 import confirmatory
+    from spermtriage.method.gscreen92 import g2_check
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    splits = outer_splits("tiny", 2, 11)
+    folds.write_folds("tiny", "conf", folds.table_from_splits("tiny", splits))
+    y = manifest["label_idx"].to_numpy()
+    n = len(y)
+    rng = np.random.default_rng(0)
+    out = project_root() / "results" / "method" / "x92-confirmA" / "tiny"
+    (out / "_parts").mkdir(parents=True)
+    (out / "kilic_full__meta.json").write_text(json.dumps({"folds": "conf"}))
+
+    def noisy(labels: np.ndarray, acc: float) -> np.ndarray:
+        ok = rng.random(len(labels)) < acc
+        pred = np.where(ok, labels, (labels + 1) % 3)
+        p = np.full((len(labels), 3), 0.2)
+        p[np.arange(len(labels)), pred] = 0.6
+        return p
+
+    frames: dict[str, list[pd.DataFrame]] = {"anifa": [], "kilic_full": [], "ilhan_serbes": []}
+    expected_g2 = {}
+    for r, k, tr, te in splits:
+        # view 0 is noisy; the other views mostly right -> the 8-view mean beats view 0
+        svm = np.stack([noisy(y[te], 0.5 if v == 0 else 0.9) for v in range(8)], 1)
+        nets = {
+            m: np.stack([noisy(y, 0.5 if v == 0 else 0.9) for v in range(8)], 1)
+            for m in ("vgg16", "googlenet")
+        }
+        np.savez(
+            out / "_parts" / f"kilic_full__r{r}f{k}__views.npz",
+            index=np.arange(n),
+            is_train=np.isin(np.arange(n), tr),
+            test_index=te,
+            gap_views=rng.normal(size=(n, 8, 4)).astype(np.float16),
+            svm_view_proba_test=svm.astype(np.float32),
+        )
+        np.savez(
+            out / "_parts" / f"ilhan_serbes__r{r}f{k}__views.npz",
+            index=np.arange(n),
+            is_train=np.isin(np.arange(n), tr),
+            test_index=te,
+            **{f"{m}_view_proba": v.astype(np.float32) for m, v in nets.items()},
+        )
+        reported = {
+            "anifa": noisy(y[te], 0.7),
+            "kilic_full": svm[:, 0].astype(np.float32).astype(float),
+            "ilhan_serbes": np.mean([v[te, 0].astype(np.float32) for v in nets.values()], 0),
+        }
+        kilic_tta = svm.astype(np.float32).astype(float).mean(1)
+        ilhan_tta = np.mean(
+            [v[te].astype(np.float32).astype(float).mean(1) for v in nets.values()], 0
+        )
+        for j, i in enumerate(te):
+            expected_g2[(r, manifest["image_id"].iloc[i])] = (
+                reported["anifa"][j] + kilic_tta[j] + ilhan_tta[j]
+            ) / 3
+        for name, p in reported.items():
+            frames[name].append(
+                pd.DataFrame(
+                    {
+                        "image_id": manifest["image_id"].to_numpy()[te],
+                        "repeat": r,
+                        "fold": k,
+                        "label_idx": y[te],
+                        "pred": p.argmax(1),
+                        **{f"prob_{c}": p[:, c] for c in range(3)},
+                    }
+                )
+            )
+    for name, fs in frames.items():
+        pd.concat(fs).to_csv(out / f"{name}__predictions.csv", index=False)
+    confirmatory("x92-confirmA", "conf", "tiny")
+    res = g2_check("x92-confirmA", "tiny")
+    s = res["summary"]
+    assert s["Kılıç, 8-view mean"]["acc_mean"] > s["Kılıç full"]["acc_mean"]
+    assert s["G2"]["acc_mean"] > s["F1 (plain)"]["acc_mean"]
+    assert res["test_G2_vs_F1"]["diff_pts"] > 0 and res["outcome"] != "C: not reproduced"
+    lo, hi = res["g2_92"]["ci95"]
+    assert lo < res["g2_92"]["mean"] < hi
+    assert (project_root() / "results/method/x92/g2_setA/g2_check.json").exists()
+    labels = dict(zip(manifest["image_id"], y, strict=True))
+    errors = sum(int(p.argmax() != labels[i]) for (_r, i), p in expected_g2.items())
+    assert len(expected_g2) == 2 * n and s["G2"]["errors_per_repeat"] == errors / 2
