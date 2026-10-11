@@ -886,3 +886,30 @@ def test_confirmatory_analysis_on_synthetic_members(tiny_project, tiny_spec):
     assert lo < res["check_92"]["f1_mean"] < hi
     assert res["summary"]["F1"]["acc_mean"] > res["summary"]["AniFA"]["acc_mean"]
     assert (out / "confirmatory_result.json").exists()
+
+
+def test_gscreen_shape_svm_on_views():
+    """G1's learner uses the shape block (the class is in the shape descriptors only), fits
+    on the plain view and applies one fitted model to every view; view 0 is the plain fit."""
+    from spermtriage.method.classify import kilic_lite
+    from spermtriage.method.gscreen92 import N_VIEWS, kilic_shape, svm_views
+
+    rng = np.random.default_rng(0)
+    n, d = 120, 40
+    y = np.arange(n) % 4
+    shape = rng.normal(size=(n, 39))
+    shape[:, :4] += 8.0 * np.eye(4)[y]
+    gap = rng.normal(size=(n, N_VIEWS, d)).astype(np.float16)
+    tr, te = np.arange(80), np.arange(80, n)
+    p, hp = svm_views(kilic_shape(d), gap, shape, y, tr, te, seed=3, inner_k=3)
+    assert p.shape == (len(te), N_VIEWS, 4)
+    assert np.allclose(p.sum(-1), 1)
+    assert hp["n_pca"] in (32, 64, 128) and hp["C"] in (1.0, 10.0)
+    assert (p[:, 0].argmax(1) == y[te]).mean() >= 0.85
+    # the same fitted model on the plain test view alone
+    plain = gap[:, :1].repeat(N_VIEWS, axis=1)
+    p_plain, hp_plain = svm_views(kilic_shape(d), plain, shape, y, tr, te, seed=3, inner_k=3)
+    assert hp_plain == hp and np.allclose(p_plain[:, 0], p[:, 0])
+    # the control (no shape) cannot see the class
+    c, _ = svm_views(kilic_lite("cbam_gap"), gap, shape, y, tr, te, seed=3, inner_k=3)
+    assert (c[:, 0].argmax(1) == y[te]).mean() < 0.6

@@ -697,3 +697,81 @@ is **≥ 1.0 pt above the baseline F1 and higher in at least 4 of 5 repeats**.
 * G1 adds about 1 ms.
 * G2 multiplies the CNN cost by 8: Kılıç 159 ms → 1.2 s; Ilhan & Serbes 0.70 s → 3.3 s; F1
   ≈ 2.5 s → ≈ 6.1 s per image.
+
+### G-screen RESULT (2026-10-11; exploratory, `x92-origA`)
+
+**Script:** `scripts/gscreen_92.py`, using `src/spermtriage/method/gscreen92.py`. Outputs are
+in `results/method/x92/gscreen/`.
+
+**Integrity checks (all passed):**
+
+* All three members are on the pinned `seeds20251005-20251009` hash.
+* The saved view-0 outputs reproduce the reported predictions: Kılıç to atol 1e-3, Ilhan &
+  Serbes to atol 1e-4.
+* **Control:** Kılıç's own PCA-SVM stage, refitted on the saved (float16) GAP, reproduces the
+  reported Kılıç predictions exactly: 86.85%, 28.4 errors per repeat, and an identical fused
+  F1. So G1 measures the shape block alone.
+
+**Members:**
+
+| Member | Accuracy | Errors per repeat |
+| --- | --- | --- |
+| Kılıç full | 86.9 ± 6.3 | 28.4 |
+| Kılıç + shape (G1) | 87.0 ± 6.4 | 28.0 |
+| Kılıç, 8-view mean (G2) | 89.2 ± 2.9 | 23.4 |
+| Kılıç + shape, 8-view mean (G12) | 89.5 ± 2.9 | 22.8 |
+| Ilhan & Serbes | 90.5 ± 4.8 | 20.6 |
+| Ilhan & Serbes, 8-view mean (G2, G12) | 91.8 ± 3.6 | 17.8 |
+
+**Fused (AniFA + the two CNN members, equal-weight linear pool):**
+
+| System | Accuracy | Errors per repeat | Δ vs F1 | p | Holm | McNemar b/c per repeat | Promoted |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| F1 baseline | 91.4 ± 4.3 | 18.6 | | | | | |
+| **G12 (primary)** | 92.3 ± 3.0 | 16.6 | +0.92 | 0.58 | (uncorrected) | 1/5, 6/2, 3/0, 3/2, 7/1 | **no** |
+| G1 | 91.5 ± 4.4 | 18.4 | +0.09 | 0.71 | 1.00 | 0/0, 0/0, 1/0, 0/0, 0/0 | no |
+| G2 | 92.3 ± 3.0 | 16.6 | +0.92 | 0.58 | 1.00 | 1/5, 6/2, 3/0, 3/2, 7/1 | no |
+
+**Ablations of G2** (descriptive):
+
+* 8-view mean for Kılıç only: 92.0.
+* 8-view mean for Ilhan & Serbes only: 91.7.
+
+**Verdict under the rule fixed before computing:** no candidate is promoted. G12 and G2 are
++0.92 pts, below the 1.0-pt bar, although higher in 4 of 5 repeats; nothing goes to set B.
+
+**Reading:**
+
+* **Shape inside Kılıç's SVM stage adds nothing:**
+  * +0.2 pts as a member, one image after fusion;
+  * G12 and G2 make identical fused decisions.
+  * AniFA already brings the shape evidence into the pool. In the joint RBF kernel, the 39
+    descriptors sit next to 32-128 PCA components.
+* **Dihedral test-time averaging is where the remaining signal is:**
+  * Kılıç +2.3 pts, with its fold SD falling from 6.3 to 2.9;
+  * Ilhan & Serbes +1.3 pts;
+  * fused +0.9 pts, with SD 4.3 → 3.0.
+* **Descriptive:** Ilhan & Serbes with the 8-view mean alone (91.8) is as accurate as the F1
+  pool (91.4) on this partition.
+* **Why 92.3 is not a 92% result:**
+  * the point estimate crosses 92% on an already-analysed partition;
+  * it fails the pre-registered promotion bar;
+  * it is far from significant (corrected t-test p = 0.58).
+  * The same F1 baseline came out at 91.4 here and 91.5 on set A.
+
+**Inference cost of G2/G12** (measured, 8 views as one batch, 4 threads; 2026-10-08,
+re-measured today):
+
+| Member | Cost |
+| --- | --- |
+| Kılıç | ≈ 1.1-1.2 s |
+| Ilhan & Serbes | ≈ 3.2-3.3 s (VGG16 2.8 s + GoogLeNet 0.4 s) |
+| AniFA | 1.6 s |
+| **G2 total** | **≈ 6.1 s per image, vs ≈ 2.5 s for F1** |
+
+The pre-registration's "multiplies the CNN cost by 8" was loose wording. Its numbers were these
+batch timings, not 8× the single-view cost.
+
+**Not done** (outside the pre-registration): set A (`x92-confirmA`) also has saved 8-view
+outputs, but it has not been looked at for G2. It was the confirmation set for F1, so any look
+at it now would be exploratory too.
