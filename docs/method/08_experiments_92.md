@@ -775,3 +775,142 @@ batch timings, not 8× the single-view cost.
 **Not done** (outside the pre-registration): set A (`x92-confirmA`) also has saved 8-view
 outputs, but it has not been looked at for G2. It was the confirmation set for F1, so any look
 at it now would be exploratory too.
+
+---
+
+## SMIDS FINAL ANALYSIS (pre-registered 2026-10-11, before Session B's results exist; not to be changed)
+
+**State when committed.**
+
+* Session B is running on Kaggle.
+* No output of it exists locally (`results/method/v1-kaggle/` is absent), and none has been
+  viewed.
+* Repeats are named 1-5 in this section; the code uses 0-based 0-4.
+
+**What has already been seen, and so what is held out.**
+
+| Member | SMIDS outputs seen |
+| --- | --- |
+| AniFA v1 | all 5 repeats (Step 2) |
+| Kılıç full | all 5 repeats, and the two-member F1 with AniFA on all 5 (90.7%) |
+| Ilhan & Serbes | repeat 1 only (provisional: three-member F1 91.7%; F1 vs C2 b/c 37/16) |
+
+**Held out:** Ilhan & Serbes on repeats 2-5. F1 and C2 both contain it, so every confirmatory
+quantity depends on unseen predictions. What is held out is the third member's output, not new
+seeds or partitions.
+
+**Members.** Configurations are unchanged; all members are unpurged, the same hygiene as Step 2.
+
+| Member | File | Partition |
+| --- | --- | --- |
+| AniFA v1 | `results/method/v1/smids/anifa__predictions.csv` | `seeds20251005-20251009` (hash-checked) |
+| Kılıç full | `gpu_baseline_predictions/results/method/v1/smids/kilic_full__predictions.csv` | `kaggle-v1` (hash-checked) |
+| Ilhan & Serbes, repeat 1 | `gpu_baseline_predictions/results/method/v1/smids/ilhan_serbes__r0.csv` (first Kaggle run) | `kaggle-v1` |
+| Ilhan & Serbes, repeats 2-5 | `results/method/v1-kaggle/smids/ilhan_serbes__predictions.csv` (Session B) | `kaggle-v1` |
+
+**Checks before any analysis** (`fusion92.smids_ilhan`; any failure stops everything):
+
+* **Session B meta:**
+  * folds `kaggle-v1` with the pinned SHA-256;
+  * purge off;
+  * scikit-learn 1.9.1;
+  * `folds_done` = 20;
+  * stage 1 trained on HuSHeM;
+  * code commit `9e598c2f9d43b341fd9a00087cb10039441cc896`.
+* **Every repeat:** 2,947 rows, each image once, and each row's fold equal to `kaggle-v1`.
+  Probabilities sum to 1, and pred = argmax.
+* **If a check fails or a repeat is missing:** nothing is analysed and the failure is
+  reported. Before any analysis, you decide whether to analyse only the complete repeats.
+  There are no re-runs and no configuration changes after results are seen.
+
+**Systems.** Every member's probabilities come from the plain test image; no 8-view outputs.
+
+* **F1** = equal-weight mean of AniFA, Kılıç full and Ilhan & Serbes.
+* **C2** = equal-weight mean of Kılıç full and Ilhan & Serbes.
+* Prediction = argmax.
+
+**Confirmatory set:** repeats 2-5, that is 4 × 2,947 predictions per system and 20 folds.
+
+**Tests:**
+
+| | Comparison | Method |
+| --- | --- | --- |
+| **Primary H_A** | F1 vs C2 (does AniFA add to the two CNNs?) | Corrected repeated-CV t-test (Bouckaert & Frank) on the 20 fold-accuracy differences, folds = AniFA's partition, n_train/n_test = 4, two-sided |
+| **Secondary H_B** | F1 vs AniFA | same test |
+
+* **Multiplicity:** Holm over {H_A, H_B} only, α = 0.05.
+
+**Exact versus approximate.**
+
+* **Exact: McNemar per repeat** (binomial test on the discordant images).
+  * Within a repeat, every system predicts the same 2,947 images, and each prediction is out
+    of fold.
+  * The test is exact for those trained models on those images. It does not include
+    training-set variability.
+  * The 4 repeats share their images, so their p-values are not combined.
+  * Role: supporting.
+* **Approximate: the corrected t-test.**
+  * Its unit is a fold, assumed to be one system trained on one training set.
+  * AniFA was trained on `seeds20251005-20251009` and the CNNs on `kaggle-v1`, so no fold of F1
+    was ever a single trained system under either grouping.
+  * The variance correction (1/J + n_test/n_train) is derived for that idealised design.
+* **Grouping:** AniFA's folds.
+  * This is the convention fixed for every SMIDS t-test in Step 2 on 2026-10-09.
+  * For H_A, it also groups the images by the AniFA model whose vote is being tested.
+* **Sensitivity (no inferential role):** the same two tests grouped by the `kaggle-v1` folds. If
+  the two groupings disagree on significance, the report says so.
+* **Disclosure:** before fixing the grouping, I computed power from repeat 1 (already seen)
+  under both groupings:
+
+  | Test | Grouping | Fold SD | Power at the repeat-1 effect (+0.7 pts) | Power at half that effect |
+  | --- | --- | --- | --- | --- |
+  | H_A | AniFA's folds | 0.44 pts | ≈ 0.8 | ≈ 0.3 |
+  | H_A | `kaggle-v1` | 0.65 pts | ≈ 0.5 | ≈ 0.16 |
+  | H_B | either | | ≈ 1 | |
+
+  These SDs come from 5 folds each, so they are rough.
+
+**92% check.**
+
+* **Criterion:** F1's mean over the 20 confirmatory folds (AniFA grouping) is ≥ 92.0%.
+* **Interval:** mean ± t₁₉,₀.₉₇₅ · √((1/20 + 1/4) · s²). On repeat 1 the half-width would be
+  about 1.3 pts.
+* **Near-duplicate check** (required by the brief before trusting a result above 92%). The
+  members are unpurged.
+  * A test image counts as leaked if, on any member's partition, a frozen near-duplicate of it
+    (`results/method/x95/smids/near_duplicate_pairs.csv`, 89 pairs) was in that repeat's
+    training fold.
+  * Reported: leaked images per repeat, F1's accuracy on the rest, and the inflation
+    (overall − rest, as in §1.3).
+  * A pass counts as **robust** only if F1's accuracy on the non-leaked images is also ≥ 92.0%.
+
+**Descriptive** (no inferential role):
+
+* For all 5 repeats:
+  * each system's accuracy per repeat and over AniFA's 25 folds;
+  * exact McNemar per repeat for both comparisons, with repeat 1 flagged as seen.
+* **The Step 2 analysis recomputed with all three SMIDS members,** under Step 2's rules and
+  Holm families. It is on the original folds, so it is exploratory under the CONFIRMATORY
+  ANALYSIS section.
+* Updated accuracy-coverage curves.
+
+**What each outcome lets us claim:**
+
+| Outcome | Claim |
+| --- | --- |
+| H_A: Holm p < 0.05, Δ > 0 | AniFA adds accuracy to the two fine-tuned CNNs on SMIDS, on held-out repeats. The test is approximate; the exact per-repeat McNemar tests are reported beside it. On HuSHeM set A the same hypothesis was not significant (p = 0.12) |
+| H_A not significant | Not shown on SMIDS. Power is moderate (table above), so this is not evidence of no effect |
+| H_B: Holm p < 0.05, Δ > 0 | F1 is more accurate than AniFA on SMIDS |
+| 92% check met and robust | "F1 reaches ≥ 92% on SMIDS under 5×5 on the original seeds, with its third member's repeats 2-5 held out." **This is not the brief's fresh-seed confirmation**: the seeds are the original ones, and AniFA's and Kılıç's outputs on them were all seen. Step 2's decision rule would then call for a fresh-seed SMIDS run; I would give its cost, not start it |
+| 92% check met, not robust | "≥ 92% with unpurged members; below 92% on the images without a leaked near-duplicate" |
+| 92% check not met | SMIDS ends with the "why not": label-noise ceiling (about 92-94%) and strongly correlated member errors |
+
+**Code** (committed with this section; tested on synthetic members; nothing run on Session B
+data):
+
+* `fusion92.smids_ilhan`: assembles Ilhan & Serbes and runs the checks above;
+* `fusion92.leak_flags`, `fusion92.final_analysis`, `fusion92.smids_final`;
+* `scripts/smids_final_92.py`;
+* `aligned()` now picks up the assembled member, so `scripts/fusion_92.py hushem smids`
+  recomputes Step 2. Re-running Step 2 on HuSHeM after this change reproduced its committed
+  outputs byte for byte.

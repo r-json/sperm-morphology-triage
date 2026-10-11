@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 
@@ -913,3 +914,49 @@ def test_gscreen_shape_svm_on_views():
     # the control (no shape) cannot see the class
     c, _ = svm_views(kilic_lite("cbam_gap"), gap, shape, y, tr, te, seed=3, inner_k=3)
     assert (c[:, 0].argmax(1) == y[te]).mean() < 0.6
+
+
+def test_smids_final_analysis_on_synthetic_members():
+    """Confirmatory tests use only the confirmation repeats; Holm >= raw; the 92% interval
+    holds the mean; leaked images are those whose twin sat in another fold on any partition."""
+    from spermtriage.method.fusion92 import final_analysis, leak_flags
+
+    rng = np.random.default_rng(1)
+    n, reps = 100, 5
+    ids = [f"i{j}" for j in range(n)]
+    y = np.arange(n) % 3
+    rows = []
+    for r in range(reps):
+        fold = rng.permutation(np.arange(n) % 5)
+        rows.append(pd.DataFrame({"repeat": r, "fold": fold, "image_id": ids, "label_idx": y}))
+    keys = pd.concat(rows, ignore_index=True).sort_values(["repeat", "fold", "image_id"])
+    keys = keys.reset_index(drop=True)
+    yk = keys["label_idx"].to_numpy()
+    probs = {}
+    for name, acc in (("anifa", 0.8), ("kilic_full", 0.85), ("ilhan_serbes", 0.85)):
+        ok = rng.random(len(keys)) < acc
+        pred = np.where(ok, yk, (yk + 1) % 3)
+        p = np.full((len(keys), 3), 0.2)
+        p[np.arange(len(keys)), pred] = 0.6
+        probs[name] = p
+    alt = rng.integers(0, 5, len(keys))
+    cols = zip(keys["repeat"], keys["image_id"], keys["fold"], strict=True)
+    part_a = {(r, i): int(f) for r, i, f in cols}
+    part_b = {(r, i): 0 for r, i in part_a}  # everything in one fold: never leaks
+    pairs = [("i0", "i1"), ("i2", "i3")]
+    leak = leak_flags(keys, [part_a, part_b], pairs)
+    for (a, b), r in itertools.product(pairs, range(reps)):
+        expect = part_a[(r, a)] != part_a[(r, b)]
+        sel = (keys["repeat"] == r) & keys["image_id"].isin([a, b])
+        assert (leak[sel.to_numpy()] == expect).all()
+    assert leak.sum() <= 4 * reps
+    res = final_analysis(keys, probs, alt, leak, n)
+    for family in ("tests", "sensitivity_cnn_partition_grouping"):
+        for t in res[family].values():
+            assert t["p_holm"] >= t["p"]
+            assert len(t["mcnemar_b_c"].split("; ")) == 4  # confirmation repeats only
+    chk = res["check_92"]
+    assert chk["ci95"][0] < chk["f1_mean"] < chk["ci95"][1]
+    assert [r["seen"] for r in res["mcnemar_per_repeat_exact"]["F1 vs C2"]] == [True] + [False] * 4
+    desc = res["descriptive"]
+    assert desc["F1"]["confirm_acc_mean"] > desc["AniFA"]["confirm_acc_mean"]

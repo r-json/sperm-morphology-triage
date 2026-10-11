@@ -45,6 +45,15 @@ GATE_TARGET = 0.95
 
 
 # --------------------------------------------------------------------------- alignment
+def load_member(dataset: str, name: str) -> pd.DataFrame | None:
+    """A member's predictions, or None while unavailable. SMIDS Ilhan & Serbes is assembled
+    from the first Kaggle run (repeat 0) and Session B (repeats 1-4), see ``smids_ilhan``."""
+    if dataset == "smids" and name == "ilhan_serbes":
+        return smids_ilhan()
+    path = project_root() / MEMBERS[dataset][name]
+    return pd.read_csv(path) if path.exists() else None
+
+
 def aligned(dataset: str) -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
     """Rows = (repeat, image) in AniFA's (repeat, fold, image) order; columns repeat,
     fold (AniFA's), image_id, label. Returns the key table and each available member's
@@ -56,12 +65,9 @@ def aligned(dataset: str) -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
     )
     keys = keys.reset_index(drop=True)
     probs: dict[str, np.ndarray] = {}
-    for name, rel in MEMBERS[dataset].items():
-        path = root / rel
-        if not path.exists():
-            continue
-        d = pd.read_csv(path)
-        if d["repeat"].nunique() < 5:
+    for name in MEMBERS[dataset]:
+        d = load_member(dataset, name)
+        if d is None or d["repeat"].nunique() < 5:
             continue
         d = d.set_index(["repeat", "image_id"])
         rows = d.loc[list(zip(keys["repeat"], keys["image_id"], strict=True))]
@@ -365,3 +371,181 @@ def confirmatory(
     }
     (root / "confirmatory_result.json").write_text(json.dumps(result, indent=1, default=float))
     return result
+
+
+# --------------------------------------------------------------------------- SMIDS final
+# Pre-registered in 08_experiments_92.md ("SMIDS FINAL ANALYSIS") before Session B's results
+# existed. Repeat 0 ("repeat 1") was looked at in the provisional analysis, so the
+# confirmatory set is repeats 1-4 (0-based); all 5 repeats are descriptive.
+SESSION_B = Path("results/method/v1-kaggle/smids")
+SESSION_B_COMMIT = "9e598c2f9d43b341fd9a00087cb10039441cc896"
+SMIDS_CONFIRM = (1, 2, 3, 4)
+SMIDS_PARTITIONS = {"anifa": "seeds20251005-20251009", "cnn": "kaggle-v1"}
+
+
+def _pinned_hash(dataset: str, folds_name: str) -> str:
+    hashes = json.loads((project_root() / "results/method/folds/HASHES.json").read_text())
+    return str(hashes[f"{dataset}/{folds_name}"])
+
+
+def fold_of(dataset: str, folds_name: str) -> dict[tuple[int, str], int]:
+    """(repeat, image_id) -> fold on a pinned partition."""
+    from spermtriage.method.folds import load_splits
+
+    ids = load_manifest(dataset)["image_id"].to_numpy()
+    return {(r, i): k for r, k, _tr, te in load_splits(dataset, folds_name) for i in ids[te]}
+
+
+def smids_ilhan() -> pd.DataFrame | None:
+    """Ilhan & Serbes on SMIDS, 5 repeats on ``kaggle-v1``: repeat 0 from the first Kaggle run,
+    repeats 1-4 from Session B. None until Session B's predictions exist; any failed
+    completeness or provenance check raises."""
+    root = project_root()
+    path = root / SESSION_B / "ilhan_serbes__predictions.csv"
+    if not path.exists():
+        return None
+    meta = json.loads((root / SESSION_B / "ilhan_serbes__meta.json").read_text())
+    checks = {
+        "folds": meta["folds"] == "kaggle-v1",
+        "folds_sha256": meta["folds_sha256"] == _pinned_hash("smids", "kaggle-v1"),
+        "unpurged": meta["purge_near_duplicates"] is False,
+        "sklearn 1.9.1": meta["versions"]["sklearn"] == "1.9.1",
+        "20 folds": meta["folds_done"] == 20,
+        "stage 1 on HuSHeM": meta["source"] == "hushem",
+        "commit": meta["code_commit"] == SESSION_B_COMMIT,
+    }
+    failed = [name for name, ok in checks.items() if not ok]
+    assert not failed, f"Session B check failed: {failed}"
+    r0 = pd.read_csv(root / GPU_DIR / "smids" / "ilhan_serbes__r0.csv")
+    rest = pd.read_csv(path)
+    assert set(r0["repeat"]) == {0} and set(rest["repeat"]) == set(SMIDS_CONFIRM)
+    d = pd.concat([r0, rest], ignore_index=True)
+    n = load_manifest("smids").shape[0]
+    for r, g in d.groupby("repeat"):
+        assert len(g) == n and g["image_id"].nunique() == n, f"repeat {r} incomplete"
+    kaggle = fold_of("smids", "kaggle-v1")
+    assert all(
+        kaggle[(r, i)] == k for r, i, k in zip(d["repeat"], d["image_id"], d["fold"], strict=True)
+    ), "Ilhan & Serbes SMIDS is not on the kaggle-v1 partition"
+    p = d.filter(like="prob_").to_numpy(dtype=float)
+    assert np.allclose(p.sum(1), 1, atol=1e-4)
+    assert (p[np.arange(len(p)), d["pred"].to_numpy()] >= p.max(1) - 1e-6).all()
+    return d
+
+
+def leak_flags(
+    keys: pd.DataFrame, partitions: list[dict[tuple[int, str], int]], pairs: list[tuple[str, str]]
+) -> np.ndarray:
+    """Per row (repeat, image_id): True if, on any member's partition, a near-duplicate of
+    the image was in that repeat's training fold (members unpurged: training = other folds)."""
+    hit: set[tuple[int, str]] = set()
+    for fold in partitions:
+        for r in keys["repeat"].unique():
+            for a, b in pairs:
+                if fold[(r, a)] != fold[(r, b)]:
+                    hit |= {(r, a), (r, b)}
+    return np.array([(r, i) in hit for r, i in zip(keys["repeat"], keys["image_id"], strict=True)])
+
+
+def final_analysis(
+    keys: pd.DataFrame,
+    probs: dict[str, np.ndarray],
+    alt_fold: np.ndarray,
+    leak: np.ndarray,
+    n_images: int,
+    confirm: tuple[int, ...] = SMIDS_CONFIRM,
+) -> dict:
+    """The pre-registered SMIDS final analysis. ``keys``: repeat, fold (AniFA's: the primary
+    grouping for the corrected t-test), image_id, label_idx. ``alt_fold``: the CNNs' fold per
+    row (sensitivity grouping). ``leak``: near-duplicate flag per row."""
+    from scipy import stats
+
+    from spermtriage.evaluation.stats import holm
+
+    a, kf, il = probs["anifa"], probs["kilic_full"], probs["ilhan_serbes"]
+    f1, c2 = linear_pool([a, kf, il]), linear_pool([kf, il])
+    systems_ = {"AniFA": a, "Kılıç full": kf, "Ilhan & Serbes": il, "C2 (two CNNs)": c2, "F1": f1}
+    y = keys["label_idx"].to_numpy()
+    sel = keys["repeat"].isin(confirm).to_numpy()
+    kc = keys[sel].reset_index(drop=True)
+
+    def tests_on(k: pd.DataFrame) -> dict[str, dict]:
+        t = {
+            "H_A: F1 vs C2 (primary)": compare(k, c2[sel], f1[sel], n_images),
+            "H_B: F1 vs AniFA": compare(k, a[sel], f1[sel], n_images),
+        }
+        for v, p in zip(t.values(), holm([float(v["p"]) for v in t.values()]), strict=True):
+            v["p_holm"] = p
+        return t
+
+    acc = evaluate(kc, f1[sel])
+    s2 = float(acc.var(ddof=1))
+    half = float(stats.t.ppf(0.975, len(acc) - 1) * np.sqrt((1 / len(acc) + 1 / 4) * s2))
+    ok = f1.argmax(1) == y
+    rest = float(ok[sel & ~leak].mean())
+    mcnemar_all = {}
+    for name, ref in (("F1 vs C2", c2), ("F1 vs AniFA", a)):
+        rows = []
+        for r in sorted(keys["repeat"].unique()):
+            m = (keys["repeat"] == r).to_numpy()
+            b, c, pv = mcnemar_exact(ok[m], ref[m].argmax(1) == y[m])
+            rows.append({"repeat": int(r), "seen": r not in confirm, "b": b, "c": c, "p": pv})
+        mcnemar_all[name] = rows
+    descriptive = {}
+    for name, p in systems_.items():
+        right = p.argmax(1) == y
+        conf_acc = evaluate(kc, p[sel])
+        descriptive[name] = {
+            "confirm_acc_mean": 100 * float(conf_acc.mean()),
+            "confirm_acc_sd": 100 * float(conf_acc.std(ddof=1)),
+            "all5_acc_mean": 100 * float(evaluate(keys, p).mean()),
+            "per_repeat": [100 * float(right[keys["repeat"] == r].mean()) for r in range(5)],
+            "errors_per_repeat_confirm": float((~right[sel]).sum() / len(confirm)),
+        }
+    return {
+        "confirm_repeats_0based": list(confirm),
+        "tests": tests_on(kc),
+        "sensitivity_cnn_partition_grouping": tests_on(kc.assign(fold=np.asarray(alt_fold)[sel])),
+        "check_92": {
+            "f1_mean": 100 * float(acc.mean()),
+            "ci95": [100 * (float(acc.mean()) - half), 100 * (float(acc.mean()) + half)],
+            "passes": bool(acc.mean() >= 0.92),
+            "pooled_acc": 100 * float(ok[sel].mean()),
+            "leaked_per_repeat": float(leak[sel].sum() / len(confirm)),
+            "acc_non_leaked": 100 * rest,
+            "inflation_pts": 100 * (float(ok[sel].mean()) - rest),
+            "robust_to_near_duplicates": bool(acc.mean() >= 0.92 and rest >= 0.92),
+        },
+        "mcnemar_per_repeat_exact": mcnemar_all,
+        "descriptive": descriptive,
+    }
+
+
+def smids_final() -> dict | None:
+    """Load, check and run the pre-registered SMIDS final analysis; None until Session B's
+    predictions exist. Writes ``results/method/x92/smids/smids_final.json``."""
+    from spermtriage.method.folds import fold_hash
+    from spermtriage.method.leakage import near_duplicate_pairs
+
+    keys, probs = aligned("smids")
+    if "ilhan_serbes" not in probs:
+        return None
+    root = project_root()
+    assert fold_hash(pd.read_csv(root / MEMBERS["smids"]["anifa"])) == _pinned_hash(
+        "smids", SMIDS_PARTITIONS["anifa"]
+    )
+    assert fold_hash(pd.read_csv(root / MEMBERS["smids"]["kilic_full"])) == _pinned_hash(
+        "smids", SMIDS_PARTITIONS["cnn"]
+    )
+    parts = {k: fold_of("smids", v) for k, v in SMIDS_PARTITIONS.items()}
+    alt = np.array(
+        [parts["cnn"][(r, i)] for r, i in zip(keys["repeat"], keys["image_id"], strict=True)]
+    )
+    ids = load_manifest("smids")["image_id"].to_numpy()
+    pairs = [(ids[x], ids[z]) for x, z in near_duplicate_pairs("smids")]
+    leak = leak_flags(keys, list(parts.values()), pairs)
+    res = final_analysis(keys, probs, alt, leak, len(ids))
+    out = root / "results" / "method" / "x92" / "smids" / "smids_final.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(res, indent=1, default=float))
+    return res
