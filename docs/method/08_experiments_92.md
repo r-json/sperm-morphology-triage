@@ -650,3 +650,50 @@ family):
 **Session B status.** The Session B notebook started on Kaggle (2026-10-09 14:00) has no
 saved output (the API returns "not found"), so there are no finished folds to resume. It will
 start from repeat 2 when the GPU quota resets.
+
+---
+
+## G-screen: CPU candidates on Session A's instrumented runs (pre-registered 2026-10-11, before computing)
+
+**Data.**
+
+* HuSHeM, `x92-origA`: AniFA's pinned partition, training folds purged; fold-paired.
+* Members: AniFA (x95 purged), Kılıç full and Ilhan & Serbes (`x92-origA`), using their
+  saved instrumentation.
+* **Exploratory:** this partition has already been analysed (F1 = 91.4%). Any promoted
+  candidate is confirmed on **set B** (`seeds20251030-20251034`, never used), which needs a
+  GPU session.
+
+**Rules for the instrumented outputs.**
+
+* Training-image outputs are in-sample. They are used only to train an SVM head on training
+  embeddings, as Kılıç's own DFE stage does; never to fit fusion weights, temperatures or a
+  stacker.
+* Test-image outputs are used only through fixed rules (averaging).
+
+**Candidates** (all keep F1's equal-weight linear pool of three members; only the members
+change):
+
+| ID | Change | Definition |
+| --- | --- | --- |
+| **G12 - PRIMARY** | G1 + G2 together | Kılıç member = **Kılıç + shape** with dihedral averaging; Ilhan & Serbes member with dihedral averaging |
+| G1 | Shape inside Kılıç's SVM stage | Kılıç's PCA-SVM stage refitted on [CBAM GAP of the plain view ‖ AniFA's 39 shape descriptors]. GAP → standardise → PCA (n ∈ {32, 64, 128}, as Kılıç-lite); shape → standardise; RBF-SVM (C ∈ {1, 10}, γ = scale) with Platt probabilities. Selection by inner 5-fold log-loss on each purged training fold (seed r·10+k, as Kılıç). Plain-view prediction |
+| G2 | Dihedral test-time averaging | Kılıç member = mean of its PCA-SVM probabilities over the 8 views (saved in-run); Ilhan & Serbes member = mean over the 8 views of each network's softmax, then mean of the two networks |
+
+For G12, the fitted G1 model is applied to each view's GAP. The shape descriptors are
+rotation-invariant, so they are shared by all views. The 8 outputs are averaged.
+
+**Tests.**
+
+* Each candidate's F1 vs the baseline F1 (plain members; 91.4%): corrected repeated-CV
+  t-test on the 25 identical folds, plus exact McNemar per repeat.
+* The primary is tested without correction; G1 and G2 are Holm-corrected together.
+
+**Promotion rule (fixed now).** A candidate is proposed for set-B confirmation only if its F1
+is **≥ 1.0 pt above the baseline F1 and higher in at least 4 of 5 repeats**.
+
+**Inference cost:**
+
+* G1 adds about 1 ms.
+* G2 multiplies the CNN cost by 8: Kılıç 159 ms → 1.2 s; Ilhan & Serbes 0.70 s → 3.3 s; F1
+  ≈ 2.5 s → ≈ 6.1 s per image.
