@@ -985,3 +985,45 @@ data):
 * `scripts/g2_setA_92.py` → `results/method/x92/g2_setA/g2_check.json`;
 * `gscreen92.load_members` now takes AniFA from the tag's own run on set A (`x95` remains the
   source for `x92-origA`).
+
+### G2 CHECK ON SET A - RESULT (2026-10-11)
+
+**Run:** `scripts/g2_setA_92.py` → `results/method/x92/g2_setA/g2_check.json`.
+
+**Checks (all passed):** the set-A pin; view 0 = reported predictions; plain F1 = confirmatory
+F1 (91.47%).
+
+| System (set A, 25 folds) | Accuracy | Errors per repeat |
+| --- | --- | --- |
+| Kılıç full | 85.6 ± 4.2 | 31.0 |
+| Kılıç, 8-view mean | 89.9 ± 4.0 | 21.8 |
+| Ilhan & Serbes | 90.8 ± 4.0 | 19.8 |
+| Ilhan & Serbes, 8-view mean | 91.6 ± 4.0 | 18.2 |
+| F1 (plain) | 91.5 ± 4.3 | 18.4 |
+| **G2** | **92.2 ± 3.7** | **16.8** |
+
+| Test | Δ pts | t | p | McNemar b/c per repeat (b = only G2 right) | Repeats better |
+| --- | --- | --- | --- | --- | --- |
+| G2 vs plain F1 | +0.75 | 0.48 | 0.63 | 4/0, 4/4, 1/3, 5/3, 7/3 | 3 of 5 |
+
+**Outcome B (not shown), as pre-registered.**
+
+* The direction matches `x92-origA`, but the improvement is not demonstrated.
+* G2 remains exploratory.
+* **G2's 92.2% (95% interval [88.1, 96.3]) is descriptive only, not a 92% claim.**
+
+**Reading, across the two looks** (both descriptive beyond the pre-registered test):
+
+| | `x92-origA` | Set A |
+| --- | --- | --- |
+| G2 − F1 | +0.92 | +0.75 |
+| Kılıç member, 8-view vs plain | +2.3 | +4.3 |
+| Ilhan & Serbes member, 8-view vs plain | +1.3 | +0.7 |
+| G2 | 92.3 | 92.2 |
+| Plain F1 | 91.4 | 91.5 |
+
+* The fused gain has the same sign on both partitions and is about +0.8 pts. The test used
+  cannot resolve it: power ≈ 0.08 each time.
+* The member-level gain is largest and most consistent for Kılıç, whose single-view
+  PCA-SVM stage is the most orientation-sensitive.
+* Both looks use the same 216 images.
