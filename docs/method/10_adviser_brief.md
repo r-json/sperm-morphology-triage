@@ -3,7 +3,13 @@
 **Purpose.** Decide what leads the paper.
 
 * Both accuracy pushes (95% and 92%) are closed, and neither target was reached.
-* Every number below comes from a test written down before it ran, on held-out data.
+* **§1's headline results** (F1 and its pre-registered tests) were each fixed before they
+  ran and evaluated on held-out data. The SMIDS column is only partly held out; see the note
+  under §1's table.
+* **Other numbers are descriptive and were not pre-registered tests:**
+  * the replication figures in §2 are the baselines' accuracies across our runs;
+  * AniFA's robustness and data-efficiency numbers in §4 come from the v1 study;
+  * §5 is post-hoc.
 * Full detail: `07_results_95.md`, `09_results_92.md` and the log `08_experiments_92.md`.
 
 ## 1. Confirmed numbers
@@ -42,8 +48,24 @@ repeats 2-5 were unseen, and the members are unpurged; near-duplicates add about
 
 **Replication.**
 
-* Kılıç's published figures are the best of 40 configurations, with no nested selection;
-  they do not replicate.
+* **Kılıç (2025)** (PLOS ONE, doi:10.1371/journal.pone.0330914) evaluates "40 classification
+  combinations … per dataset" (*Framework overview*). It reports the highest-scoring one per
+  dataset (*Deep feature engineering results*; Tables 4 and 5 list the top 10 of the 40):
+  * SMIDS: GAP + PCA + SVM-RBF, 96.08%;
+  * HuSHeM: GAP + RF + SVM-RBF, 96.77%.
+* **What the paper describes about its protocol:**
+  * a 70/15/15 train/validation/test split (*Implementation details*);
+  * 5-fold cross-validation (Abstract; Table 1).
+
+  It does not say that the configuration was chosen on data separate from the data used to
+  report accuracy, and it describes no nested selection.
+* **Our protocol differs in four named ways:**
+  * configuration selection nested inside each training fold;
+  * group-aware 5 × 5 cross-validation;
+  * SMIDS deduplicated, with near-duplicates purged from training folds;
+  * the CNN fine-tuned inside each training fold, which the paper does not specify.
+
+  Under it, the pipeline scores 85.6-90.4%.
 * Ilhan & Serbes replicates on SMIDS and comes out 1.3-2.5 pts lower on HuSHeM.
 * Both are our re-implementations, not the authors' code.
 
