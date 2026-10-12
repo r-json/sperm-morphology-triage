@@ -50,22 +50,18 @@ repeats 2-5 were unseen, and the members are unpurged; near-duplicates add about
 
 * **Kılıç (2025)** (PLOS ONE, doi:10.1371/journal.pone.0330914) evaluates "40 classification
   combinations … per dataset" (*Framework overview*). It reports the highest-scoring one per
-  dataset (*Deep feature engineering results*; Tables 4 and 5 list the top 10 of the 40):
-  * SMIDS: GAP + PCA + SVM-RBF, 96.08%;
-  * HuSHeM: GAP + RF + SVM-RBF, 96.77%.
-* **What the paper describes about its protocol:**
-  * a 70/15/15 train/validation/test split (*Implementation details*);
-  * 5-fold cross-validation (Abstract; Table 1).
-
-  It does not say that the configuration was chosen on data separate from the data used to
-  report accuracy, and it describes no nested selection.
-* **Our protocol differs in four named ways:**
+  dataset (*Deep feature engineering results*; Tables 4-5 list the top 10 of the 40).
+  * It describes a 70/15/15 split (*Implementation details*) and 5-fold cross-validation
+    (Abstract; Table 1).
+  * It does not say that the configuration was chosen on data separate from the data used to
+    report accuracy, and it describes no nested selection.
+* **Our protocol differs in four ways:**
   * configuration selection nested inside each training fold;
   * group-aware 5 × 5 cross-validation;
-  * SMIDS deduplicated, with near-duplicates purged from training folds;
-  * the CNN fine-tuned inside each training fold, which the paper does not specify.
+  * SMIDS deduplication, plus near-duplicate purging in the HuSHeM re-runs;
+  * CNN fine-tuning inside each training fold, which the paper does not specify.
 
-  Under it, the pipeline scores 85.6-90.4%.
+  Under our protocol the pipeline scores 85.6-90.4%.
 * Ilhan & Serbes replicates on SMIDS and comes out 1.3-2.5 pts lower on HuSHeM.
 * Both are our re-implementations, not the authors' code.
 
