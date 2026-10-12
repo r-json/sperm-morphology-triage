@@ -12,8 +12,8 @@ from spermtriage.config import project_root
 from spermtriage.method.gscreen92 import save, screen
 
 if __name__ == "__main__":
-    table, comp, sel = screen()
-    save(table, comp, sel, project_root() / "results" / "method" / "x92" / "gscreen")
+    table, comp, sel, probs = screen()
+    save(table, comp, sel, project_root() / "results" / "method" / "x92" / "gscreen", probs)
     pd.set_option("display.width", 220)
     print(table.round(2).to_string(index=False))
     print()

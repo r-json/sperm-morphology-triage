@@ -1,0 +1,21 @@
+set,members_right,share_of_images,f1_accuracy,f1_right_per_repeat
+"HuSHeM, original seeds (Step 2)",0,3.51852,0,0
+"HuSHeM, original seeds (Step 2)",1,4.35185,21.2766,2
+"HuSHeM, original seeds (Step 2)",2,17.4074,95.2128,35.8
+"HuSHeM, original seeds (Step 2)",3,74.7222,100,161.4
+"SMIDS, original seeds (Step 2)",0,4.65558,0.145773,0.2
+"SMIDS, original seeds (Step 2)",1,4.39769,21.2963,27.6
+"SMIDS, original seeds (Step 2)",2,8.37462,92.6256,228.6
+"SMIDS, original seeds (Step 2)",3,82.5721,100,2433.4
+"SMIDS, repeats 2-5 (confirmatory)",0,4.6488,0.182482,0.25
+"SMIDS, repeats 2-5 (confirmatory)",1,4.47913,21.2121,28
+"SMIDS, repeats 2-5 (confirmatory)",2,8.51714,92.3307,231.75
+"SMIDS, repeats 2-5 (confirmatory)",3,82.3549,100,2427
+"HuSHeM, AniFA's partition re-run (x92-origA)",0,3.7037,0,0
+"HuSHeM, AniFA's partition re-run (x92-origA)",1,4.90741,20.7547,2.2
+"HuSHeM, AniFA's partition re-run (x92-origA)",2,15.8333,93.5673,32
+"HuSHeM, AniFA's partition re-run (x92-origA)",3,75.5556,100,163.2
+"HuSHeM, confirmation set A (seeds 20251020-24)",0,3.7963,2.43902,0.2
+"HuSHeM, confirmation set A (seeds 20251020-24)",1,5.27778,26.3158,3
+"HuSHeM, confirmation set A (seeds 20251020-24)",2,15.6481,94.0828,31.8
+"HuSHeM, confirmation set A (seeds 20251020-24)",3,75.2778,100,162.6

@@ -1055,3 +1055,61 @@ def test_g2_check_on_synthetic_instrumentation(tiny_project, tiny_spec):
     labels = dict(zip(manifest["image_id"], y, strict=True))
     errors = sum(int(p.argmax() != labels[i]) for (_r, i), p in expected_g2.items())
     assert len(expected_g2) == 2 * n and s["G2"]["errors_per_repeat"] == errors / 2
+
+
+def test_report92_tables_on_synthetic_sets(tiny_project, tiny_spec, tmp_path):
+    """Holm is applied over all rows per reference; the best single baseline is the more
+    accurate CNN; the agreement decomposition covers every image once; the G-screen
+    probabilities round-trip."""
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method.gscreen92 import load_screen_probs, save
+    from spermtriage.method.report92 import EvalSet, ablations, agreement, everything_tried
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    rng = np.random.default_rng(3)
+    n = len(manifest)
+    rows = [
+        pd.DataFrame(
+            {
+                "repeat": r,
+                "fold": rng.permutation(np.arange(n) % 3),
+                "image_id": manifest["image_id"],
+                "label_idx": manifest["label_idx"],
+            }
+        )
+        for r in range(3)
+    ]
+    keys = pd.concat(rows, ignore_index=True)
+    y = keys["label_idx"].to_numpy()
+
+    def member(acc: float) -> np.ndarray:
+        ok = rng.random(len(y)) < acc
+        pred = np.where(ok, y, (y + 1) % 3)
+        p = np.full((len(y), 3), 0.2)
+        p[np.arange(len(y)), pred] = 0.6
+        return p
+
+    members = {"anifa": member(0.7), "kilic_full": member(0.6), "ilhan_serbes": member(0.9)}
+    pool = (members["anifa"] + members["kilic_full"] + members["ilhan_serbes"]) / 3
+    sets = [
+        EvalSet(f"set{i}", "tiny", keys, members, {"F1": pool}, {"F1": 2.5}, "synthetic")
+        for i in range(2)
+    ]
+    table, base = everything_tried(sets)
+    assert len(table) == 2 and (table["best_single"] == "Ilhan & Serbes").all()
+    assert (table["vs_anifa_p_holm"] >= table["vs_anifa_p"]).all()
+    assert base["vs_anifa_p_holm"].notna().sum() == 4
+    agr = agreement(sets)
+    assert np.isclose(agr.groupby("set")["share_of_images"].sum(), 100).all()
+    assert len(ablations(sets)) == 2 * 7
+    save(
+        pd.DataFrame(),
+        pd.DataFrame(),
+        pd.DataFrame(),
+        tmp_path,
+        {"keys": keys, "G2/G12 member": pool},
+    )
+    k2, p2 = load_screen_probs(tmp_path)
+    assert len(k2) == len(keys) and np.array_equal(p2["G2/G12 member"], pool)

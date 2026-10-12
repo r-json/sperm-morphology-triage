@@ -1142,3 +1142,25 @@ image.
    * A fitted combiner would need out-of-fold training predictions for the CNNs. That costs
      about 5× the GPU time (§2.4), for a pool whose oracle is 95.3% and whose members
      disagree on only 7-10% of images.
+
+---
+
+## Final report (2026-10-12)
+
+**The deliverables of the 92% brief** are in `docs/method/09_results_92.md`:
+
+* everything tried, with Holm vs AniFA and vs the best single baseline;
+* F1's math and ablations;
+* accuracy-coverage;
+* inference time.
+
+The tables come from `scripts/report_92.py` (`results/method/x92/report/`).
+
+**The G-screen now also saves its per-image probabilities** (`gscreen_probs.npz`). Re-running
+it reproduced its three committed CSVs byte for byte. It also verified, per image, that G12
+and G2 make identical decisions on all 1,080 rows; the G-screen result above had stated this
+without that check.
+
+**Unapplied documentation edits:** `docs/method/proposals/results_92.diff`. The held
+adviser-review diff is untouched; the statements in it that are now out of date are listed in
+`docs/method/proposals/README.md`.

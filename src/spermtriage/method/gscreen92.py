@@ -170,10 +170,11 @@ def fold_views(
 
 
 # --------------------------------------------------------------------------- screen
-def screen(
+def screen_probs(
     tag: str = "x92-origA", dataset: str = "hushem", inner_k: int = 5
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Returns (accuracy table, pre-registered comparisons, per-fold selections)."""
+) -> tuple[pd.DataFrame, dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray], list]:
+    """Per-image probabilities: (keys, members, fused candidates, fused ablations, per-fold
+    selections)."""
     keys, probs, _ = load_members(tag, dataset)
     y_all = load_manifest(dataset)["label_idx"].to_numpy()
     _, shape = frames_and_shape(dataset)
@@ -231,6 +232,16 @@ def screen(
         "G2, Kılıç only": linear_pool([a, kilic_tta, il]),
         "G2, Ilhan & Serbes only": linear_pool([a, kf, ilhan_tta]),
     }
+    return keys, members, fused, fused_ablations, sel
+
+
+def screen(
+    tag: str = "x92-origA", dataset: str = "hushem", inner_k: int = 5
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict]:
+    """Returns (accuracy table, pre-registered comparisons, per-fold selections, per-image
+    probabilities)."""
+    keys, members, fused, fused_ablations, sel = screen_probs(tag, dataset, inner_k)
+    y_all = load_manifest(dataset)["label_idx"].to_numpy()
     y = keys["label_idx"].to_numpy()
     rows = []
     for group, d in (("member", members), ("fused", fused), ("fused ablation", fused_ablations)):
@@ -257,14 +268,29 @@ def screen(
     comp["promoted"] = (comp["diff_pts"] >= PROMOTE_PTS) & (
         comp["repeats_better"] >= PROMOTE_REPEATS
     )
-    return table, comp, pd.DataFrame(sel)
+    probs = {"keys": keys, **members, **fused, **fused_ablations}
+    return table, comp, pd.DataFrame(sel), probs
 
 
-def save(table: pd.DataFrame, comp: pd.DataFrame, sel: pd.DataFrame, out: Path) -> None:
+def save(
+    table: pd.DataFrame, comp: pd.DataFrame, sel: pd.DataFrame, out: Path, probs: dict
+) -> None:
     out.mkdir(parents=True, exist_ok=True)
     table.to_csv(out / "gscreen_table.csv", index=False, float_format="%.4f")
     comp.to_csv(out / "gscreen_comparisons.csv", index=False, float_format="%.6f")
     sel.to_csv(out / "gscreen_selected.csv", index=False)
+    probs["keys"].to_csv(out / "gscreen_probs_keys.csv", index=False)
+    names = [n for n in probs if n != "keys"]
+    np.savez_compressed(
+        out / "gscreen_probs.npz", names=np.array(names), probs=np.stack([probs[n] for n in names])
+    )
+
+
+def load_screen_probs(out: Path) -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
+    """Per-image probabilities saved by ``save`` (rows aligned to the keys CSV)."""
+    z = np.load(out / "gscreen_probs.npz")
+    probs = dict(zip(z["names"].tolist(), z["probs"], strict=True))
+    return pd.read_csv(out / "gscreen_probs_keys.csv"), probs
 
 
 # --------------------------------------------------------------------------- G2 on set A
