@@ -1142,3 +1142,168 @@ def test_report92_tables_on_synthetic_sets(tiny_project, tiny_spec, tmp_path):
     )
     k2, p2 = load_screen_probs(tmp_path)
     assert len(k2) == len(keys) and np.array_equal(p2["G2/G12 member"], pool)
+
+
+# --------------------------------------------------------------------------- 95b
+def test_has_twin_in_and_certify_on_synthetic_data():
+    from spermtriage.method.heldout95b import has_twin_in
+    from spermtriage.method.screen95b import certify
+
+    pairs = np.array([[0, 5], [2, 9], [3, 4]])
+    held, other = np.array([0, 2, 3, 7]), np.array([5, 6, 8])
+    assert has_twin_in(held, other, pairs).tolist() == [True, False, False, False]
+    assert has_twin_in(held, other, np.zeros((0, 2), int)).tolist() == [False] * 4
+
+    rng = np.random.default_rng(0)
+    n = 600
+    y = rng.integers(0, 3, n)
+    # Half the images very confident and almost always right: enough for LTT's first step.
+    conf = np.where(rng.random(n) < 0.5, 0.99, rng.uniform(0.4, 0.9, n))
+    right = rng.random(n) < np.where(conf >= 0.99, 0.995, conf)
+    pred = np.where(right, y, (y + 1) % 3)
+    p = np.full((n, 3), 0.0)
+    p[np.arange(n), pred] = conf
+    p[np.arange(n), (pred + 1) % 3] = 1 - conf
+    res = certify(p[:300], y[:300], p[300:], y[300:])
+    assert res["n_calib"] == 300 and 0 <= res["ltt_coverage"] <= 1
+    assert res["ltt_n_accepted"] > 0 and res["ltt_accepted_accuracy"] > 0.9
+    assert {"sgr_coverage", "ltt_referral_class0", "ltt_accepted_error_class2"} <= set(res)
+
+
+@pytest.mark.slow
+def test_heldout_split_refits_and_zero_gpu_screens_on_synthetic_runs(
+    tiny_project, tiny_spec, monkeypatch
+):
+    from spermtriage.config import project_root
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method import folds as folds_mod
+    from spermtriage.method import heldout95b as ho
+    from spermtriage.method import screen95b as sc
+    from spermtriage.method.experiment import outer_splits
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    y = manifest["label_idx"].to_numpy()
+    ids = manifest["image_id"].to_numpy()
+    n = len(y)
+    splits = outer_splits("tiny", 2, 11)
+    folds_mod.write_folds("tiny", "syn", folds_mod.table_from_splits("tiny", splits))
+    # Same-class twins: (0, 1), (2, 3), ...
+    twins = np.array([(i, i + 1) for i in range(0, n - 1, 2) if y[i] == y[i + 1]])
+    monkeypatch.setattr(ho, "near_duplicate_pairs", lambda ds: twins)
+    monkeypatch.setattr(sc, "near_duplicate_pairs", lambda ds: twins)
+    monkeypatch.setitem(ho.INNER_K, "tiny", 3)
+    rng = np.random.default_rng(1)
+
+    def probs(labels: np.ndarray, acc: float, views: int = 8) -> np.ndarray:
+        out = np.full((len(labels), views, 3), 0.1)
+        for v in range(views):
+            ok = rng.random(len(labels)) < acc
+            pred = np.where(ok, labels, (labels + 1) % 3)
+            out[np.arange(len(labels)), v, pred] = 0.8
+        return out
+
+    def write_run(tag: str, members: tuple[str, ...]) -> None:
+        out = project_root() / "results" / "method" / tag / "tiny"
+        (out / "_parts").mkdir(parents=True)
+        for m in members:
+            meta = {"folds": "syn", "versions": {"sklearn": ho.SKLEARN_VERSION}}
+            (out / f"{m}__meta.json").write_text(json.dumps(meta))
+        for r, k, tr, te in splits:
+            fit, _ = ho.es_split(tr, y, r, k)
+            in_fit = np.isin(np.arange(n), fit)
+
+            def nets(in_fit: np.ndarray = in_fit) -> np.ndarray:  # right on the fit part only
+                good, bad = probs(y, 1.0), probs(y, 0.6)
+                return np.where(in_fit[:, None, None], good, bad).astype(np.float32)
+
+            base = {"index": np.arange(n), "is_train": np.isin(np.arange(n), tr), "test_index": te}
+            if "kilic_full" in members:
+                np.savez(
+                    out / "_parts" / f"kilic_full__r{r}f{k}__views.npz",
+                    **base,
+                    cnn_view_proba=nets(),
+                    gap_views=(rng.normal(size=(n, 8, 4)) + y[:, None, None]).astype(np.float16),
+                    svm_view_proba_test=probs(y[te], 0.7).astype(np.float32),
+                )
+            np.savez(
+                out / "_parts" / f"ilhan_serbes__r{r}f{k}__views.npz",
+                **base,
+                vgg16_view_proba=nets(),
+                googlenet_view_proba=nets(),
+            )
+
+    write_run("x92-origA", ("kilic_full", "ilhan_serbes"))
+    write_run("v1-kaggle", ("ilhan_serbes",))
+
+    # The split is the one gpu_baselines._finetune draws; twins of the fit part are dropped.
+    hs = ho.derive("x92-origA", "tiny")
+    assert len(hs) == 10
+    for s, (r, k, tr, te) in zip(hs, splits, strict=True):
+        fit, val = ho.es_split(tr, y, r, k)
+        assert np.array_equal(s.fit, fit) and np.array_equal(s.val, val)
+        assert not ho.has_twin_in(s.val_clean, s.fit, twins).any()
+        assert np.array_equal(s.te, np.sort(te))
+    assert sum(len(s.val) - len(s.val_clean) for s in hs) > 0
+    for tag in ("x92-origA", "v1-kaggle"):
+        ho.pin(tag, "tiny")
+    assert len(ho.load("x92-origA", "tiny")) == 10
+    check = ho.split_check("x92-origA", "tiny")
+    assert (check.acc_fit > check.acc_heldout).mean() > 0.9  # right derivation: held-out < fit
+    assert check.acc_wrong_seed_control.mean() > check.acc_heldout.mean()
+    # Tampering with the pin stops everything.
+    hashes_path = ho.heldout_dir() / "HASHES.json"
+    saved = hashes_path.read_text()
+    hashes_path.write_text(saved.replace(json.loads(saved)["tiny/x92-origA"], "0" * 64))
+    with pytest.raises(folds_mod.FoldMismatchError):
+        ho.load("x92-origA", "tiny")
+    hashes_path.write_text(saved)
+
+    # Refits on the 85% part, with synthetic AniFA inputs.
+    inp = Inputs(
+        y=y,
+        anisotropy=rng.uniform(0, 1, n),
+        canon=rng.normal(0, 1, (n, 8, 6)) + y[:, None, None],
+        shape=rng.normal(0, 1, (n, len(FEATURE_NAMES))) + y[:, None],
+    )
+    monkeypatch.setattr(ho, "load_inputs", lambda *a, **k: inp)
+    for tag in ("x92-origA", "v1-kaggle"):
+        a85 = pd.read_csv(ho.refit_anifa(tag, "tiny"))
+        assert (
+            set(a85.role) <= {"val", "val_twin", "test"} and len(a85[a85.role == "test"]) == 2 * n
+        )
+    k85 = pd.read_csv(ho.refit_kilic_svm("x92-origA", "tiny"))
+    assert set(k85.views) == {"8view", "plain"}
+
+    # Z1 needs AniFA's full-training predictions of the partition.
+    full = project_root() / "results" / "method" / "x95" / "tiny"
+    full.mkdir(parents=True)
+    rows = []
+    for r, k, _tr, te in splits:
+        p = probs(y[te], 0.75, 1)[:, 0]
+        rows.append(
+            pd.DataFrame(
+                {
+                    "image_id": ids[te],
+                    "repeat": r,
+                    "fold": k,
+                    "label_idx": y[te],
+                    "pred": p.argmax(1),
+                    **{f"prob_{c}": p[:, c] for c in range(3)},
+                }
+            )
+        )
+    pd.concat(rows).to_csv(full / "anifa__predictions.csv", index=False)
+    monkeypatch.setattr(sc, "reproduces_g2", lambda tag, value: None)
+    z1 = sc.z1(("x92-origA",), ds="tiny")
+    part = z1["per_partition"]["x92-origA"]
+    assert z1["decision"]["kilic_form"] in {"head", "svm"}
+    assert part["test_Z1_vs_G2"]["n_folds"] == 10 and len(part["test_Z1_vs_G2"]["mcnemar_b_c"]) == 2
+    # About 7 calibration images per fold: nothing can be certified.
+    for cert in part["certificates"].values():
+        assert cert["ltt"]["folds_certifying_nothing"] == 10
+    z = sc.z2_z3("v1-kaggle", ds="tiny")
+    assert z["z2"]["score_form"] in {"plain", "8view"}
+    assert z["z3"]["test_learned_vs_P"]["n_folds"] == 10
+    assert set(pd.read_csv(sc.screen_dir() / "z3_weights.csv").w_anifa) <= set(sc.W_GRID)
