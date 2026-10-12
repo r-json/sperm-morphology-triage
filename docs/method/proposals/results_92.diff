@@ -29,10 +29,10 @@ index 9a72057..89bc490 100644
    this protocol: 87.7% and 90.4%.
  * With 25% of the training data it matched the raw features trained on 100%.
 diff --git a/docs/method/04_results.md b/docs/method/04_results.md
-index c5372d9..3ada9c6 100644
+index a3e6e42..9c10555 100644
 --- a/docs/method/04_results.md
 +++ b/docs/method/04_results.md
-@@ -62,17 +62,35 @@ scikit-learn version difference, so these rows are paired **per image**:
+@@ -62,18 +62,36 @@ scikit-learn version difference, so these rows are paired **per image**:
  | HuSHeM | Kılıç full | 87.7 ± 4.9% | 26.6 | 14/17, 21/13, 20/7, 19/20, 17/16 | +1.7, 0.60 |
  | HuSHeM | Ilhan & Serbes | 89.6 ± 3.8% | 22.4 | 17/11, 28/13, 21/14, 19/11, 16/13 | +3.6, 0.53 |
  | SMIDS | Kılıç full | **90.4 ± 1.3%** | 283.6 | 171/103, 180/103, 193/110, 181/104, 170/121 | **+2.4, 0.003** |
@@ -47,10 +47,11 @@ index c5372d9..3ada9c6 100644
 -| Ilhan & Serbes | 92.13% / 89.6% | 90.87% / pending |
 +| Ilhan & Serbes | 92.13% / 89.6% | 90.87% / 90.5% |
  
- Kılıç's published numbers are the best of 40 configurations, with no nested selection; they
--do not replicate under this protocol.
-+do not replicate under this protocol. Ilhan & Serbes's published SMIDS accuracy does replicate
-+(90.5% vs 90.87%); its HuSHeM accuracy is 2.5 points lower here.
+ Kılıç (2025) reports the best of its 40 classification combinations per dataset
+ (*Framework overview*; *Deep feature engineering results*, Tables 4-5) and describes no nested
+-selection. Its numbers do not replicate under this protocol.
++selection. Its numbers do not replicate under this protocol. Ilhan & Serbes's published SMIDS
++accuracy does replicate (90.5% vs 90.87%); its HuSHeM accuracy is 2.5 points lower here.
 +
 +SMIDS Ilhan & Serbes: repeat 1 comes from the first Kaggle run, and repeats 2-5 from a second
 +session with the same code path and the same stage-1 networks
@@ -71,7 +72,7 @@ index c5372d9..3ada9c6 100644
  
  ## 3. Ablations (repeat 0, 5 folds; errors out of 216 / 2,947)
  
-@@ -180,7 +198,7 @@ an SVM.
+@@ -181,7 +199,7 @@ an SVM.
  
  | Criterion | Outcome |
  | --- | --- |
