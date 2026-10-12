@@ -1027,3 +1027,118 @@ F1 (91.47%).
 * The member-level gain is largest and most consistent for Kılıç, whose single-view
   PCA-SVM stage is the most orientation-sensitive.
 * Both looks use the same 216 images.
+
+---
+
+## SMIDS FINAL ANALYSIS - RESULT (2026-10-12; Session B on Kaggle T4)
+
+**Session B delivered** `x92_session_b.zip`. It was unzipped into `x92_session_b/` and its
+`results/method/v1-kaggle/` was moved into place.
+
+**Checks before analysis** (`fusion92.smids_ilhan`, run on their own first): all passed.
+
+* **Meta:**
+  * folds `kaggle-v1` with the pinned SHA-256 `3fa810cc…`;
+  * purge off; scikit-learn 1.9.1; `folds_done` = 20;
+  * stage 1 trained on HuSHeM (the first run's networks, loaded);
+  * commit `9e598c2`; Tesla T4; torch 2.11.0+cu128.
+* **Predictions:** 5 × 2,947, every image once per repeat, every row on `kaggle-v1`.
+  Probabilities sum to 1; pred = argmax.
+* The archive's copy of repeat 1 (`ilhan_serbes__r0.csv`) is byte-identical to the local
+  file.
+
+**Output of `scripts/smids_final_92.py`, unchanged analysis**
+(`results/method/x92/smids/smids_final.json`):
+
+| System (repeats 2-5, 20 AniFA folds) | Accuracy | Errors per repeat |
+| --- | --- | --- |
+| AniFA v1 | 87.9 ± 1.2 | 358.0 |
+| Kılıç full | 90.3 ± 1.4 | 286.5 |
+| Ilhan & Serbes | 90.4 ± 1.0 | 281.5 |
+| C2 (two CNNs) | 90.8 ± 1.5 | 271.0 |
+| **F1 (all three)** | **91.2 ± 1.3** | **260.0** |
+
+| Test | Δ pts | t | p | Holm p | Exact McNemar b/c per repeat (b = only F1 right) |
+| --- | --- | --- | --- | --- | --- |
+| **H_A (primary): F1 vs C2** | +0.37 | 1.14 | 0.27 | **0.27** | 26/25, 38/20, 33/22, 42/28 (p 1.0, 0.025, 0.18, 0.12) |
+| **H_B: F1 vs AniFA** | +3.33 | 6.68 | 2.2 × 10⁻⁶ | **4.4 × 10⁻⁶** | 159/61, 175/70, 163/57, 146/63 (each p < 10⁻⁸) |
+
+**Sensitivity** (grouped by the `kaggle-v1` folds): H_A p = 0.27, H_B p = 3 × 10⁻⁷. Same
+conclusions.
+
+**92% check: not met.**
+
+* F1 = 91.18%, 95% interval [89.7, 92.7].
+* Near-duplicate check:
+  * 159.5 test images per repeat had a near-duplicate in some member's training fold;
+  * F1 is 90.9% on the rest;
+  * inflation +0.30 pts, as in §1.3.
+
+**Verdict, as pre-registered.**
+
+* **H_A (does AniFA add to the two CNNs on SMIDS?): not significant** (Holm p = 0.27).
+  F1 fixes more images than it breaks in all 4 held-out repeats (139 vs 95 discordant).
+* **H_B: F1 is significantly more accurate than AniFA** (Holm p = 4 × 10⁻⁶).
+* **F1 does not reach 92% on SMIDS.**
+
+**Descriptive, all 5 repeats** (F1 per repeat):
+
+| Repeat 1 (seen) | Repeat 2 | Repeat 3 | Repeat 4 | Repeat 5 | Mean (25 folds) |
+| --- | --- | --- | --- | --- | --- |
+| 91.65 | 91.08 | 91.58 | 91.28 | 90.77 | 91.27 |
+
+The provisional 91.7% came from the best of the five repeats, as HuSHeM's 92.2% did on the
+Kaggle partition. McNemar for F1 vs C2 on repeat 1 was 37/16; on the held-out repeats the
+gap is smaller.
+
+### Step 2 recomputed with all three SMIDS members (as pre-registered there; original folds, exploratory)
+
+HuSHeM's rows are unchanged.
+
+| SMIDS system (25 AniFA folds) | Accuracy | Errors per repeat | Coverage at 95% accuracy |
+| --- | --- | --- | --- |
+| AniFA v1 | 88.0 ± 1.5 | 354.4 | 77.1% |
+| Kılıç full | 90.4 ± 1.3 | 283.6 | 78.9% |
+| Ilhan & Serbes | 90.5 ± 1.0 | 279.6 | 86.8% |
+| **F1 linear pool** | **91.3 ± 1.3** | **257.2** | **88.9%** |
+| F2 log-linear pool | 91.3 ± 1.3 | 256.0 | 89.3% |
+| F3 majority vote | 91.1 ± 1.3 | 261.2 | 88.6% |
+| F4 margin-gated | 90.7 ± 1.1 | 275.4 | 85.7% |
+| F5 view-gated | 90.1 ± 1.2 | 292.6 | 86.2% |
+
+**F1 against the references** (Holm over 5 rules × 2 datasets, as in Step 2):
+
+* vs AniFA: +3.3 pts, Holm p < 10⁻⁴.
+* vs Kılıç full, the pre-registered "best single GPU baseline" for SMIDS: +0.9 pts,
+  p = 0.021, Holm p = 0.18.
+* Ilhan & Serbes alone is now marginally above Kılıç (90.5 vs 90.4). The family is kept as
+  pre-registered.
+
+**Diversity (SMIDS, three members):**
+
+* Yule's Q: AniFA-Kılıç 0.91, AniFA-Ilhan 0.93, Kılıç-Ilhan 0.96.
+* All three are wrong on 4.7% of images; the oracle is 95.3%.
+
+**Accuracy-coverage curves:** updated in `results/method/x92/figures/accuracy_coverage_92.png`.
+SMIDS F1 now reaches 95% accuracy at 88.9% coverage (86% with two members).
+
+**Inference cost:** SMIDS F1 is now the sum of three members, ≈ 1.6 + 0.16 + 0.70 ≈ 2.5 s per
+image.
+
+### Why SMIDS stops short of 92%
+
+1. **The members fail on the same images.** Every pairwise Q is ≥ 0.91, and the two CNNs
+   reach 0.96. Averaging can only fix images on which most of the probability mass is already
+   right.
+   * Each added member is worth less:
+     * AniFA + Kılıç: 90.7;
+     * + Ilhan & Serbes: 91.3 (+0.6);
+     * AniFA's contribution on top of the CNN pair: +0.4, not significant.
+2. **4.7% of images defeat all three members.** That is close to the x95 label-noise estimate,
+   whose ceiling was about 92-94%. F1 sits 1-3 pts below that ceiling, and roughly 0.3 pts of
+   its accuracy comes from near-duplicate leakage.
+3. **No fixed rule does better.** The rules span 90.1-91.3%, and the gates are worse than
+   plain pooling.
+   * A fitted combiner would need out-of-fold training predictions for the CNNs. That costs
+     about 5× the GPU time (§2.4), for a pool whose oracle is 95.3% and whose members
+     disagree on only 7-10% of images.
