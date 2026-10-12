@@ -125,6 +125,9 @@ These can be combined, for example a protocol paper (A + B) with AniFA (C) as th
 3. **Weights release and Zenodo DOI.** The release weights (`models/weights/`, 33 MB) and the
    per-fold main-study models (`results/runs/main/`, 168 MB) are not in git and currently
    exist only on the laptop.
+   * For awareness: the per-fold 8-view outputs and embeddings of the GPU runs (≈ 620 MB) are
+     also git-ignored. They are in the working tree and, byte-identical, in the two Kaggle
+     output zips, which are being backed up with a git bundle of the repository.
 4. **Novelty re-check** in Scopus, IEEE Xplore and Google Scholar before any "first" claim.
 5. **Expert review of the error taxonomy.** It currently rests on a non-expert categorisation
    of 40 SMIDS errors.
