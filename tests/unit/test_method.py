@@ -1307,3 +1307,133 @@ def test_heldout_split_refits_and_zero_gpu_screens_on_synthetic_runs(
     assert z["z2"]["score_form"] in {"plain", "8view"}
     assert z["z3"]["test_learned_vs_P"]["n_folds"] == 10
     assert set(pd.read_csv(sc.screen_dir() / "z3_weights.csv").w_anifa) <= set(sc.W_GRID)
+
+
+@pytest.mark.slow
+def test_gpu95b_sessions_cpu_smoke_and_smids_analysis(tiny_project, tiny_spec, monkeypatch):
+    """Sessions C (N3), D (refusals) and E (calibration split) end to end on CPU, then the
+    SMIDS confirmatory analysis on E's outputs."""
+    from spermtriage.config import TrainConfig, project_root
+    from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method import confirm95b, folds, gpu92, gpu95b, mask_member
+    from spermtriage.method import heldout95b as ho
+
+    manifest = build_manifest(tiny_spec)
+    manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
+    manifest.to_csv(manifest_path("tiny"), index=False)
+    y = manifest["label_idx"].to_numpy()
+    ids = manifest["image_id"].to_numpy()
+    folds.write_folds(
+        "tiny", "smoke3", pd.DataFrame({"image_id": ids, "repeat": 0, "fold": np.arange(36) % 3})
+    )
+    twins = np.array([[0, 3], [1, 4]])  # same class, different folds
+    assert (y[twins[:, 0]] == y[twins[:, 1]]).all()
+    for mod in (gpu95b, gpu92, confirm95b, mask_member):
+        monkeypatch.setattr(mod, "near_duplicate_pairs", lambda ds: twins)
+    monkeypatch.setitem(ho.INNER_K, "tiny", 3)
+    cfg = TrainConfig(
+        batch_size=8, max_epochs=1, warmup_epochs=1, min_epochs=1, patience=1, image_size=64
+    )
+
+    # Session E: members trained on F, with the calibration split C held out.
+    out = gpu95b.run_kilic_cal(
+        "tiny", "smoke3", "t95e", device="cpu", inner_k=3, cfg=cfg, pretrained=False, repeats=[0]
+    )
+    stage1_dir = project_root() / gpu92.STAGE1_DIR
+    with pytest.raises(FileNotFoundError):  # E must load the stage-1 networks
+        gpu95b.run_ilhan_cal(
+            "tiny",
+            "tiny",
+            "smoke3",
+            "t95e",
+            device="cpu",
+            cfg=cfg,
+            pretrained=False,
+            repeats=[0],
+            stage1_dir=stage1_dir / "absent",
+        )
+    gpu95b.run_ilhan_cal(
+        "tiny",
+        "tiny",
+        "smoke3",
+        "t95e",
+        device="cpu",
+        cfg=cfg,
+        pretrained=False,
+        repeats=[0],
+        stage1_dir=stage1_dir,
+        stage1_must_exist=False,
+    )
+    for r, k, tr, te in folds.load_splits("tiny", "smoke3"):
+        fit, cal = ho.calib_split(tr, te, y, r, k, twins)
+        for member in ("kilic_full", "ilhan_serbes"):
+            z = np.load(out / "_parts" / f"{member}__r{r}f{k}__views.npz")
+            f_saved = np.flatnonzero(z["is_train"])
+            assert np.array_equal(f_saved, fit) and np.array_equal(z["cal_index"], cal)
+            assert not np.intersect1d(f_saved, cal).size and not np.intersect1d(cal, te).size
+            assert not ho.has_twin_in(cal, f_saved, twins).any()
+            assert np.array_equal(z["es_val_index"], ho.es_split(fit, y, r, k)[1])
+        z = np.load(out / "_parts" / f"kilic_full__r{r}f{k}__views.npz")
+        assert z["svm_view_proba_cal"].shape == (len(cal), 8, 3)
+        assert z["cnn_view_proba"].shape == (36, 8, 3) and z["gap_view0"].shape[0] == 36
+    assert len(pd.read_csv(out / "kilic_full__calib.csv")) == sum(
+        len(ho.calib_split(tr, te, y, r, k, twins)[1])
+        for r, k, tr, te in folds.load_splits("tiny", "smoke3")
+    )
+    assert len(pd.read_csv(out / "ilhan_serbes__predictions.csv")) == 36
+    calls = []  # resume: nothing is retrained (patched in a scoped context only)
+    with monkeypatch.context() as mp:
+        mp.setattr(gpu95b, "_finetune", lambda *a, **k: calls.append(1))
+        gpu95b.run_kilic_cal("tiny", "smoke3", "t95e", device="cpu", cfg=cfg, pretrained=False)
+    assert calls == []
+    assert str(project_root()).startswith(str(tiny_project))  # still inside the test project
+
+    # Session C's N3 needs the committed mask decision.
+    with pytest.raises(FileNotFoundError):
+        gpu95b.run_n3("tiny", "smoke3", "t95c", "cpu", None, cfg=cfg, pretrained=False)
+    x95b = project_root() / gpu95b.X95B
+    x95b.mkdir(parents=True, exist_ok=True)
+    (x95b / "mask_qa.json").write_text(json.dumps({"dilate": True}))
+    out_c = gpu95b.run_n3("tiny", "smoke3", "t95c", "cpu", None, cfg=cfg, pretrained=False)
+    z = np.load(out_c / "_parts" / "mask2s__r0f0__views.npz")
+    assert z["view_proba"].shape == (36, 8, 3)
+    pred = pd.read_csv(out_c / "mask2s__predictions.csv")
+    val = pd.read_csv(out_c / "mask2s__val.csv")
+    assert len(pred) == 36
+    for k in range(3):  # within a fold, held-out (early-stopping) images are never test images
+        assert not set(pred.image_id[pred.fold == k]) & set(val.image_id[val.fold == k])
+    meta = json.loads((out_c / "mask2s__meta.json").read_text())
+    assert meta["mask_dilated"] is True and meta["folds_done"] == 3
+    x6 = mask_member.load_six(
+        [tiny_spec.extracted_dir / p for p in manifest.relpath[:2]], 64, False
+    )
+    assert x6.shape == (2, 6, 64, 64) and set(np.unique(x6[:, 3:].numpy())) <= {0, 255}
+
+    # Session D refuses to run unless a member was promoted.
+    with pytest.raises(FileNotFoundError):
+        gpu95b.run_session("session-d", 0.01, "cpu", stage1_dir, member="n3")
+    (x95b / "nscreen").mkdir(parents=True, exist_ok=True)
+    (x95b / "nscreen" / "promotion.json").write_text(json.dumps({"promoted": None}))
+    with pytest.raises(RuntimeError, match="reserved"):
+        gpu95b.run_session("session-d", 0.01, "cpu", stage1_dir, member="n3")
+
+    # The SMIDS confirmatory analysis on E's outputs (AniFA on synthetic inputs).
+    inp = Inputs(
+        y=y,
+        anisotropy=np.random.default_rng(0).uniform(0, 1, 36),
+        canon=np.random.default_rng(1).normal(0, 1, (36, 8, 6)) + y[:, None, None],
+        shape=np.random.default_rng(2).normal(0, 1, (36, len(FEATURE_NAMES))) + y[:, None],
+    )
+    monkeypatch.setattr(confirm95b, "load_inputs", lambda *a, **k: inp)
+    (x95b / "systems_fixed.json").write_text(
+        json.dumps({"kilic_form": "svm", "ilhan_form_smids": "8view", "z3_secondary": False})
+    )
+    res = confirm95b.confirm_smids("t95e", "tiny", "smoke3", repeats=(0,))
+    assert res["primary_ltt_coverage_T_vs_AniFA"]["n_folds"] == 3
+    assert set(res["certificates"]) == {
+        "T*",
+        "AniFA",
+        "F1 form (descriptive)",
+        "G2 form (descriptive)",
+    }
+    assert "leakage_alarm" in res["check_95_full_coverage"]

@@ -43,7 +43,7 @@ from spermtriage.method.experiment import METHODS, load_inputs
 from spermtriage.method.features import frames_and_shape
 from spermtriage.method.folds import FoldMismatchError
 from spermtriage.method.gscreen92 import svm_views
-from spermtriage.method.leakage import near_duplicate_pairs
+from spermtriage.method.leakage import near_duplicate_pairs, purge_train
 from spermtriage.repro import git_commit
 
 log = logging.getLogger(__name__)
@@ -69,6 +69,33 @@ def es_split(tr: np.ndarray, y: np.ndarray, r: int, k: int) -> tuple[np.ndarray,
     """(fit, held-out) exactly as ``gpu_baselines._finetune`` draws them."""
     fit, val = train_test_split(tr, test_size=ES_FRACTION, stratify=y[tr], random_state=r * 10 + k)
     return np.sort(fit), np.sort(val)
+
+
+CAL_FRACTION = 0.25
+CAL_SEED_BASE = 20251030
+
+
+def calib_split(
+    tr: np.ndarray,
+    te: np.ndarray,
+    y: np.ndarray,
+    r: int,
+    k: int,
+    pairs: np.ndarray,
+    fraction: float = CAL_FRACTION,
+    seed_base: int = CAL_SEED_BASE,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Session E (``12_experiments_95b.md`` §6): (fit part F, calibration split C).
+
+    The training fold is purged of the test fold's near-duplicates; C is a stratified
+    ``fraction`` of it; F is the rest with every near-duplicate of a C image removed, so no
+    calibration image has a twin in any member's training data."""
+    tr = purge_train(tr, te, pairs)
+    rest, cal = train_test_split(
+        tr, test_size=fraction, stratify=y[tr], random_state=seed_base + 10 * r + k
+    )
+    cal = np.sort(cal)
+    return np.sort(purge_train(np.sort(rest), cal, pairs)), cal
 
 
 def has_twin_in(held: np.ndarray, other: np.ndarray, pairs: np.ndarray) -> np.ndarray:

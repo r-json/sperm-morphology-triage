@@ -465,10 +465,14 @@ def c0_x95_certificate(method: str = "anifa", dataset: str = "smids") -> dict[st
                 res[f"{label}_{name}_accepted_accuracy"] = (
                     float(ok_t[acc].mean()) if acc.any() else math.nan
                 )
-        assert math.isclose(
+        # The saved fold table is written with 6 decimals: the accepted count must match
+        # exactly, the coverage to within that rounding.
+        assert res["as_reported_sgr_n_accepted"] == int(
+            saved["n_accepted"][(r, k)]
+        ) and math.isclose(
             res["as_reported_sgr_coverage"],
             float(saved["coverage"].astype(float)[(r, k)]),
-            abs_tol=1e-9,
+            abs_tol=1e-6,
         ), "the saved certificate does not reproduce"
         out.append(res)
     df = pd.DataFrame(out)

@@ -14,6 +14,7 @@ import copy
 import logging
 import math
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import torch
@@ -85,9 +86,13 @@ def fit_finetune(
     val_images: torch.Tensor,
     val_labels: list[int],
     cfg: TrainConfig,
+    augment: Callable[[torch.Tensor], torch.Tensor] | None = None,
 ) -> FitResult:
+    """``augment`` replaces the default training augmentation (e.g. a transform applied jointly
+    to an image and its mask); ``None`` keeps the default, so existing callers are unchanged."""
     generator = torch.Generator().manual_seed(cfg.seed)
-    ds = TensorImageDataset(train_images, train_labels, train_augmentation(cfg.image_size))
+    aug = augment if augment is not None else train_augmentation(cfg.image_size)
+    ds = TensorImageDataset(train_images, train_labels, aug)
     loader = DataLoader(ds, batch_size=cfg.batch_size, shuffle=True, generator=generator)
     yv = torch.as_tensor(val_labels)
     result = FitResult(model=model)
