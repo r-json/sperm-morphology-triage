@@ -1164,3 +1164,13 @@ without that check.
 **Unapplied documentation edits:** `docs/method/proposals/results_92.diff`. The held
 adviser-review diff is untouched; the statements in it that are now out of date are listed in
 `docs/method/proposals/README.md`.
+
+---
+
+## Amendment for the 95b push (2026-10-13)
+
+The rule in "Configuration audit before Session A" that instrumented training outputs "will
+not be used to fit fusion weights, temperatures or a stacker" is amended **for the 95b push
+only**. Outputs on each fold's early-stopping split may be used, per fold, after AniFA and
+Kılıç's SVM stage are refitted without that split. Anything fitted or certified on it is
+labelled approximate. See `12_experiments_95b.md` §2. No result in this log is affected.
