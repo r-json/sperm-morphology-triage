@@ -3,11 +3,14 @@
 Protocol, matching the main study (``evaluation/selective.py``). In every outer fold (same
 folds, purged training fold):
 
-1. A stratified 20% calibration split is carved from the training fold.
-2. The method (all of its nested selection included) is fitted on the remaining 80%.
+1. A stratified 20% calibration split is carved from the training fold, and every
+   near-duplicate of a calibration image is removed from the remaining 80% (as the test
+   fold's near-duplicates are removed from the training fold; 11_audit_95.md, B1).
+2. The method (all of its nested selection included) is fitted on that purged 80%.
 3. SGR (Geifman & El-Yaniv, 2017) picks the max-softmax threshold on the calibration split, so
    that, with probability ≥ 1 - δ over the calibration draw, accepted test predictions are at
-   least ``target`` accurate.
+   least ``target`` accurate. The Learn-then-Test fixed-sequence threshold
+   (``evaluation.selective.ltt_fixed_sequence``) is computed beside it.
 4. The threshold is applied once to the test fold: coverage and realised selective accuracy.
 
 ``min_certifiable_n`` gives the smallest number of error-free accepted calibration samples
@@ -38,6 +41,7 @@ from spermtriage.data.integrity import load_manifest
 from spermtriage.evaluation.selective import (
     clopper_pearson_upper,
     guaranteed_threshold,
+    ltt_fixed_sequence,
     max_coverage_at_accuracy,
     risk_coverage_curve,
 )
@@ -79,13 +83,23 @@ def selective_run(
     need_d4, extra, need_shape2 = requirements([method])
     inp = load_inputs(dataset, "dinov2_vits14", need_d4, extra, need_shape2)
     manifest = load_manifest(dataset)
-    pairs = near_duplicate_pairs(dataset) if purge else np.zeros((0, 2), dtype=np.int64)
+    # The calibration split is always purged against its fit part; ``purge`` controls only the
+    # usual purge of the training fold against the test fold.
+    all_pairs = near_duplicate_pairs(dataset)
+    pairs = all_pairs if purge else np.zeros((0, 2), dtype=np.int64)
     rows: list[dict] = []
     calib: list[dict] = []
     folds: list[dict] = []
     t0 = time.time()
     out = project_root() / "results" / "method" / tag / dataset
-    parts = out / "_parts" / f"{method}__selective__seed{split_seed}__purge{int(purge)}"
+    parts = (
+        out
+        / "_parts"
+        / (
+            f"{method}__selective__seed{split_seed}__purge{int(purge)}__calpurge1"
+            f"__t{target:g}__d{delta:g}__k{inner_k}"
+        )
+    )
     parts.mkdir(parents=True, exist_ok=True)
     for r, k, tr, te in outer_splits(dataset, repeats, split_seed):
         part = parts / f"r{r}f{k}.json"
@@ -99,18 +113,23 @@ def selective_run(
         fit, cal = train_test_split(
             tr, test_size=CALIB_FRACTION, stratify=inp.y[tr], random_state=split_seed + 10 * r + k
         )
+        n_fit_before = len(fit)
+        fit = purge_train(fit, cal, all_pairs)
         res = fit_predict(
             METHODS[method](), inp, fit, np.concatenate([cal, te]), inner_k, seed=r * 10 + k
         )
         p_cal, p_te = res.proba[: len(cal)], res.proba[len(cal) :]
         ok_cal = p_cal.argmax(1) == inp.y[cal]
         thr = guaranteed_threshold(p_cal.max(1), ok_cal, target, delta)
+        ltt = ltt_fixed_sequence(p_cal.max(1), ok_cal, target, delta)
         ok_te = p_te.argmax(1) == inp.y[te]
         accepted = p_te.max(1) >= thr.threshold
+        accepted_ltt = p_te.max(1) >= ltt.threshold
         fold = {
             "repeat": r,
             "fold": k,
             "n_fit": len(fit),
+            "n_fit_purged_against_calib": n_fit_before - len(fit),
             "n_calib": len(cal),
             "min_certifiable_n": min_certifiable_n(len(cal), target, delta),
             "threshold": thr.threshold,
@@ -120,6 +139,12 @@ def selective_run(
             "coverage": float(accepted.mean()),
             "n_accepted": int(accepted.sum()),
             "selective_accuracy": float(ok_te[accepted].mean()) if accepted.any() else math.nan,
+            "ltt_threshold": ltt.threshold,
+            "ltt_coverage": float(accepted_ltt.mean()),
+            "ltt_n_accepted": int(accepted_ltt.sum()),
+            "ltt_selective_accuracy": (
+                float(ok_te[accepted_ltt].mean()) if accepted_ltt.any() else math.nan
+            ),
         }
         fold_rows = [
             {
@@ -192,7 +217,11 @@ def crossfit_run(
     manifest = load_manifest(dataset)
     pairs = near_duplicate_pairs(dataset)
     out = project_root() / "results" / "method" / tag / dataset
-    parts = out / "_parts" / f"{method}__crossfit__seed{split_seed}"
+    parts = (
+        out
+        / "_parts"
+        / (f"{method}__crossfit__seed{split_seed}__t{target:g}__d{delta:g}__k{inner_k}")
+    )
     parts.mkdir(parents=True, exist_ok=True)
     ref = None
     if reference_tag:
@@ -307,7 +336,8 @@ def agreement_sgr(
         s_cal, ok_cal = agreement_scores(*sel["calib"])
         thr = guaranteed_threshold(s_cal, ok_cal, target, delta)
         s_te, ok_te = agreement_scores(*sel["test"])
-        accepted = s_te >= thr.threshold
+        # A disagreement (score -1) is never accepted, even if the search certified down to -1.
+        accepted = (s_te >= thr.threshold) & (s_te > -1)
         rows.append(
             {
                 "repeat": r,

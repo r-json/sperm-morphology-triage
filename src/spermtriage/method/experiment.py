@@ -195,6 +195,16 @@ def run(
         mode = "inner" if inner_only else "outer"
         done = out_dir / f"{name}{suffix}__{mode}_meta.json"
         if done.exists():  # resumable: a completed method run is never repeated
+            prev = json.loads(done.read_text())
+            wanted = {
+                "purge_near_duplicates": purge,
+                "split_seed": split_seed,
+                "repeats": repeats,
+                "backbone": backbone,
+            }
+            clash = {k: (prev.get(k), v) for k, v in wanted.items() if prev.get(k, v) != v}
+            if clash:  # never skip, and never overwrite, a run made with other settings
+                raise ValueError(f"{done} was made with other settings {clash}; use a new tag")
             log.info("skip (complete): %s", done)
             continue
         rows: list[dict] = []

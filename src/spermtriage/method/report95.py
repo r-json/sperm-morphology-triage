@@ -63,6 +63,13 @@ def paired(
         b = load_predictions(tag, dataset, method)
         fb = fold_accuracy(b)
         common = fa.index.intersection(fb.index)
+        # Folds pair only if they hold the same test images (same partition), not merely the
+        # same (repeat, fold) index.
+        ia = a.groupby(["repeat", "fold"])["image_id"].apply(frozenset)
+        ib = b.groupby(["repeat", "fold"])["image_id"].apply(frozenset)
+        bad = [key for key in common if ia[key] != ib[key]]
+        if bad:
+            raise ValueError(f"{label}: folds {bad[:3]} hold different test images than {ref[0]}")
         diff = (fb[common] - fa[common]).to_numpy()
         t, p = corrected_repeated_cv_ttest(diff, 0.8 * n, 0.2 * n)
         merged = a.merge(b, on=["image_id", "repeat", "fold"], suffixes=("_ref", "_m"))

@@ -265,14 +265,19 @@ def test_near_duplicate_signals_and_training_fold_purge():
 @pytest.mark.slow
 def test_finetune_on_canonical_views_cpu_smoke(tiny_project, tiny_spec):
     """H4 pipeline end to end on CPU: view bank, LLRD groups, one fold, outputs written."""
+    from dataclasses import replace
+
     from spermtriage.data.integrity import build_manifest, manifest_path
+    from spermtriage.method.experiment import outer_splits
     from spermtriage.method.finetune_canon import (
         FTConfig,
         canonical_view_bank,
+        config_hash,
         ensemble_weight,
         finetune_canon,
         layerwise_param_groups,
     )
+    from spermtriage.method.folds import FoldMismatchError, table_from_splits, write_folds
 
     manifest = build_manifest(tiny_spec)
     manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
@@ -288,6 +293,14 @@ def test_finetune_on_canonical_views_cpu_smoke(tiny_project, tiny_spec):
         pretrained=False,
         amp=False,
     )
+    # Folds are read only from a pin: an unpinned fold set stops everything.
+    with pytest.raises(FoldMismatchError):
+        finetune_canon("tiny", tag="smoke", cfg=cfg, repeats=1, device="cpu", folds=1)
+    with pytest.raises(ValueError, match="different dataset"):
+        finetune_canon("tiny", tag="smoke", cfg=cfg, device="cpu", init_from="tiny")
+    write_folds(
+        "tiny", "seeds20251005-20251009", table_from_splits("tiny", outer_splits("tiny", 5))
+    )
     out = finetune_canon(
         "tiny", tag="smoke", cfg=cfg, repeats=1, device="cpu", purge=False, folds=1
     )
@@ -296,6 +309,16 @@ def test_finetune_on_canonical_views_cpu_smoke(tiny_project, tiny_spec):
     probs = pred.filter(like="prob_").to_numpy()
     assert len(pred) > 0 and np.allclose(probs.sum(1), 1, atol=1e-4)
     assert not set(pred["image_id"]) & set(val["image_id"])
+    meta = json.loads((out / "ft_canon_tiny_test__outer_meta.json").read_text())
+    assert meta["folds"] == "seeds20251005-20251009" and len(meta["folds_sha256"]) == 64
+    fold = meta["fold_results"][0]
+    assert fold["code_commit"] and len(fold["val_index"]) == fold["n_val"]
+    ids = manifest["image_id"].to_numpy()
+    assert set(ids[fold["val_index"]]) == set(val["image_id"])
+    # Checkpoints are keyed by the configuration: a changed setting never reuses them.
+    assert config_hash(cfg) != config_hash(replace(cfg, max_epochs=2))
+    key = f"ft_canon_tiny_test__{config_hash(cfg)}__seeds20251005-20251009__purge0__outer"
+    assert (out / "_parts" / key).is_dir()
 
     vit = Classifier.build("dinov2_vits14", 3, 224, pretrained=False)
     groups = layerwise_param_groups(vit, 1e-4, 0.5, 0.05)
@@ -552,10 +575,16 @@ def test_selective_run_writes_certified_coverage(tiny_project, tiny_spec, monkey
         shape=rng.normal(0, 1, (len(y), len(FEATURE_NAMES))) + 3 * y[:, None],
     )
     monkeypatch.setattr(selective95, "load_inputs", lambda *a, **k: inp)
+    # Same-class "twins" (0, 1), (2, 3), ...: the calibration split must be purged against its
+    # fit part even when the test-fold purge is off.
+    twins = np.array([(i, i + 1) for i in range(0, len(y) - 1, 2) if y[i] == y[i + 1]])
+    monkeypatch.setattr(selective95, "near_duplicate_pairs", lambda ds: twins)
     folds = selective95.selective_run("tiny", "shape_only", inner_k=3, repeats=1, purge=False)
     assert len(folds) == 5
-    # 36 images -> ~6 calibration images per fold: nothing can be certified.
+    assert folds.n_fit_purged_against_calib.sum() > 0
+    # 36 images -> ~6 calibration images per fold: nothing can be certified, by either rule.
     assert (folds.min_certifiable_n > folds.n_calib).all() and (folds.coverage == 0).all()
+    assert (folds.ltt_coverage == 0).all() and np.isinf(folds.ltt_threshold).all()
     again = selective95.selective_run("tiny", "shape_only", inner_k=3, repeats=1, purge=False)
     pd.testing.assert_frame_equal(folds, again)  # resumed from the fold checkpoints
 

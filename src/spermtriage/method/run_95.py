@@ -37,6 +37,8 @@ def screen_summary(dataset: str, tag: str = SCREEN_TAG) -> pd.DataFrame:
     rows = []
     for path in sorted((project_root() / "results" / "method" / tag / dataset).glob("*_meta.json")):
         meta = json.loads(path.read_text())
+        if not isinstance(meta.get("folds"), list) or "inner_acc" not in meta["folds"][0]:
+            continue  # not an inner-CV screen of experiment.run (e.g. a fine-tuning meta)
         key = "stack" if "stack" in meta["folds"][0]["inner_acc"] else None
         acc = [f["inner_acc"][key or next(iter(f["inner_acc"]))] for f in meta["folds"]]
         loss = [f["inner_logloss"][key or next(iter(f["inner_logloss"]))] for f in meta["folds"]]

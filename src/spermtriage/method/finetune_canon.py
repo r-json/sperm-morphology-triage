@@ -18,14 +18,23 @@ the H8 ensemble weight can be chosen inside the training fold (``ensemble_weight
 
 ``init_from`` (H6) starts the backbone from a checkpoint fine-tuned on a *different*
 dataset (``pretrain_source``), so no target-dataset image is seen before its fold.
+
+Guards (``docs/method/11_audit_95.md``, B4): folds come only from the pinned, hash-checked
+CSVs (``folds.load_splits``); the fold checkpoints and the stage-1 cache are keyed by a hash
+of the configuration, the fold set, the purge setting and the mode; every fold records its
+commit and its validation (early-stopping) indices; a wall-clock ``deadline`` stops between
+folds. ``SPERMTRIAGE_VIEW_BANK_DIR`` moves the view bank (3.5 GB for SMIDS) out of the
+project tree.
 """
 
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import logging
 import math
+import os
 import re
 import time
 from dataclasses import asdict, dataclass
@@ -42,8 +51,17 @@ from spermtriage.config import load_dataset_spec, project_root
 from spermtriage.data.images import read_rgb
 from spermtriage.data.integrity import load_manifest
 from spermtriage.method.canonical import N_VIEWS, Frame, sample_views
-from spermtriage.method.experiment import SPLIT_SEED, outer_splits
+from spermtriage.method.experiment import SPLIT_SEED
 from spermtriage.method.features import OUT_SIZE, WINDOW, cache_dir, frames_and_shape
+from spermtriage.method.folds import (
+    FoldMismatchError,
+    fold_hash,
+    is_pinned,
+    load_splits,
+    seeds_name,
+    table_from_splits,
+)
+from spermtriage.method.gpu92 import DeadlineReachedError
 from spermtriage.method.leakage import near_duplicate_pairs, purge_train
 from spermtriage.models.heads import Classifier
 from spermtriage.repro import git_commit, seed_everything
@@ -70,10 +88,24 @@ class FTConfig:
     pretrained: bool = True  # False only in offline tests
 
 
+def config_hash(cfg: FTConfig) -> str:
+    """Short, stable hash of every configuration field (keys checkpoints and caches)."""
+    blob = json.dumps(asdict(cfg), sort_keys=True, default=str).encode()
+    return hashlib.sha256(blob).hexdigest()[:10]
+
+
+def bank_dir() -> Path:
+    env = os.environ.get("SPERMTRIAGE_VIEW_BANK_DIR")
+    if env:
+        Path(env).mkdir(parents=True, exist_ok=True)
+        return Path(env)
+    return cache_dir()
+
+
 # --------------------------------------------------------------------------- views
 def canonical_view_bank(dataset: str) -> np.ndarray:
     """``N x 8 x 3 x S x S`` uint8 anchored views, cached as a memory-mapped ``.npy``."""
-    path = cache_dir() / f"{dataset}__views_u8_{OUT_SIZE}.npy"
+    path = bank_dir() / f"{dataset}__views_u8_{OUT_SIZE}.npy"
     manifest = load_manifest(dataset)
     shape = (len(manifest), N_VIEWS, 3, OUT_SIZE, OUT_SIZE)
     if path.exists():
@@ -251,12 +283,17 @@ def _build(cfg: FTConfig, num_classes: int, init_state: dict | None) -> Classifi
     return net
 
 
-def pretrain_source(source: str, cfg: FTConfig, device: str = "cuda") -> Path:
+def pretrain_source(
+    source: str, cfg: FTConfig, device: str = "cuda", must_exist: bool = False
+) -> Path:
     """H6 stage 1: fine-tune on all of ``source`` (15% validation for stopping); save the
-    backbone weights to ``results/cache/method/``."""
-    path = cache_dir() / f"{source}__{cfg.backbone}__ft_backbone.pt"
+    backbone weights to ``results/cache/method/``, keyed by the configuration hash, with a
+    JSON sidecar recording the configuration and the commit."""
+    path = cache_dir() / f"{source}__{cfg.backbone}__{config_hash(cfg)}__ft_backbone.pt"
     if path.exists():
         return path
+    if must_exist:
+        raise FileNotFoundError(f"stage-1 backbone {path} is required but missing")
     y = load_manifest(source)["label_idx"].to_numpy()
     bank = canonical_view_bank(source)
     idx = np.arange(len(y))
@@ -264,7 +301,23 @@ def pretrain_source(source: str, cfg: FTConfig, device: str = "cuda") -> Path:
     seed_everything(7)
     net = _build(cfg, int(y.max()) + 1, None).to(device)
     info = fit_views(net, bank, y, tr, va, cfg, 7, device)
-    torch.save(net.backbone.state_dict(), path)
+    tmp = path.with_suffix(".part")
+    torch.save(net.backbone.state_dict(), tmp)
+    tmp.replace(path)
+    path.with_suffix(".json").write_text(
+        json.dumps(
+            {
+                "source": source,
+                "config": asdict(cfg),
+                "best_epoch": info["best_epoch"],
+                "best_val_nll": info["best_val_nll"],
+                "history": info["history"],
+                "code_commit": git_commit(project_root()),
+            },
+            indent=1,
+            default=str,
+        )
+    )
     log.info("pretrained on %s: best epoch %d", source, info["best_epoch"])
     return path
 
@@ -295,14 +348,26 @@ def finetune_canon(
     split_seed: int = SPLIT_SEED,
     folds: int | None = None,
     screen: bool = False,
+    folds_name: str | None = None,
+    deadline: float | None = None,
+    stage1_must_exist: bool = False,
 ) -> Path:
     """Writes ``<name>__predictions.csv`` (test, paired with ``experiment.run`` output),
     ``<name>__val.csv`` (validation-split probabilities, for H8) and ``<name>__outer_meta.json``.
 
     ``screen=True`` never predicts the test fold: only validation-split scores are written
     (``<name>__screen_meta.json``). ``folds`` limits the run to the first few folds (smoke
-    tests). Finished folds are kept under ``_parts/`` so an interrupted session resumes."""
+    tests). Finished folds are kept under ``_parts/`` so an interrupted session resumes.
+
+    ``folds_name`` names the pinned fold set (default: the one of ``split_seed``); a missing
+    or tampered pin stops everything before any training."""
     cfg = cfg or FTConfig()
+    if init_from == dataset:
+        raise ValueError("init_from must be a different dataset from the target")
+    folds_name = folds_name or seeds_name(split_seed)
+    if not is_pinned(dataset, folds_name):
+        raise FoldMismatchError(f"{dataset}/{folds_name} is not pinned; refusing to regenerate")
+    all_splits = load_splits(dataset, folds_name, repeats)  # hash-checked
     name = method_name(cfg, init_from)
     manifest = load_manifest(dataset)
     y = manifest["label_idx"].to_numpy()
@@ -310,17 +375,23 @@ def finetune_canon(
     bank = canonical_view_bank(dataset)
     init_state = None
     if init_from:
-        init_state = torch.load(pretrain_source(init_from, cfg, device), map_location="cpu")
+        init_state = torch.load(
+            pretrain_source(init_from, cfg, device, stage1_must_exist), map_location="cpu"
+        )
     out_dir = project_root() / "results" / "method" / tag / dataset
-    parts = out_dir / "_parts" / name
+    mode = "screen" if screen else "outer"
+    key = f"{name}__{config_hash(cfg)}__{folds_name}__purge{int(purge)}__{mode}"
+    parts = out_dir / "_parts" / key
     parts.mkdir(parents=True, exist_ok=True)
     pairs = near_duplicate_pairs(dataset) if purge else np.zeros((0, 2), dtype=np.int64)
     t_start = time.time()
-    splits = outer_splits(dataset, repeats, split_seed)[:folds]
+    splits = all_splits[:folds]
     for r, k, tr, te in splits:
         fold_meta = parts / f"r{r}f{k}.json"
         if fold_meta.exists():
             continue
+        if deadline is not None and time.time() > deadline:
+            raise DeadlineReachedError
         tr = purge_train(tr, te, pairs)
         fit_idx, val_idx = train_test_split(
             tr, test_size=cfg.val_fraction, stratify=y[tr], random_state=r * 10 + k
@@ -338,9 +409,17 @@ def finetune_canon(
             info["test_acc"] = float((tp.argmax(1) == y[te]).mean())
         log.info("%s %s r%d f%d %s", name, dataset, r, k, {a: info[a] for a in info if "acc" in a})
         info.update(
-            repeat=r, fold=k, n_fit=len(fit_idx), n_val=len(val_idx), seconds=time.time() - t0
+            repeat=r,
+            fold=k,
+            n_fit=len(fit_idx),
+            n_val=len(val_idx),
+            val_index=[int(i) for i in val_idx],
+            seconds=time.time() - t0,
+            code_commit=git_commit(project_root()),
         )
-        fold_meta.write_text(json.dumps(info, default=str))
+        tmp = fold_meta.with_suffix(".tmp")
+        tmp.write_text(json.dumps(info, default=str))
+        tmp.replace(fold_meta)
         del net
         if device == "cuda":
             torch.cuda.empty_cache()
@@ -350,7 +429,6 @@ def finetune_canon(
     if not screen:
         test = pd.concat([pd.read_csv(parts / f"r{r}f{k}__test.csv") for r, k, _, _ in splits])
         test.to_csv(out_dir / f"{name}__predictions.csv", index=False, float_format="%.6f")
-    mode = "screen" if screen else "outer"
     (out_dir / f"{name}__{mode}_meta.json").write_text(
         json.dumps(
             {
@@ -360,6 +438,9 @@ def finetune_canon(
                 "init_from": init_from,
                 "purge_near_duplicates": purge,
                 "split_seed": split_seed,
+                "folds": folds_name,
+                "folds_sha256": fold_hash(table_from_splits(dataset, all_splits)),
+                "config_hash": config_hash(cfg),
                 "repeats": repeats,
                 "mode": mode,
                 "device": device,
@@ -367,7 +448,7 @@ def finetune_canon(
                 "code_commit": git_commit(project_root()),
                 "seconds_this_session": round(time.time() - t_start, 1),
                 "mean_val_acc": float(np.mean([m["val_acc"] for m in meta])),
-                "folds": meta,
+                "fold_results": meta,
             },
             indent=1,
             default=str,

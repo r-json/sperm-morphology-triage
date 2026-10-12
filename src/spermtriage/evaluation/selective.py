@@ -1,6 +1,6 @@
 """Selective prediction: accept confident predictions, refer the rest to an expert.
 
-Two ways to pick the acceptance threshold on the calibration split are provided:
+Three ways to pick the acceptance threshold on the calibration split are provided:
 
 * :func:`plugin_threshold` - the largest coverage whose *empirical* calibration accuracy
   reaches the target. Simple, but carries no guarantee and is optimistic on small data.
@@ -9,6 +9,11 @@ Two ways to pick the acceptance threshold on the calibration split are provided:
   risk, union-bounded over the ``ceil(log2 n)`` thresholds it inspects. With probability at
   least ``1 - delta`` over the calibration draw, the returned threshold has selective risk
   below the target. If no threshold can be certified, everything is deferred.
+* :func:`ltt_fixed_sequence` - Learn-then-Test (Angelopoulos et al., 2021) with
+  fixed-sequence testing over a grid of thresholds fixed in advance on the confidence scale.
+  Each threshold is tested at the full level ``delta``, from the strictest down, and the
+  scan stops at the first threshold it cannot certify; this controls the family-wise error
+  without a union bound.
 """
 
 from __future__ import annotations
@@ -17,7 +22,10 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.stats import beta
+from scipy.stats import beta, binom
+
+# The 95b pre-registration grid (docs/method/12_experiments_95b.md): 0.95, 0.94, ..., 0.50.
+LTT_GRID: tuple[float, ...] = tuple(round(0.95 - 0.01 * i, 2) for i in range(46))
 
 
 def confidence_scores(probs: np.ndarray, kind: str = "msp") -> np.ndarray:
@@ -57,6 +65,21 @@ def max_coverage_at_accuracy(scores: np.ndarray, correct: np.ndarray, target: fl
     cov, risk = risk_coverage_curve(scores, correct)
     ok = np.flatnonzero(1.0 - risk >= target - 1e-12)
     return float(cov[ok[-1]]) if len(ok) else 0.0
+
+
+def achievable_coverage_at_accuracy(
+    scores: np.ndarray, correct: np.ndarray, target: float
+) -> float:
+    """As :func:`max_coverage_at_accuracy`, but only at coverages a threshold can produce:
+    tied scores are accepted or rejected together, so the answer does not depend on row
+    order."""
+    order = np.argsort(-scores, kind="stable")
+    s, c = scores[order], correct[order].astype(float)
+    k = np.arange(1, len(s) + 1)
+    acc = np.cumsum(c) / k
+    valid = np.r_[s[1:] < s[:-1], True]  # the last row of each block of tied scores
+    ok = np.flatnonzero(valid & (acc >= target - 1e-12))
+    return float(k[ok[-1]] / len(s)) if len(ok) else 0.0
 
 
 def clopper_pearson_upper(errors: int, n: int, delta: float) -> float:
@@ -122,6 +145,50 @@ def guaranteed_threshold(
             lo = z  # not certified: raise the threshold
         if hi - lo <= 1 and z in (lo, hi):
             break
+    return best
+
+
+def ltt_pvalue(errors: int, n: int, target_risk: float) -> float:
+    """p-value of H0 "selective risk >= target_risk" given ``errors`` among ``n`` accepted:
+    P(Binomial(n, target_risk) <= errors). An empty acceptance set gives no evidence (1.0)."""
+    if n == 0:
+        return 1.0
+    return float(binom.cdf(errors, n, target_risk))
+
+
+def ltt_fixed_sequence(
+    scores: np.ndarray,
+    correct: np.ndarray,
+    target_accuracy: float,
+    delta: float,
+    grid: tuple[float, ...] = LTT_GRID,
+) -> SelectiveThreshold:
+    """Learn-then-Test with fixed-sequence testing (Angelopoulos et al., 2021).
+
+    ``grid`` must be strictly decreasing and fixed before the calibration data are seen.
+    Thresholds are tested in that order, each at level ``delta``; the scan stops at the first
+    one that is not certified, and the last certified threshold is returned. If the first
+    (strictest) threshold is not certified, everything is deferred (threshold = +inf)."""
+    grid_arr = np.asarray(grid, dtype=float)
+    if len(grid_arr) == 0 or np.any(np.diff(grid_arr) >= 0):
+        raise ValueError("the LTT grid must be non-empty and strictly decreasing")
+    correct = np.asarray(correct).astype(bool)
+    target_risk = 1.0 - target_accuracy
+    n_cal = len(scores)
+    best = SelectiveThreshold(math.inf, 0.0, 0.0, 1.0, "ltt")
+    for lam in grid_arr:
+        accepted = scores >= lam
+        m = int(accepted.sum())
+        errs = int(np.sum(~correct[accepted]))
+        if ltt_pvalue(errs, m, target_risk) > delta:
+            break
+        best = SelectiveThreshold(
+            float(lam),
+            m / max(n_cal, 1),
+            errs / max(m, 1),
+            clopper_pearson_upper(errs, m, delta),
+            "ltt",
+        )
     return best
 
 
