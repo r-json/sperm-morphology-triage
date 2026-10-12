@@ -8,8 +8,8 @@ below there before claiming novelty.
 
 | Work | Reported | Protocol facts that matter | Fair bar? |
 | --- | --- | --- | --- |
-| Kılıç (2025), PLOS ONE | HuSHeM 96.77 ± 0.8%, SMIDS 96.08 ± 1.2% | CBAM after each ResNet50 stage. Features from GAP, GMP, CBAM and pre-FC layers. 10 feature selectors (PCA, χ², RF importance, variance threshold, 6 intersections) and SVM-RBF/linear/kNN classifiers, giving **40 configurations per dataset**. Best configuration reported per dataset from the CV results, with no nested selection described. No deduplication. | Optimistic: best-of-40 selected on the evaluation folds. Re-implemented here with nested selection: `kilic_lite` (CPU) and the full CBAM pipeline (GPU). **Our replication** on group-aware 5×5 folds: **87.7% (HuSHeM), 90.4% (SMIDS)** |
-| Aktas et al. (2025), PeerJ CS | 93.52%, 92.5% (BEiT-Base) | 5-fold CV; RMSprop lr 1e-5; 40× / 10× augmentation; paired t-tests | Yes (fully automated), though no nested selection |
+| Kılıç (2025), PLOS ONE | HuSHeM 96.77 ± 0.8%, SMIDS 96.08 ± 1.2% | CBAM after each ResNet50 stage. Features from GAP, GMP, CBAM and pre-FC layers. 10 feature selectors (PCA, χ², RF importance, variance threshold, 6 intersections) and SVM-RBF/linear/kNN classifiers; the paper counts **40 classification combinations per dataset** (2 feature extractors × 10 selectors × 2 classifiers; *Framework overview*). It reports the best of its 40 combinations per dataset (*Deep feature engineering results*, Tables 4-5) and does not describe nested selection. Deduplication is not described. | Optimistic: the best of 40 combinations is reported, and nested selection is not described. Re-implemented here with nested selection: `kilic_lite` (CPU) and the full CBAM pipeline (GPU). **Our replication** on group-aware 5×5 folds: **87.7% (HuSHeM), 90.4% (SMIDS)** |
+| Aktas et al. (2025), PeerJ CS | 93.52%, 92.5% (BEiT-Base) | 5-fold CV; RMSprop lr 1e-5; 40× / 10× augmentation; paired t-tests | Yes (fully automated), though it does not describe nested selection: a single 5-fold cross-validation, partitioned once and reused for all architectures (*Experimental settings*) |
 | Ilhan & Serbes (2022) | 92.13%, 90.87% | Two-stage fine-tuning (ImageNet → SMIDS → target), VGG16 + GoogleNet fusion | Yes. **Our replication:** 89.6% (HuSHeM); SMIDS pending |
 | Zhang, …, Chen (2022), ISBI | HuSHeM 96.5% (SCIAN 65.9%) | Unsupervised anatomical feature distillation with pseudo-masks | Yes. **Closest mask-prior work**; AniFA must differ |
 | SHMC-Net (Sapkota et al., 2024), ISBI | "state of the art on SCIAN and HuSHeM" | Mask-guided dual-network feature fusion; Soft Mixup | Exact accuracy not retrieved [UNVERIFIED] |
@@ -35,7 +35,7 @@ What the arithmetic allows (the user's analysis, checked):
 | D. Scattering | Bruna & Mallat (2011/2013); DTCWT sperm classification (ITU) | Wavelet invariants | Not pursued (candidate C4) |
 | E. Metric learning | SupCon (Khosla et al., 2020) | Contrastive losses | Not pursued (C6; GPU) |
 | F. Label noise | Confident learning (Northcutt et al., 2021, JAIR) | Estimating label errors | Used for the SMIDS **ceiling analysis**, not for training |
-| G. Fusion | Kılıç 2025 best-of-40 selection | Picks configurations on evaluation results | **Nested** stacking: every choice inside the outer training fold |
+| G. Fusion | Kılıç 2025 best-of-40 combinations | Reports the best of its 40 combinations per dataset; does not describe nested selection (*Framework overview*; *Deep feature engineering results*, Tables 4-5) | **Nested** stacking: every choice inside the outer training fold |
 
 Queries used: "rotation equivariant steerable CNN sperm morphology"; "elliptic Fourier
 descriptors sperm head shape classification Zernike"; "self-supervised pretraining sperm
