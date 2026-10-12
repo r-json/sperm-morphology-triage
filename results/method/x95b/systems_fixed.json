@@ -1,0 +1,9 @@
+{
+ "date": "2026-10-13",
+ "kilic_form": "svm",
+ "ilhan_form_smids": "plain",
+ "z3_secondary": false,
+ "base_B_hushem": "AniFA + Kılıç-SVM-8 + Ilhan-8 (= G2)",
+ "T_star_smids": "AniFA + Kılıç-SVM-8 + Ilhan-plain",
+ "source": "docs/method/12_experiments_95b.md, Z1 (z1.json) and Z2/Z3 (z2_z3.json) under the pre-registered rules"
+}

@@ -1,0 +1,98 @@
+[
+ {
+  "image_id": "hushem/01_Normal/image_002.BMP",
+  "label": "Normal"
+ },
+ {
+  "image_id": "hushem/01_Normal/image_020.BMP",
+  "label": "Normal"
+ },
+ {
+  "image_id": "hushem/01_Normal/image_022.BMP",
+  "label": "Normal"
+ },
+ {
+  "image_id": "hushem/01_Normal/image_035.BMP",
+  "label": "Normal"
+ },
+ {
+  "image_id": "hushem/01_Normal/image_044.BMP",
+  "label": "Normal"
+ },
+ {
+  "image_id": "hushem/01_Normal/image_050.BMP",
+  "label": "Normal"
+ },
+ {
+  "image_id": "hushem/02_Tapered/image_001.BMP",
+  "label": "Tapered"
+ },
+ {
+  "image_id": "hushem/02_Tapered/image_009.BMP",
+  "label": "Tapered"
+ },
+ {
+  "image_id": "hushem/02_Tapered/image_010.BMP",
+  "label": "Tapered"
+ },
+ {
+  "image_id": "hushem/02_Tapered/image_015.BMP",
+  "label": "Tapered"
+ },
+ {
+  "image_id": "hushem/02_Tapered/image_021.BMP",
+  "label": "Tapered"
+ },
+ {
+  "image_id": "hushem/02_Tapered/image_026.BMP",
+  "label": "Tapered"
+ },
+ {
+  "image_id": "hushem/03_Pyriform/image_029.BMP",
+  "label": "Pyriform"
+ },
+ {
+  "image_id": "hushem/03_Pyriform/image_032.BMP",
+  "label": "Pyriform"
+ },
+ {
+  "image_id": "hushem/03_Pyriform/image_038.BMP",
+  "label": "Pyriform"
+ },
+ {
+  "image_id": "hushem/03_Pyriform/image_043.BMP",
+  "label": "Pyriform"
+ },
+ {
+  "image_id": "hushem/03_Pyriform/image_053.BMP",
+  "label": "Pyriform"
+ },
+ {
+  "image_id": "hushem/03_Pyriform/image_054.BMP",
+  "label": "Pyriform"
+ },
+ {
+  "image_id": "hushem/04_Amorphous/image_004.BMP",
+  "label": "Amorphous"
+ },
+ {
+  "image_id": "hushem/04_Amorphous/image_010.BMP",
+  "label": "Amorphous"
+ },
+ {
+  "image_id": "hushem/04_Amorphous/image_013.BMP",
+  "label": "Amorphous"
+ },
+ {
+  "image_id": "hushem/04_Amorphous/image_016.BMP",
+  "label": "Amorphous"
+ },
+ {
+  "image_id": "hushem/04_Amorphous/image_022.BMP",
+  "label": "Amorphous"
+ },
+ {
+  "image_id": "hushem/04_Amorphous/image_037.BMP",
+  "label": "Amorphous"
+ }
+]

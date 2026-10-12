@@ -1,0 +1,154 @@
+{
+ "date": "2026-10-13",
+ "rule": "dilate by features.MASK_DILATION iff the pale acrosome lies outside the mask in more than 4 of the 24 rendered heads",
+ "figure": "results/method/x95b/figures/mask_qa.png",
+ "n_outside_or_borderline": 2,
+ "dilate": false,
+ "judged_by": "visual inspection of the figure (non-expert); borderline cases counted as outside",
+ "images": [
+  {
+   "image_id": "hushem/01_Normal/image_002.BMP",
+   "label": "Normal",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/01_Normal/image_020.BMP",
+   "label": "Normal",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/01_Normal/image_022.BMP",
+   "label": "Normal",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/01_Normal/image_035.BMP",
+   "label": "Normal",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/01_Normal/image_044.BMP",
+   "label": "Normal",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/01_Normal/image_050.BMP",
+   "label": "Normal",
+   "acrosome_inside": false,
+   "note": "thin pale rim at the lower left may fall just outside the mask"
+  },
+  {
+   "image_id": "hushem/02_Tapered/image_001.BMP",
+   "label": "Tapered",
+   "acrosome_inside": false,
+   "note": "pale tip at the lower right partly outside the mask"
+  },
+  {
+   "image_id": "hushem/02_Tapered/image_009.BMP",
+   "label": "Tapered",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/02_Tapered/image_010.BMP",
+   "label": "Tapered",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/02_Tapered/image_015.BMP",
+   "label": "Tapered",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/02_Tapered/image_021.BMP",
+   "label": "Tapered",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/02_Tapered/image_026.BMP",
+   "label": "Tapered",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/03_Pyriform/image_029.BMP",
+   "label": "Pyriform",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/03_Pyriform/image_032.BMP",
+   "label": "Pyriform",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/03_Pyriform/image_038.BMP",
+   "label": "Pyriform",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/03_Pyriform/image_043.BMP",
+   "label": "Pyriform",
+   "acrosome_inside": true,
+   "note": "mask over-inclusive (takes in cytoplasmic debris below the head); acrosome inside"
+  },
+  {
+   "image_id": "hushem/03_Pyriform/image_053.BMP",
+   "label": "Pyriform",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/03_Pyriform/image_054.BMP",
+   "label": "Pyriform",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/04_Amorphous/image_004.BMP",
+   "label": "Amorphous",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/04_Amorphous/image_010.BMP",
+   "label": "Amorphous",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/04_Amorphous/image_013.BMP",
+   "label": "Amorphous",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/04_Amorphous/image_016.BMP",
+   "label": "Amorphous",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/04_Amorphous/image_022.BMP",
+   "label": "Amorphous",
+   "acrosome_inside": true,
+   "note": ""
+  },
+  {
+   "image_id": "hushem/04_Amorphous/image_037.BMP",
+   "label": "Amorphous",
+   "acrosome_inside": true,
+   "note": ""
+  }
+ ]
+}

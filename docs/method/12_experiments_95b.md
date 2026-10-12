@@ -342,3 +342,161 @@ maximum pooled probability. Target accepted accuracy 0.95 (α = 0.05), δ = 0.05
 ## Log
 
 *(Entries below are added as work proceeds, each dated; nothing above changes.)*
+
+### 2026-10-13 - Held-out splits pinned; their re-derivation checked
+
+**Pins.** `scripts/screen_95b.py pin` → `results/method/heldout/`, checked by
+`heldout95b.load`:
+
+| Run | Folds | Held-out per fold | After removing twins of the fit part | SHA-256 |
+| --- | --- | --- | --- | --- |
+| HuSHeM `x92-origA` | 25 | 26 | 25.5 | `7de0f984…` |
+| HuSHeM set A (`x92-confirmA`) | 25 | 26 | 25.6 | `3a33b5cc…` |
+| SMIDS Session B (`v1-kaggle`, repeats 2-5) | 20 | 354 | 339.8 | `085ca87d…` |
+
+**Statistical check of the re-derivation.** Accuracy of each network's plain view:
+
+| Network | `x92-origA` (fit / held-out / wrong seed) | set A (fit / held-out / wrong seed) | SMIDS (fit / held-out / wrong seed) |
+| --- | --- | --- | --- |
+| GoogLeNet | 97.6 / 92.0 / 96.3 | 97.2 / 91.1 / 96.0 | 94.3 / 90.9 / 93.8 |
+| VGG16 | 94.1 / 90.0 / 92.9 | 93.3 / 91.2 / 92.9 | 94.1 / 90.3 / 93.2 |
+| Kılıç head | 95.9 / 88.5 / 93.9 | 94.7 / 89.2 / 94.6 | - |
+
+* The re-derived split is the one the networks did not train on: accuracy on it is lower
+  than on the fit part.
+* A split drawn with a wrong seed gives nearly fit-level accuracy.
+
+### 2026-10-13 - C0 corrections (§4)
+
+**C0a: AniFA's 95%-push SMIDS certificate** (20% calibration split, saved predictions,
+no refit).
+* About 18.5 calibration images per fold had a near-duplicate in the fit part (B1).
+
+| | SGR (as reported in the 95% push) | SGR, twins dropped (**correction**) | LTT, as reported | LTT, twins dropped |
+| --- | --- | --- | --- | --- |
+| Certified coverage, mean ± SD | 34.5 ± 24.2% | **34.3 ± 24.0%** | 47.6 ± 28.2% | 44.3 ± 29.2% |
+| Folds certifying nothing | 7 / 25 | 7 / 25 | 6 / 25 | 7 / 25 |
+| Pooled accuracy on accepted test images | 97.4% | 97.4% | 96.6% | 96.6% |
+
+* **Reading:** the leak barely moved AniFA's certificate (−0.2 pts).
+* **The reproduction check** of the as-reported figure passed after one fix to the check
+  itself: the saved fold table is written with 6 decimals, so its first version (tolerance
+  10⁻⁹ on coverage) stopped on rounding (largest difference 4.8 × 10⁻⁷). The fixed check
+  compares accepted counts exactly and coverage to 10⁻⁶. Thresholds, calibration coverage
+  and accepted counts agreed exactly in all 25 folds. No analysis was changed.
+
+**C0b: H12.** No saved H12 fold certified down to the −1 disagreement score: the lowest
+threshold was 0.794 (SMIDS), and HuSHeM certified nothing. **The reported H12 stands.** The
+code now never accepts a disagreement.
+
+**C0c: ties.** Of 41 coverage-at-95% values in the 92% report, one changes when ties are
+respected: Kılıç full, SMIDS original seeds, 78.87% → 78.86%. F1's figures are unchanged.
+
+### 2026-10-13 - Z1 result (§5): Kılıç keeps its SVM form
+
+**Check first:** the recomputed G2 reproduced the committed G2 on both partitions (92.3087%
+and 92.21987%).
+
+| | `x92-origA` | Set A |
+| --- | --- | --- |
+| G2 (Kılıç-SVM-8) | 92.31% (16.6 errors per repeat) | 92.22% (16.8) |
+| **Z1** (Kılıç-head-8) | 92.49% (16.2) | 92.49% (16.2) |
+| Z1 − G2 | +0.19 pts; t 0.30, p 0.76 (primary test); better in 3 of 5 repeats; McNemar b/c 1/0, 1/0, 1/1, 1/2, 1/0 | +0.27 pts; p 0.62; 3 of 5 |
+| Kılıç member: SVM plain / SVM 8-view / head 8-view | 86.85 / 89.17 / 88.89% | 85.64 / 89.91 / 88.52% |
+
+* **Decision, as pre-registered:**
+  * mean Z1 − G2 = **+0.23 pt < +0.5**, and Z1 ≥ G2 on each partition;
+  * so **the 95b systems keep Kılıç-SVM-8 (the G2 form)**.
+* **Reading:**
+  * As a member, the 8-view SVM is level with, or better than, the 8-view head (89.2-89.9
+    vs 88.5-88.9%). Its in-sample over-confidence (audit A1) is undone by 8-view averaging,
+    not by switching to the head.
+  * In the pool the two differ by about one image per repeat.
+* **Approximate certificates** (clean early-stopping split, 25.5 images per fold): G2 and
+  Z1 certify nothing in all 50 folds under LTT and under SGR, as the arithmetic says (fewer
+  than 59 images).
+
+### 2026-10-13 - N3 mask decision (§6), before any N3 training
+
+* **What was checked:** `scripts/mask_qa_95b.py` rendered 24 HuSHeM heads, 6 per class,
+  `default_rng(20251013)` (`results/method/x95b/figures/mask_qa.png`).
+* **Result** (visual, non-expert; borderline cases counted as outside):
+  * the pale acrosome lies inside the head mask in 22 of 24;
+  * borderline: Normal `image_050` (thin pale rim at the lower left) and Tapered
+    `image_001` (pale tip partly outside);
+  * Pyriform `image_043`'s mask is over-inclusive: it takes in cytoplasmic debris below the
+    head.
+* **Decision:** 2 ≤ 4, so **no dilation**. Recorded in `results/method/x95b/mask_qa.json`.
+
+### 2026-10-13 - Z2 and Z3 results (§5)
+
+**Data.** SMIDS Session B (`kaggle-v1` repeats 2-5, 20 folds, unpurged). AniFA refitted on
+each fold's 85% fit part. Certified on the clean early-stopping split (≈ 340 images per
+fold); **approximate**.
+
+**Z2: score form.**
+
+| System | LTT (primary): mean ± SD, median, min-max | LTT folds certifying nothing | LTT pooled accepted accuracy (folds < 95%) | SGR: mean ± SD (folds certifying nothing) | Full-coverage accuracy |
+| --- | --- | --- | --- | --- | --- |
+| **P** = AniFA-85 + Ilhan-plain | **75.2 ± 10.1%**, 77.2, 51.4-88.6 | 0 / 20 | 96.65% (1 fold: 94.46% at 88.6% coverage) | 39.1 ± 37.2% (9 / 20) | 90.66% |
+| P8 = AniFA-85 + Ilhan-8 | 73.7 ± 18.7%, 79.3, 0-88.0 | 1 / 20 | 96.80% (1 fold: 94.96%) | 40.4 ± 38.1% (9 / 20) | 90.65% |
+
+* **Primary test:** P8 − P LTT coverage = −1.48 pts, t −0.16, p 0.87. P8 was better in 2 of
+  4 repeats (per-repeat differences −11.9, +2.5, +5.1, −1.7 pts).
+* **Decision:** P8 is not strictly greater, so **T\* uses Ilhan-plain**.
+* **Reading:**
+  * **LTT vs SGR.** With about 340 calibration images, LTT certifies about 75% of SMIDS
+    cells, against about 39% for SGR. SGR's binary search must pass at about 170 accepted
+    images with at most 1 error, so 9 of 20 folds certify nothing. This is the cliff
+    predicted in the audit (C5).
+  * **Folds below 95%.** One LTT fold per system came in just under 95% on its test fold.
+    With δ = 0.05 per fold, about one in 20 is expected, and these certificates are
+    approximate (B2).
+
+**Z3: learned combiner.**
+* The NLL-chosen AniFA weight averaged 0.10 (median 0.075, range 0-0.35): the combiner
+  leans heavily on Ilhan & Serbes.
+* Accuracy 90.63% vs P's 90.66%: −0.03 pts, t −0.07, p 0.94. Better in 2 of 4 repeats.
+  McNemar b/c per repeat: 46/57, 58/48, 52/51, 59/63.
+* **Decision:** not ≥ +0.5 pt, so **no secondary combiner in E**.
+* **Answer to the audit question (C1):** a learned combiner fitted on held-out
+  early-stopping predictions does not beat equal weights on SMIDS.
+
+### 2026-10-13 - SYSTEMS FIXED (by the rules above; nothing else changes)
+
+Recorded in `results/method/x95b/systems_fixed.json`:
+
+* **Base B (HuSHeM, Session C screen):** AniFA + Kılıç-SVM-8 + Ilhan-8, i.e. G2.
+* **T\* (SMIDS, Session E):** AniFA + Kılıç-SVM-8 + Ilhan-plain.
+* **Z3's secondary:** none.
+
+### 2026-10-13 - Provenance of the zero-GPU results, and the GPU code
+
+**Order of commits:**
+1. Pre-registration: `571fb52`.
+2. Pins, refits, C0 and Z1-Z3 computed.
+3. GPU and analysis code: `5d0ac32`, committed before any GPU session, as §7 requires.
+
+**Re-run check.**
+* The refits ran from `571fb52`. Their meta files say `-dirty` because the GPU code was
+  being written while they ran; the refit process had loaded its modules at start.
+* Every zero-GPU stage was re-run from the clean commit `5d0ac32` (pin, refit from the
+  per-fold checkpoints, C0, Z1, Z2/Z3). All outputs (pins, predictions, screen tables and
+  JSONs) are **byte-identical**.
+* The only difference is the `code_commit` field of the three refit meta files, now
+  `5d0ac32`.
+* The refit code paths (`classify`, `experiment`, `gscreen92`, `leakage`, `features`) did
+  not change between the two commits. `heldout95b` only gained `calib_split`, which the
+  refits do not use.
+
+**Test isolation incident (no result affected).**
+* While the Session E smoke test was being written, a test called `monkeypatch.undo()`,
+  which also undid the fixture's project-root redirection.
+* It then wrote a synthetic `results/method/x95b/mask_qa.json` (`{"dilate": true}`) into the
+  real repository at 01:08, and failed.
+* The file was deleted before the real mask check was run, and the test was fixed: a scoped
+  patch, plus an assertion that the project root stays inside the test project.
+* The committed `mask_qa.json` is the real decision above.
+
+**Next.** Sessions C and E can run now; Session D only if C promotes a member. See
+`notebooks/gpu_95b_runbook.md`.

@@ -1,0 +1,41 @@
+{
+ "x95_anifa_smids_certificate": {
+  "twins_dropped_per_fold": 18.48,
+  "as_reported_sgr": {
+   "coverage_mean": 0.3453268107392593,
+   "coverage_sd": 0.24180204108813666,
+   "folds_certifying_nothing": 7,
+   "pooled_accepted_accuracy": 0.9738600628930818
+  },
+  "as_reported_ltt": {
+   "coverage_mean": 0.4758764927627982,
+   "coverage_sd": 0.2823539464608477,
+   "folds_certifying_nothing": 6,
+   "pooled_accepted_accuracy": 0.966343411294923
+  },
+  "twin_purged_sgr": {
+   "coverage_mean": 0.34309355126471175,
+   "coverage_sd": 0.2404288304306325,
+   "folds_certifying_nothing": 7,
+   "pooled_accepted_accuracy": 0.9740850642927794
+  },
+  "twin_purged_ltt": {
+   "coverage_mean": 0.44328635147190004,
+   "coverage_sd": 0.29197994011303163,
+   "folds_certifying_nothing": 7,
+   "pooled_accepted_accuracy": 0.9657072872014697
+  }
+ },
+ "h12": {
+  "hushem/agree_concat_svm_tuned__anifa__crossfit_folds.csv": {
+   "min_threshold": Infinity,
+   "folds_certified_down_to_minus_one": 0
+  },
+  "smids/agree_concat_svm__anifa__selective_folds.csv": {
+   "min_threshold": 0.794121,
+   "folds_certified_down_to_minus_one": 0
+  }
+ },
+ "ties_max_abs_diff_pts": 0.006786562606042601,
+ "ties_rows_changed": 1
+}
