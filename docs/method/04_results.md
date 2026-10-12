@@ -71,8 +71,9 @@ scikit-learn version difference, so these rows are paired **per image**:
 | Kılıç full | 96.77 ± 0.8% / 87.7% | 96.08 ± 1.2% / 90.4% |
 | Ilhan & Serbes | 92.13% / 89.6% | 90.87% / pending |
 
-Kılıç's published numbers are the best of 40 configurations, with no nested selection; they
-do not replicate under this protocol.
+Kılıç (2025) reports the best of its 40 classification combinations per dataset
+(*Framework overview*; *Deep feature engineering results*, Tables 4-5) and describes no nested
+selection. Its numbers do not replicate under this protocol.
 
 ## 3. Ablations (repeat 0, 5 folds; errors out of 216 / 2,947)
 
