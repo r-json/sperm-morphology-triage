@@ -527,3 +527,110 @@ repeat).
   * S_N2's 14.4 errors per repeat is still above the 10.8 that 95% allows.
 * **Approximate certificates** (clean early-stopping split): nothing certified in any fold,
   for B, S_N2 or S_N3, under LTT or SGR.
+
+### 2026-10-14 - Session D: HuSHeM set B confirmation (§6) - 95% NOT reached
+
+**Provenance** (checked before analysis):
+* all three members on the set-B pin (`248e6a09…`), purged, 25 folds;
+* commit `fb54104`, the given `EXPECTED_COMMIT`;
+* scikit-learn 1.9.1; Tesla T4;
+* N2's stage 1 has the same configuration hash as Session C (`088c819f6b`; identical sidecar);
+* every prediction file has 1,080 rows, every image once per repeat, each row on its pinned
+  fold, probabilities sum to 1, pred = argmax.
+
+(N2's meta carries a `split_seed` field of 20251005. That is the function's default
+argument; the folds come from the pin, whose hash matches.)
+
+**AniFA on set B** (CPU, purged, `x95b-setB`): 87.1 ± 4.8%.
+
+**Confirmatory analysis** (`scripts/confirm_95b.py setb` → `results/method/x95b/setB_confirmatory.json`):
+
+| System (set B, 25 folds) | Accuracy | Errors per repeat |
+| --- | --- | --- |
+| AniFA | 87.15% | 27.8 |
+| F1 (plain three-member pool) | 92.05% | 17.2 |
+| B = G2 | 92.87% | 15.4 |
+| **S\* = B + N2** | **93.98%** | **13.0** |
+
+| Test | Δ pts | t | p | Holm p | Repeats better | McNemar b/c per repeat |
+| --- | --- | --- | --- | --- | --- | --- |
+| **H1 (primary): S\* vs F1** | +1.93 | 1.37 | **0.18** | - | 5 / 5 | 4/1, 11/4, 6/2, 5/0, 3/1 |
+| S\* vs B | +1.11 | 0.85 | 0.40 | 0.40 | 3 / 5 | 4/0, 5/1, 0/0, 4/0, 2/2 |
+| S\* vs AniFA | +6.84 | 2.72 | 0.012 | **0.024** | 5 / 5 | 20/1, 15/2, 17/2, 15/2, 15/1 |
+
+* **95% check: not met.** S\* = 93.98%, 95% interval [90.3, 97.6], one-sided 95% lower
+  bound 91.0%. That is 13.0 errors per repeat against the 10.8 that 95% allows.
+* **Verdict, as pre-registered:**
+  * H1 is not significant: S\*'s gain over F1 is not shown (expected power ≈ 0.2-0.5).
+  * S\* is significantly more accurate than AniFA.
+  * HuSHeM does not reach 95% at full coverage.
+* **Approximate certificates** (clean early-stopping split): nothing certified in any of
+  the 25 folds, for B or S\*, under LTT or SGR.
+
+**Descriptive, not tested.** Members alone on set B:
+
+| Member | Accuracy | Errors per repeat |
+| --- | --- | --- |
+| AniFA | 87.15% | 27.8 |
+| Kılıç, plain | 86.23% | 29.8 |
+| Kılıç, 8-view | 88.52% | 24.8 |
+| Ilhan & Serbes, plain | 90.93% | 19.6 |
+| Ilhan & Serbes, 8-view | 91.86% | 17.6 |
+| **N2 alone** | **94.45%** | **12.0** |
+
+* **N2 alone is more accurate than the pool S\*** (94.45 vs 93.98%). The same held on
+  `x92-origA` (94.0 vs 93.33%).
+* This is a post-hoc observation on the last unused HuSHeM partition. It cannot be
+  confirmed without new data, and N2 alone was not a pre-registered system.
+
+### 2026-10-14 - Session E: SMIDS certified-triage confirmation (§6) - PRIMARY SIGNIFICANT
+
+**Provenance** (checked before analysis):
+* both CNN members on the SMIDS set-B pin (`9be753e0…`), repeats 0-2, 15 folds each;
+* 25% calibration split (seed base 20251030); stage 1 on HuSHeM;
+* commit `9775ece` (no source changes between it and `fb54104`); scikit-learn 1.9.1;
+  Tesla T4;
+* every prediction file has 8,841 rows, each on its pinned fold, valid;
+* **`confirm95b.anifa_cal` re-derived every fold's fit part F, calibration split C and
+  early-stopping split, and asserted them equal to the indices Session E saved.**
+* AniFA was fitted on F on CPU.
+
+**System T\*** = AniFA + Kılıç-SVM-8 + Ilhan-plain (fixed 2026-10-13). Certificates fitted on
+C (≈ 590 images), applied once to the test fold.
+
+| System (15 folds) | **LTT certified coverage**: mean ± SD, median, min-max | LTT folds certifying nothing | LTT pooled accepted accuracy (folds < 95%) | SGR coverage: mean ± SD (folds certifying nothing) | Full-coverage accuracy |
+| --- | --- | --- | --- | --- | --- |
+| **T\*** | **81.7 ± 3.4%**, 81.7, 76.1-88.6 | **0** | **96.50%** (1: 94.72% at 83.4% coverage) | 69.6 ± 20.4% (1) | **91.09%** [89.7, 92.5] |
+| AniFA alone | 52.3 ± 23.2%, 57.2, 0-74.4 | 2 | 96.65% (1) | 31.9 ± 21.3% (4) | 87.63% |
+| F1 form (descriptive) | 80.4 ± 3.5%, 79.8, 73.7-86.2 | 0 | 96.48% (2) | 68.6 ± 20.3% (1) | 90.43% |
+| G2 form (descriptive) | 82.3 ± 4.5%, 83.5, 69.8-89.6 | 0 | 96.38% (1) | 69.1 ± 20.8% (1) | 91.21% |
+
+| Test | Δ pts | t | p | Holm p | Repeats better |
+| --- | --- | --- | --- | --- | --- |
+| **Primary: LTT certified coverage, T\* − AniFA** | **+29.4** | 2.37 | **0.033** | - | 3 / 3 |
+| Full-coverage accuracy, T\* − AniFA | +3.46 | 7.87 | 1.7 × 10⁻⁶ | **3.3 × 10⁻⁶** | 3 / 3 |
+| SGR certified coverage, T\* − AniFA | +37.6 | 2.71 | 0.017 | **0.017** | 3 / 3 |
+
+**Verdict, as pre-registered.**
+* **Primary: T\* certifies significantly more SMIDS cells than AniFA alone** (+29.4 pts,
+  p = 0.033).
+* **The triage form of 95% is reached on SMIDS.** On unseen folds, LTT certified ≥ 95%
+  accepted accuracy (δ = 0.05 per fold) for 81.7% of cells on average (76.1-88.6%), with
+  no fold certifying nothing.
+* **Realised accepted accuracy** was 96.5% pooled. One of 15 folds came in at 94.7%; with
+  δ = 0.05 per fold, about 0.75 such folds are expected.
+* **Full coverage:** T\* reaches 91.1%. The 95% check is not met, and **no leakage alarm**
+  (no system ≥ 95%).
+
+**Per class** (true label, fold means, T\* under LTT):
+
+| Class | Referred | Error among accepted cells | AniFA alone: referred / error among accepted |
+| --- | --- | --- | --- |
+| Normal | 18.5% | 3.6% | 51.6% / 2.9% |
+| **Abnormal** | 25.8% | **5.8%** | 62.2% / 7.6% |
+| Non-sperm | 10.7% | 1.5% | 29.2% / 1.1% |
+
+* **The certificate is for all accepted cells together, not per class.** Accepted
+  Abnormal cells average about 94.2% accuracy, below 95%. Any triage claim must say so.
+* **Certifying each class separately** was not pre-registered. It would need about 590
+  calibration images per class.
