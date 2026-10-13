@@ -500,3 +500,30 @@ Recorded in `results/method/x95b/systems_fixed.json`:
 
 **Next.** Sessions C and E can run now; Session D only if C promotes a member. See
 `notebooks/gpu_95b_runbook.md`.
+
+### 2026-10-13 - Session C and the N screen (§6): N2 promoted to set B
+
+**Session C** (Kaggle T4; `x95b_session_c.zip`). Checked before any analysis by
+`scripts/nscreen_95b.py`, all passed:
+* both members on the pinned `seeds20251005-20251009` hash;
+* 25 folds each, purged;
+* N2 initialised from SMIDS;
+* N3 run with the committed mask decision (no dilation).
+
+**Result** (`results/method/x95b/nscreen/nscreen.json`). Base B = G2 (92.31%, 16.6 errors per
+repeat).
+
+| | N alone | S_N = B + N | S_N − B | t-test p (Holm) | Repeats better | McNemar b/c per repeat | Yule's Q with AniFA / Kılıç / Ilhan | Oracle of the 4 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **N2** | **94.0%** | **93.33%** (14.4 errors per repeat) | **+1.02 pts** | 0.26 (0.52) | **5 / 5** | 3/0, 3/0, 2/1, 4/1, 2/1 | 0.86 / 0.86 / 0.92 | 97.6% |
+| N3 | 87.0% | 92.49% (16.2) | +0.19 pts | 0.83 (0.83) | 3 / 5 | 2/3, 3/2, 0/1, 2/0, 3/2 | 0.83 / 0.88 / 0.90 | 96.1% |
+
+* **Decision, as pre-registered:** N2 has the higher mean and meets the rule (+1.02 ≥ +1.0
+  pt; better in 5 of 5 repeats). **N2 is promoted; Session D runs with N2.** Recorded in
+  `nscreen/promotion.json`.
+* **Not a claim:**
+  * the test is not significant (power at +1 pt ≈ 0.09);
+  * this partition was analysed before, and first looks have overshot by 0.5-0.8 pts;
+  * S_N2's 14.4 errors per repeat is still above the 10.8 that 95% allows.
+* **Approximate certificates** (clean early-stopping split): nothing certified in any fold,
+  for B, S_N2 or S_N3, under LTT or SGR.
