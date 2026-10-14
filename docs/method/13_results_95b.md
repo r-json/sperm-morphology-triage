@@ -214,6 +214,12 @@ Each step followed a rule written before its 95b numbers were computed.
 * **Comparator.** The primary test is against AniFA alone, the weakest member. It shows
   that the pool certifies more than AniFA; it does not test the 95b member choices. T\* was
   +1.3 pts over the F1 form (descriptive).
+* **Best single member (descriptive, added 2026-10-15; `scripts/members_95b.py` →
+  `smidsB_members.csv`).** On the same folds and calibration splits, LTT certified coverage
+  alone was AniFA 52.3%, Kılıç-SVM-8 56.2%, Ilhan & Serbes plain 73.4% and **Ilhan & Serbes
+  8-view 80.1%** (no fold certifying nothing), against T\*'s 81.7%. Most of the +29.4 pts
+  over AniFA is therefore available from Ilhan & Serbes alone; pooling vs the best single
+  member was not tested.
 * **Not clinical validation.** This is research software, not a diagnostic device. The
   desktop application runs the main study's MobileNetV3, and no 95b result applies to it.
   Another laboratory would need at least an expert-labelled calibration split of its own and
@@ -253,8 +259,13 @@ label. Results are in `results/method/x95b/classcond/`; the code is `classcond95
   | 25% | 0.00 | 0.04 |
   | 50% | 0.09 | 0.06 |
 
-* At a 90% per-class target, with a 25% split and grid start 0.85: 0.60, with 43% of
-  predicted-Abnormal images accepted.
+* At a 90% per-class target, with a 25% split and grid start 0.85: 0.64 per fold; mean
+  predicted-Abnormal coverage 47% counting folds that certify nothing as 0 (74% in folds
+  that certify); overall coverage 72%.
+* The simulation holds the models fixed (so the 50% row assumes models trained on 50% score
+  like those trained on 75%) and ignores fold dependence: every figure is optimistic. The
+  90% figures were reconciled on 2026-10-15 in one run (`scripts/classcond_power_95b.py` →
+  `classcond/planning_simulation.json`); an earlier separate run gave 0.60 and 43%.
 
 **Conclusion.** A per-class 95% certificate for Abnormal is not attainable with this
 classifier and SMIDS's size. A draft pre-registration is in
@@ -333,4 +344,5 @@ without them.
 1. `scripts/screen_95b.py {pin,refit,c0,z1,z23}`
 2. `scripts/nscreen_95b.py`
 3. `scripts/confirm_95b.py {setb,smids}`
-4. `scripts/classcond_95b.py`
+4. `scripts/classcond_95b.py` (exploratory)
+5. `scripts/members_95b.py` (descriptive) and `scripts/classcond_power_95b.py` (planning)

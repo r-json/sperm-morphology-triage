@@ -697,3 +697,41 @@ at SMIDS's size.
 them). A draft pre-registration for using them is in
 `docs/method/proposals/classcond_preregistration_DRAFT.md`. It is **not committed**; the
 adviser decides.
+
+### 2026-10-15 - Planning figures reconciled; members alone (descriptive)
+
+Prompted by the read-only critique of `14_adviser_update_95b.md`.
+
+**Class-conditional planning simulation, one run** (`scripts/classcond_power_95b.py` →
+`results/method/x95b/classcond/planning_simulation.json`; seed 7, 600 calibration draws of 583
+images from Session E's opened test predictions, models held fixed, fold dependence ignored,
+so optimistic):
+
+| Per-class target (δ/3, grid 0.85 → 0.50) | Fold certifies Abnormal | Predicted-Abnormal coverage: mean with zeros (when certified) | Overall coverage | Power, 10 folds: bar 0 / bar 20% |
+| --- | --- | --- | --- | --- |
+| 95% | 0.03 | 1.9% (64%) | 32% | 0.00 / 0.00 |
+| 90% | **0.64** | **47%** (74%) | 72% | **0.73** / **0.24** |
+
+* The 2026-10-14 entry's "0.60, with 43% of predicted-Abnormal images accepted" came from a
+  separate run with other draws. The figures above replace it; the committed script is the
+  reference. The table of the 2026-10-14 entry (0.00-0.09) also came from separate runs and
+  varies by about ±0.01-0.04 between runs; its reading does not change.
+
+**Each SMIDS member alone on Session E's folds** (`scripts/members_95b.py` →
+`results/method/x95b/smidsB_members.csv`; same calibration splits and LTT rule; not a
+pre-registered test):
+
+| System | LTT certified coverage (folds certifying nothing) | Full-coverage accuracy |
+| --- | --- | --- |
+| AniFA | 52.3% (2) | 87.63% |
+| Kılıç-SVM-8 | 56.2% (4) | 90.82% |
+| Ilhan & Serbes, plain | 73.4% (0) | 90.31% |
+| Ilhan & Serbes, 8-view | 80.1% (0) | 90.86% |
+| **T\*** | **81.7% (0)** | **91.09%** |
+
+* Most of T\*'s +29.4 pts over AniFA is available from Ilhan & Serbes alone (8-view: 80.1%).
+  Pooling vs the best single member was not tested.
+
+**GPU hours used** (not logged by the sessions; from the first and last output timestamps in
+the Kaggle zips, so lower bounds): C ≥ 1.0 h, D ≥ 2.7 h, E ≥ 7.7 h; together ≥ 11.4 of the
+16 approved T4 hours.
