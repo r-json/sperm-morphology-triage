@@ -1437,3 +1437,33 @@ def test_gpu95b_sessions_cpu_smoke_and_smids_analysis(tiny_project, tiny_spec, m
         "G2 form (descriptive)",
     }
     assert "leakage_alarm" in res["check_95_full_coverage"]
+
+
+def test_class_conditional_ltt_certifies_each_predicted_class_separately():
+    from spermtriage.method.classcond95b import certify_classcond, classcond_thresholds
+
+    rng = np.random.default_rng(0)
+
+    def block(c, n, score, acc):
+        y = np.full(n, c)
+        right = rng.random(n) < acc
+        pred = np.where(right, c, (c + 1) % 3)
+        p = np.full((n, 3), (1 - score) / 2)
+        p[np.arange(n), pred] = score
+        return p, y
+
+    # Class 0: many confident, accurate predictions; class 1: too few confident ones to pass
+    # the first step at delta/3; class 2: confident and accurate.
+    parts = [block(0, 300, 0.97, 0.995), block(1, 40, 0.97, 0.99), block(2, 300, 0.97, 0.995)]
+    p = np.concatenate([q for q, _ in parts])
+    y = np.concatenate([t for _, t in parts])
+    thr = classcond_thresholds(p.max(1), p.argmax(1), p.argmax(1) == y, 3, delta_split="union")
+    assert np.isfinite(thr[0].threshold) and np.isfinite(thr[2].threshold)
+    assert np.isinf(thr[1].threshold)  # too few predicted-1 images: class 1 is fully referred
+    res = certify_classcond(p, y, p, y, delta_split="union")
+    assert res["pred1_certified_nothing"] and res["pred1_n_accepted"] == 0
+    assert res["pred0_coverage"] > 0.9 and res["coverage"] < 1
+    per = certify_classcond(p, y, p, y, delta_split="per_class")
+    assert per["coverage"] >= res["coverage"]  # delta per class is never stricter
+    with pytest.raises(ValueError):
+        classcond_thresholds(p.max(1), p.argmax(1), p.argmax(1) == y, 3, delta_split="bad")

@@ -634,3 +634,66 @@ C (≈ 590 images), applied once to the test fold.
   Abnormal cells average about 94.2% accuracy, below 95%. Any triage claim must say so.
 * **Certifying each class separately** was not pre-registered. It would need about 590
   calibration images per class.
+
+### 2026-10-14 - Corrections to earlier log entries (found by the critique of 13)
+
+Earlier entries are not edited; corrections are recorded here.
+
+* **The "within δ" argument (Z2 entry; Session E entry) was wrong.**
+  * δ bounds the probability that the *population* accepted error exceeds 5%. It does not
+    predict how many folds land below 95% on realised accuracy.
+  * The Session E fold r1f1 (466/492 = 94.7%) is consistent with test-sampling noise: at a
+    true error of exactly 5%, 26 or more errors in 492 occur with probability ≈ 0.41.
+  * The same applies to the Z2 folds at 94.46% and 94.96%. Neither is evidence about δ.
+* **Session E calibration splits** had 581-585 images per fold, not "≈ 590" (twin purging and
+  stratification).
+* **"Accepted Abnormal cells average about 94.2%" (Session E entry)** is a point estimate:
+  pooled 2,039/2,165 = 94.18%; fold range 89.9-97.2%; 9 of 15 folds below 95%; corrected-t
+  95% interval of the fold mean 91.8-96.7%.
+* **C0a.** "The leak barely moved AniFA's certificate (−0.2 pts)" holds for SGR only. Under
+  LTT it moved 47.6 → 44.3%.
+
+### 2026-10-14 - EXPLORATORY: class-conditional certificate on Session E's (opened) splits
+
+**What was run.**
+* Code: `classcond95b.py`, `scripts/classcond_95b.py`; results in `results/method/x95b/classcond/`.
+* T\* is exactly as confirmed. The script first asserts that it reproduces every fold's
+  confirmed marginal LTT coverage.
+* **Rule:** LTT (α = 0.05, grid 0.95 → 0.50) run separately on the calibration images of each
+  *predicted* class.
+  * union bound: δ/3 per class (simultaneous guarantee);
+  * sensitivity variant: δ per class.
+
+**Results** (15 folds):
+
+| Rule | Overall coverage | Predicted Normal | Predicted Abnormal | Predicted Non-sperm |
+| --- | --- | --- | --- | --- |
+| Union bound | 31.6 ± 4.3% | 3.2% coverage, 14 folds certify nothing | **0.0%, 15 folds certify nothing** | 93.9% |
+| δ per class | 36.2% | 13.8%, 12 folds certify nothing | **0.0%, 15 folds certify nothing** | 96.7% |
+
+Pooled accepted accuracy: 98.5% (union bound), 97.9% (δ per class).
+
+**Diagnosis.**
+* About 191 calibration images per fold are predicted Abnormal, of which only about 39 reach
+  λ = 0.95 (80 error-free needed at δ/3).
+* Testing each λ alone certifies Abnormal in 1 of 15 folds (λ 0.89).
+
+**Planning simulation** (resampling Session E's test predictions; probability that a fold
+certifies Abnormal at 95%):
+
+| Calibration split | Grid start 0.95 | Grid start 0.85 |
+| --- | --- | --- |
+| 25% | 0.00 | 0.04 |
+| 40% | 0.01 | 0.05 |
+| 50% | 0.09 | 0.06 |
+
+At a 90% per-class target (25% split, grid start 0.85), the probability is 0.60, with 43% of
+predicted-Abnormal images accepted.
+
+**Reading.** A per-class 95% certificate for Abnormal is not attainable with this classifier
+at SMIDS's size.
+
+**Repeats 3-4.** `smids/seeds20251030-34` repeats 3-4 are still unused (no output contains
+them). A draft pre-registration for using them is in
+`docs/method/proposals/classcond_preregistration_DRAFT.md`. It is **not committed**; the
+adviser decides.
