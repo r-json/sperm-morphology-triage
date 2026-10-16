@@ -218,5 +218,8 @@ models/weights/
 results/**/_parts/
 *.bundle
 
-# Local agent learning notes (machine-local; never commit)
-.claude/learning/
+# Local agent and editor configuration (machine-local; never commit)
+.claude/
+.cursor/
+.kiro/
+CLAUDE.md

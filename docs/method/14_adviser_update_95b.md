@@ -39,27 +39,31 @@ Per fold of ≈ 589 images: ≈ 482 accepted (≈ 17 wrong), ≈ 108 referred.
 
 ## 3. The per-class caveat and the exploratory result
 
-* **Abnormal is the weak spot** (descriptive). 126 of 253 accepted errors are true Abnormal,
-  110 of them accepted as Normal, and Abnormal is referred more often (25.8% vs 18.5%). A
-  "% normal forms" figure from accepted images would read high; expert reading of referrals
-  fixes the referral imbalance, not the accepted errors.
+* **Abnormal is the weak spot** (confirmed rule; descriptive). Accepted true-Abnormal
+  accuracy is 94.2%, and Abnormal is referred more often (25.8% vs 18.5%). A "% normal
+  forms" figure from accepted images would read high; expert reading of referrals fixes the
+  referral imbalance, not the accepted errors.
 * **Exploratory, on Session E's opened splits.** A class-conditional LTT (one threshold per
   *predicted* class; same α and grid; δ/3 per class by the union bound, δ per class as a
   sensitivity check) certified **Abnormal in 0 of 15 folds** and predicted Normal in 1.
   Coverage fell to 31.6% (36.2%), mostly Non-sperm. About 191 calibration images per fold
   are predicted Abnormal; about 39 reach 0.95, where 80 error-free are needed.
-* **Limitation: it does not protect true Abnormal images.** The 32 true Abnormal images it
-  still accepted (pooled, union bound) came in under other labels, so all 32 were wrong:
-  29 as Non-sperm, discarded unseen, and 3 as Normal. A guarantee per predicted label says
-  nothing about the true class that matters clinically.
+* **Limitation: true Abnormal images accepted under another label** (pooled over 15 folds):
+  * *Confirmed marginal rule (the one the paper claims):* 126 accepted wrongly (8.4 per
+    fold), **110 of them as Normal**, 16 as Non-sperm; half of all 253 accepted errors, and
+    no one reviews them.
+  * *Exploratory class-conditional rule (union bound):* 32 accepted, all wrong by
+    construction, since no predicted-Abnormal image was accepted: 29 as Non-sperm,
+    discarded unseen, and 3 as Normal. A guarantee per predicted label says nothing about
+    the true class.
 * **Planning simulation** (models fixed, opened data; optimistic). At 95%, a fold certifies
   Abnormal with probability ≤ 0.09, even with half of each training fold for calibration.
   At 90% (25% split; grid from 0.85, chosen on these data), the probability is 0.64.
 
 ## 4. Decisions needed
 
-1. **Class-conditional confirmation on SMIDS repeats 3-4.** The draft is in `proposals/`
-   (not committed).
+1. **Class-conditional confirmation on SMIDS repeats 3-4.** The draft is kept outside the
+   repository (`~/Documents/sperm-triage-drafts/`) and is unregistered.
    * *Options:*
      * 95%: power ≈ 0.
      * 90% per *predicted* label: power ≈ 0.73 for any Abnormal coverage, ≈ 0.24 for

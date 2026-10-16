@@ -273,27 +273,32 @@ label. Results are in `results/method/x95b/classcond/`; the code is `classcond95
   90% figures were reconciled on 2026-10-15 in one run (`scripts/classcond_power_95b.py` →
   `classcond/planning_simulation.json`); an earlier separate run gave 0.60 and 43%.
 
-**Limitation: true Abnormal images are not protected** (descriptive; accepted images by
-true × predicted label, pooled over 15 folds, in `classcond_summary.json`):
+**Limitation: true Abnormal images accepted under another label** (descriptive; true
+Abnormal images, 2,916 in all, pooled over 15 folds; accepted images by true × predicted
+label are in `classcond_summary.json`):
 
-| Rule | True Abnormal accepted | as Normal | as Non-sperm | Correct |
+| Rule | Accepted | Wrong, as Normal | Wrong, as Non-sperm | Wrong in total (per fold) |
 | --- | --- | --- | --- | --- |
-| Union bound, δ/3 | 32 of 2,916 | 3 | 29 | 0 |
-| δ per class | 53 of 2,916 | 10 | 43 | 0 |
+| **Marginal LTT (confirmed; the rule the paper claims)** | 2,165 | **110** | 16 | **126 (8.4)** |
+| Class-conditional, union bound δ/3 (exploratory) | 32 | 3 | 29 | 32 (2.1) |
+| Class-conditional, δ per class (exploratory) | 53 | 10 | 43 | 53 (3.5) |
 
-* Every accepted true-Abnormal image is wrong by construction: no predicted-Abnormal image
-  was accepted, so a true Abnormal image can only be accepted under another label.
-* The substantive point is where they went. Most were accepted as Non-sperm (union bound:
-  29, above that fold's Non-sperm threshold, median 0.67), so they would be discarded with
-  no review. A few were accepted as Normal (union bound: 3, above that fold's Normal
-  threshold, median 0.93).
-* A per-*predicted*-label guarantee therefore says nothing about the clinically important
-  true class. This belongs in the paper as a limitation.
+* **Confirmed rule.** 126 true Abnormal images were accepted wrongly, 110 of them as Normal
+  (about 7 per fold). They are half of all 253 wrongly accepted images, and no one reviews
+  them. Abnormal cells passed as Normal is the failure that matters most for triage, and
+  it pushes a "% normal forms" figure upward.
+* **Exploratory class-conditional rule.** Every accepted true-Abnormal image is wrong by
+  construction: no predicted-Abnormal image was accepted, so a true Abnormal image can only
+  be accepted under another label. Most went to Non-sperm (union bound: 29, above that
+  fold's Non-sperm threshold, median 0.67), where they would be discarded with no review;
+  a few went to Normal (union bound: 3, above that fold's Normal threshold, median 0.93).
+  A per-*predicted*-label guarantee says nothing about the true class.
+* Both belong in the paper as limitations; the confirmed-rule figures come first.
 
 **Conclusion.** A per-class 95% certificate for Abnormal is not attainable with this
 classifier and SMIDS's size. A draft pre-registration is in
-`docs/method/proposals/classcond_preregistration_DRAFT.md`. It is not committed, and the
-researcher's suggested default is not to run it (§7).
+`~/Documents/sperm-triage-drafts/classcond_preregistration_DRAFT.md`, outside the repository.
+It is unregistered, and the researcher's suggested default is not to run it (§7).
 
 ## 7. Open options and decisions
 
@@ -301,7 +306,8 @@ See `14_adviser_update_95b.md`. The researcher's decisions of 2026-10-16, pendin
 adviser's sign-off:
 * **No further experiments in this round.**
 * **Class-conditional confirmation: not run.** At 95% per class its power is ≈ 0, and it
-  would spend SMIDS's last unused partition. The draft stays uncommitted, and repeats 3-4 of
+  would spend SMIDS's last unused partition. The draft is kept outside the repository,
+  unregistered (`proposals/README.md` says where), and repeats 3-4 of
   `smids/seeds20251030-34` stay unused.
 * **External validation of N2 alone: future work, with no new runs.** No candidate dataset
   is a clean match (14, annex).

@@ -763,3 +763,18 @@ pooled over 15 folds:
 * All are wrong by construction, because no predicted-Abnormal image was accepted.
 * Most went to Non-sperm, where they would be discarded with no review.
 * This is recorded as a limitation (`13_results_95b.md` §6).
+
+### 2026-10-16 - Limitation stated for the confirmed rule; draft moved out of the repository
+
+* **Limitation, confirmed rule** (`13_results_95b.md` §6, `14_adviser_update_95b.md` §3).
+  Under the confirmed marginal LTT rule, 126 true Abnormal images were accepted wrongly,
+  pooled over 15 folds (8.4 per fold): 110 as Normal and 16 as Non-sperm. It is reported
+  first, beside the exploratory class-conditional figures above (32 and 53). Each figure is
+  labelled with its rule. These are the Session E numbers already in 13 §1; nothing was
+  recomputed.
+* **Draft pre-registration moved.** `classcond_preregistration_DRAFT.md`, never committed,
+  was moved unchanged (same SHA-256, `21257e1e…`) to `~/Documents/sperm-triage-drafts/`, outside
+  the repository. It stays unregistered. `proposals/README.md` records where it is. The
+  earlier log entries that name its old path are left as written.
+* **Repository hygiene.** `.claude/`, `.cursor/`, `.kiro/` and `CLAUDE.md` are git-ignored.
+  From now on, files are staged by name; `git add -A` is not used in this repository.
