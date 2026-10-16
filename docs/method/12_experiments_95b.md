@@ -735,3 +735,31 @@ pre-registered test):
 **GPU hours used** (not logged by the sessions; from the first and last output timestamps in
 the Kaggle zips, so lower bounds): C ≥ 1.0 h, D ≥ 2.7 h, E ≥ 7.7 h; together ≥ 11.4 of the
 16 approved T4 hours.
+
+### 2026-10-16 - Researcher's decisions (pending the adviser's sign-off); round closed
+
+**Decisions.**
+1. **No further experiments in this round.**
+2. **The class-conditional confirmation is not run.** At 95% per class its power is ≈ 0, and
+   it would spend SMIDS's last unused partition. The draft
+   (`proposals/classcond_preregistration_DRAFT.md`) stays uncommitted, and repeats 3-4 of
+   `smids/seeds20251030-34` stay unused.
+3. **The SMIDS triage claim is a property of the certified rule, not a fusion advantage.**
+   Ilhan & Serbes 8-view alone certified 80.1% against T\*'s 81.7% on the same folds
+   (descriptive, 2026-10-15 entry), and the pool vs its best single member was not tested.
+4. **External validation of N2 alone is future work, with no new runs.**
+
+**Descriptive breakdown added to the exploratory class-conditional analysis.**
+`classcond95b.certify_classcond` and `scripts/classcond_95b.py` now also record accepted
+images by true × predicted label (`acc_true{t}_pred{c}`; pooled in `classcond_summary.json`).
+All earlier columns and values are unchanged (checked). True Abnormal images accepted,
+pooled over 15 folds:
+
+| Rule | Accepted | as Normal | as Non-sperm | Correct |
+| --- | --- | --- | --- | --- |
+| Union bound, δ/3 | 32 | 3 | 29 | 0 |
+| δ per class | 53 | 10 | 43 | 0 |
+
+* All are wrong by construction, because no predicted-Abnormal image was accepted.
+* Most went to Non-sperm, where they would be discarded with no review.
+* This is recorded as a limitation (`13_results_95b.md` §6).

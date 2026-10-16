@@ -1463,6 +1463,11 @@ def test_class_conditional_ltt_certifies_each_predicted_class_separately():
     res = certify_classcond(p, y, p, y, delta_split="union")
     assert res["pred1_certified_nothing"] and res["pred1_n_accepted"] == 0
     assert res["pred0_coverage"] > 0.9 and res["coverage"] < 1
+    cells = [res[f"acc_true{t}_pred{c}"] for t in range(3) for c in range(3)]
+    assert sum(cells) == res["n_accepted"]
+    assert all(res[f"acc_true{t}_pred1"] == 0 for t in range(3))  # nothing accepted as 1
+    # A true-1 image can only be accepted under another label, so it is always an error.
+    assert res["true1_n_correct"] == 0
     per = certify_classcond(p, y, p, y, delta_split="per_class")
     assert per["coverage"] >= res["coverage"]  # delta per class is never stricter
     with pytest.raises(ValueError):

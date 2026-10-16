@@ -98,4 +98,8 @@ def certify_classcond(
                 float(ok_te[acc & mt].mean()) if (acc & mt).any() else math.nan
             ),
         }
+    # Accepted images by (true, predicted) label: where accepted errors go.
+    for t in range(k):
+        for c in range(k):
+            out[f"acc_true{t}_pred{c}"] = int((acc & (y_te == t) & (pr_te == c)).sum())
     return out

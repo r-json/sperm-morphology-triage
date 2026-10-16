@@ -12,6 +12,23 @@
   "coverage_max": 0.8862478777589134,
   "folds_certifying_nothing_at_all": 0,
   "pooled_accepted_accuracy": 0.964968152866242,
+  "accepted_confusion_true_x_pred": [
+   [
+    2360,
+    87,
+    2
+   ],
+   [
+    110,
+    2039,
+    16
+   ],
+   [
+    3,
+    35,
+    2570
+   ]
+  ],
   "predicted Normal": {
    "coverage_mean": 0.8024795859027473,
    "folds_certifying_nothing": 0,
@@ -56,6 +73,23 @@
   "coverage_max": 0.466893039049236,
   "folds_certifying_nothing_at_all": 0,
   "pooled_accepted_accuracy": 0.9846043680630147,
+  "accepted_confusion_true_x_pred": [
+   [
+    93,
+    0,
+    11
+   ],
+   [
+    3,
+    0,
+    29
+   ],
+   [
+    0,
+    0,
+    2657
+   ]
+  ],
   "predicted Normal": {
    "coverage_mean": 0.032,
    "folds_certifying_nothing": 14,
@@ -100,6 +134,23 @@
   "coverage_max": 0.5721561969439728,
   "folds_certifying_nothing_at_all": 0,
   "pooled_accepted_accuracy": 0.979381443298969,
+  "accepted_confusion_true_x_pred": [
+   [
+    413,
+    0,
+    12
+   ],
+   [
+    10,
+    0,
+    43
+   ],
+   [
+    1,
+    0,
+    2722
+   ]
+  ],
   "predicted Normal": {
    "coverage_mean": 0.13847927708206306,
    "folds_certifying_nothing": 12,

@@ -22,16 +22,20 @@ This document answers the 95b brief.
 * **Revision of 2026-10-14.** After a read-only critique (§8), wording that claimed more
   than its test was corrected, missing comparisons were added, and one wrong argument was
   replaced. No number changed.
+* **Revision of 2026-10-16.** The SMIDS triage result is stated as a property of the
+  certified rule, not a fusion advantage (§1, §5). The Abnormal limitation of the
+  class-conditional rule is stated (§6). The researcher's decisions, pending the adviser's
+  sign-off, are in §7.
 
 ## 1. Answer
 
 | | HuSHeM (216 images) | SMIDS (2,947 images) |
 | --- | --- | --- |
 | **≥ 95% at full coverage?** | **Not reached.** S\* = 93.98%, 13.0 errors per repeat (95% allows 10.8). The 95% interval [90.3, 97.6] does not exclude 95%; the pre-registered one-sided lower bound is 91.0% | **No.** T\* = 91.09%, 95% interval [89.7, 92.5]. No leakage alarm |
-| **≥ 95% as certified triage?** | **Not certifiable with a per-fold held-out calibration split.** 25-26 clean held-out images per fold (test folds have 43-44), against ≥ 59 error-free accepted images for LTT (≥ 90 for SGR at this size). Nothing certified in any fold. Cross-fitted designs were not tried | **Yes, for all classes together; not per class** (accepted true-Abnormal images: 94.2%). LTT certifies a threshold in every fold (δ = 0.05 per fold). At that threshold T\* accepted 81.7% of test images on average (SD 3.4 over 15 folds; range 76.1-88.6; 95% interval for the mean ≈ 77.6-85.7) and referred the rest to an expert. Pooled accuracy on accepted images: 96.5% (descriptive) |
+| **≥ 95% as certified triage?** | **Not certifiable with a per-fold held-out calibration split.** 25-26 clean held-out images per fold (test folds have 43-44), against ≥ 59 error-free accepted images for LTT (≥ 90 for SGR at this size). Nothing certified in any fold. Cross-fitted designs were not tried | **Yes, for all classes together; not per class** (accepted true-Abnormal images: 94.2%). LTT certifies a threshold in every fold (δ = 0.05 per fold). At that threshold T\* accepted 81.7% of test images on average (SD 3.4 over 15 folds; range 76.1-88.6; 95% interval for the mean ≈ 77.6-85.7) and referred the rest to an expert. Pooled accuracy on accepted images: 96.5% (descriptive). **This is a property of the certified rule, not a fusion advantage:** Ilhan & Serbes 8-view alone certified 80.1% on the same folds (descriptive), and the pool vs its best single member was not tested (§5) |
 | Pre-registered primary test | S\* vs F1 on set B (F1 = 92.05%): +1.93 pts, p = 0.18. **Not significant** | LTT certified coverage, T\* − AniFA alone on the same folds and calibration splits: **+29.4 pts** (95% interval ≈ +2.8 to +56; median +22.1; T\* ahead in 15 of 15 folds), **p = 0.033** |
 | Pre-registered secondary tests (Holm) | S\* vs B: +1.11 pts, p 0.40. S\* vs AniFA: +6.84 pts, Holm p 0.024 | Full-coverage accuracy T\* vs AniFA: +3.46 pts, Holm p 3.3 × 10⁻⁶. SGR coverage T\* vs AniFA: +37.6 pts, Holm p 0.017 |
-| Same folds, descriptive | F1 92.05%; B (G2) 92.87%; N2 alone 94.45% (post-hoc, §5) | AniFA: LTT 52.3% (2 folds certify nothing), SGR 31.9%. T\*: SGR 69.6% (1 fold certifies nothing). F1 form: LTT 80.4%, accuracy 90.43%. G2 form: LTT 82.3%, accuracy 91.21% |
+| Same folds, descriptive | F1 92.05%; B (G2) 92.87%; N2 alone 94.45% (post-hoc, §5) | AniFA: LTT 52.3% (2 folds certify nothing), SGR 31.9%. T\*: SGR 69.6% (1 fold certifies nothing). F1 form: LTT 80.4%, accuracy 90.43%. G2 form: LTT 82.3%, accuracy 91.21%. Ilhan & Serbes alone: 8-view LTT 80.1%, accuracy 90.86%; plain LTT 73.4%, accuracy 90.31% |
 
 **Earlier figures** (other folds and protocols; not comparable with the row above):
 * HuSHeM: F1 91.5% and G2 92.2% on set A.
@@ -85,7 +89,8 @@ This document answers the 95b brief.
 * 89.3% of Non-sperm objects are discarded with no review.
 
 **Class-conditional certification was explored and is not feasible at this data size**
-(exploratory, §6).
+(exploratory, §6). It also does not protect true Abnormal images: those it accepted came in
+under other labels and were all wrong (§6).
 
 ## 2. Everything tried
 
@@ -102,7 +107,7 @@ Every step was pre-registered. Screens on analysed folds are not claims.
 | N3 | Mask-guided two-stream ResNet-18 | same | screen | member 87.0%; pool +0.19 pts | Not promoted |
 | D | HuSHeM set B, S\* = B + N2 | set B (25 folds) | confirmatory | 93.98%; vs F1 +1.93 pts, p 0.18 | 95% not reached |
 | D′ | Replication of N2's promotion: S\* vs B on set B | set B | confirmatory (secondary) | +1.11 pts, p 0.40; better in 3 of 5 repeats (2 tied) | Would not meet the promotion rule again |
-| E | SMIDS certified triage of T\*, 25% calibration split | SMIDS set B (15 folds) | confirmatory | LTT 81.7% vs AniFA 52.3%, p 0.033 | **Triage 95% reached for all classes together; not per class** |
+| E | SMIDS certified triage of T\*, 25% calibration split | SMIDS set B (15 folds) | confirmatory | LTT 81.7% vs AniFA 52.3%, p 0.033 | **Triage 95% reached for all classes together; not per class.** A property of the certified rule, not a fusion advantage (§5) |
 | CC | Class-conditional LTT (per predicted class) | Session E splits (opened) | exploratory | Abnormal never certified (§6) | No pre-registration proposed as designed |
 
 **Not run** (reasons in `12_experiments_95b.md`):
@@ -219,7 +224,8 @@ Each step followed a rule written before its 95b numbers were computed.
   alone was AniFA 52.3%, Kılıç-SVM-8 56.2%, Ilhan & Serbes plain 73.4% and **Ilhan & Serbes
   8-view 80.1%** (no fold certifying nothing), against T\*'s 81.7%. Most of the +29.4 pts
   over AniFA is therefore available from Ilhan & Serbes alone; pooling vs the best single
-  member was not tested.
+  member was not tested. **The claim for the paper is therefore a certified triage rule,
+  not that fusion certifies more.**
 * **Not clinical validation.** This is research software, not a diagnostic device. The
   desktop application runs the main study's MobileNetV3, and no 95b result applies to it.
   Another laboratory would need at least an expert-labelled calibration split of its own and
@@ -267,18 +273,40 @@ label. Results are in `results/method/x95b/classcond/`; the code is `classcond95
   90% figures were reconciled on 2026-10-15 in one run (`scripts/classcond_power_95b.py` →
   `classcond/planning_simulation.json`); an earlier separate run gave 0.60 and 43%.
 
+**Limitation: true Abnormal images are not protected** (descriptive; accepted images by
+true × predicted label, pooled over 15 folds, in `classcond_summary.json`):
+
+| Rule | True Abnormal accepted | as Normal | as Non-sperm | Correct |
+| --- | --- | --- | --- | --- |
+| Union bound, δ/3 | 32 of 2,916 | 3 | 29 | 0 |
+| δ per class | 53 of 2,916 | 10 | 43 | 0 |
+
+* Every accepted true-Abnormal image is wrong by construction: no predicted-Abnormal image
+  was accepted, so a true Abnormal image can only be accepted under another label.
+* The substantive point is where they went. Most were accepted as Non-sperm (union bound:
+  29, above that fold's Non-sperm threshold, median 0.67), so they would be discarded with
+  no review. A few were accepted as Normal (union bound: 3, above that fold's Normal
+  threshold, median 0.93).
+* A per-*predicted*-label guarantee therefore says nothing about the clinically important
+  true class. This belongs in the paper as a limitation.
+
 **Conclusion.** A per-class 95% certificate for Abnormal is not attainable with this
 classifier and SMIDS's size. A draft pre-registration is in
-`docs/method/proposals/classcond_preregistration_DRAFT.md` (not committed; adviser
-decision).
+`docs/method/proposals/classcond_preregistration_DRAFT.md`. It is not committed, and the
+researcher's suggested default is not to run it (§7).
 
 ## 7. Open options and decisions
 
-See `14_adviser_update_95b.md`. In short:
-* **External validation of N2 alone.** A named external dataset is needed; candidates are
-  in 14.
-* **Class-conditional certification.** Infeasible at 95% as designed (§6); options are in
-  the draft.
+See `14_adviser_update_95b.md`. The researcher's decisions of 2026-10-16, pending the
+adviser's sign-off:
+* **No further experiments in this round.**
+* **Class-conditional confirmation: not run.** At 95% per class its power is ≈ 0, and it
+  would spend SMIDS's last unused partition. The draft stays uncommitted, and repeats 3-4 of
+  `smids/seeds20251030-34` stay unused.
+* **External validation of N2 alone: future work, with no new runs.** No candidate dataset
+  is a clean match (14, annex).
+
+Still open for the adviser:
 * **Expert review** of the SMIDS label-noise cases and the 40-error taxonomy (brief §7.5).
 * **Which system is "the method"** for the paper; the comparator; the deployment cost; the
   application/method mismatch.

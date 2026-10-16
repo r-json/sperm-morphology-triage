@@ -65,6 +65,9 @@ def main() -> None:
                 f"true{c}_n_accepted": int((acc & mt).sum()),
                 f"true{c}_n_correct": int((acc & mt & ok_t).sum()),
             }
+        for t in range(k):
+            for c in range(k):
+                marg_row[f"acc_true{t}_pred{c}"] = int((acc & (y[te] == t) & (pr_te == c)).sum())
         rows.append({"repeat": r, "fold": f, **marg_row})
         for split in ("union", "per_class"):
             res = cc.certify_classcond(p_cal, y[cal], p_te, y[te], delta_split=split)
@@ -90,6 +93,9 @@ def main() -> None:
                 sum(g[f"pred{c}_n_correct"].sum() for c in range(k)) / max(g.n_accepted.sum(), 1)
             ),
         }
+        s["accepted_confusion_true_x_pred"] = [
+            [int(g[f"acc_true{t}_pred{c}"].sum()) for c in range(k)] for t in range(k)
+        ]
         for c, nm in enumerate(names):
             na, nc = g[f"pred{c}_n_accepted"], g[f"pred{c}_n_correct"]
             ta, tc = g[f"true{c}_n_accepted"], g[f"true{c}_n_correct"]
