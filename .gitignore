@@ -223,3 +223,6 @@ results/**/_parts/
 .cursor/
 .kiro/
 CLAUDE.md
+
+# Large local archives (weights tarballs); never commit
+*.tar.gz
