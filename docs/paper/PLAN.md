@@ -58,8 +58,8 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
 | 0 Set up | done |
 | 1 Code review | done (`docs/review/CODE_REVIEW.md`; fixes in 6ad6a81) |
 | 2 Reorganization | done (`docs/review/REORG_PLAN.md`, `results/INDEX.md`) |
-| 3 Decision (stop for user) | waiting for the user (`docs/paper/DECISION.md`, recommends D) |
-| 4 Results | - |
+| 3 Decision (stop for user) | **D chosen** 2026-11-08 (`docs/paper/DECISION.md`); adviser sign-off pending |
+| 4 Results | next |
 | 5 Numbers | - |
 | 6 Chapters | - |
 | 7 Build and check | blocked on LaTeX install |
@@ -88,5 +88,7 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
 
 ## Next step
 
-Waiting for the user's choice in `docs/paper/DECISION.md` (A, B, C or D; D recommended) and
-approval to remove `docs/legacy/`. Do not start Phase 4 before the reply.
+Phase 4: pre-register the post-hoc analyses in EXPERIMENTS.md (minimum-n curve,
+sensitivities M1/m1/m2, near-duplicate certificate check, x95b intervals from code, T* vs
+best member descriptive), then run them into `results/paper-v1/`. `docs/legacy/` removed
+(approved).

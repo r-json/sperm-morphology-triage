@@ -1,5 +1,8 @@
 # Which paper to write (Phase 3)
 
+**Decision (2026-11-08): D**, chosen by the researcher (Arjay N. Rosel). Adviser sign-off
+(decision 3 of `docs/method/14`) is still pending.
+
 2026-11-08. Venue: IEEE conference (`IEEEtran`), 6 pages + references. Inputs:
 `docs/review/CODE_REVIEW.md`, `docs/method/10` (framing brief) and `14` (adviser update,
 decision 3 = this decision), `docs/research/02`. Every number below is from those files or

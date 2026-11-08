@@ -61,3 +61,4 @@ scripts/check_paper.sh                                                          
 | Step | Commit | CI |
 | --- | --- | --- |
 | `results/INDEX.md` (5), `.gitignore` `*.tar.gz` (10) | see `git log -- results/INDEX.md` | ruff, format, mypy green; no code changed, so pytest was not rerun |
+| Remove `docs/legacy/` (1), approved by the user 2026-11-08 | see `git log -- docs/legacy` | no code changed |

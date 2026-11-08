@@ -45,7 +45,7 @@ All notable changes to this project are documented here. The format follows
 - Committed dataset copies (about 14,000 images); data are now downloaded and hash-verified.
 - The legacy notebook and PyQt5 GUI, partly adapted from an unlicensed third-party project
   (see NOTICE.md); they remain in git history at `fa4ada5`.
-- Superseded helper docs and scripts, moved to `docs/legacy/`.
+- Superseded helper docs and scripts (were in `docs/legacy/`; removed 2026-11-08, still in git history at `fa4ada5`).
 - Results with no producing run: MobileNet/GoogleNet results and precision/recall/F1 values.
 - Claims of features that were not implemented: grid search, ablation, significance tests
   and ensembling.
