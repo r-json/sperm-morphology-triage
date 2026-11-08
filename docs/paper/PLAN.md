@@ -56,8 +56,8 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
 | Phase | Status |
 | --- | --- |
 | 0 Set up | done |
-| 1 Code review | next |
-| 2 Reorganization | - |
+| 1 Code review | done (`docs/review/CODE_REVIEW.md`; fixes in 6ad6a81) |
+| 2 Reorganization | next |
 | 3 Decision (stop for user) | - |
 | 4 Results | - |
 | 5 Numbers | - |
@@ -71,7 +71,22 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
 - Author emails (user).
 - Pending adviser sign-off on the four x95b decisions (`docs/method/14` section 4).
 
+## Carried from Phase 1 into Phases 3-5 (depending on the chosen paper)
+
+| ID | Item | Where it lands |
+| --- | --- | --- |
+| C1 | TS result: cite the paired t on the mean; state that TS raised per-image NLL on most SMIDS FT images | Ch. 4 RQ2 |
+| C2 | SGR coverage with both denominators (5 folds / certified folds) | Ch. 4, abstract |
+| C3 | "free of pixel-identical duplicates", near-duplicate count and re-scored sensitivity (post-hoc, no training) | Ch. 3, 4; Phase 4 |
+| M1 | One corrected-t convention for the whole paper; report the other as sensitivity (x95b primary p 0.033 -> 0.054) | DECISION.md |
+| M2 | T fitted on the early-stopping split: sensitivity row (T on calib / cross-fitted) | Phase 4 |
+| M3, M4 | AniFA v1 unpurged; canonicalization vs shape attribution (paired test on existing predictions) | Only if AniFA is in scope |
+| M5 | HuSHeM cross-fitted SGR is descriptive only | Ch. 4 |
+| M6 | Released app ships MobileNetV3 fold 0 + SGR, not T*/LTT | Data and code availability |
+| m1, m2 | x95b grid conditional; delta split over forms (14/15 folds) | Ch. 4 |
+| m3 | Emit the x95b CIs from code | Phase 5 |
+
 ## Next step
 
-Phase 1: research-code-audit with parallel subagents over the six areas, scoped to the
-current tree (including the x92/x95/x95b modules in `src/spermtriage/method/`).
+Phase 2: write `docs/review/REORG_PLAN.md`, then carry out the safe moves in small commits.
+Deleting tracked files (e.g. `docs/legacy/`) is asked at the Phase 3 stop.

@@ -178,3 +178,12 @@ R-17. Details are in the auditors' reports; none affects a number.
 | The HF hub `main` revision of the backbones may have changed since the runs | Compare cache snapshot hashes with the run dates |
 | `published_results.yaml` citations unverified (e.g. arXiv 2606.20438) | citation-verifier, Phase 6 |
 | The manuscript's "worst class" column may be a mean of per-fold minima | Compare with aggregate.csv `worstcls_*` |
+
+## 8. Actions taken in Phase 1
+
+| ID | Action | Commit | Number changed? |
+| --- | --- | --- | --- |
+| C1 | `evaluation.stats.signed_rank_summary`; the temperature-scaling rows carry median, share improved, rank-biserial r and a paired t on the mean (+ Holm). Test: `tests/unit/test_report_stats.py` | 6ad6a81 | No. New columns in `results/main-v2/statistical_tests.csv`. The manuscript's "-0.0097 NLL on average, p < 0.001" is supported by the paired t (Holm p = 0.0007), not by the Wilcoxon it cites; TS raised NLL on 88.3% of images |
+| C2 | `aggregate()` records the folds each mean is over and SGR coverage over certified folds only | 6ad6a81 | No. 42.7% (5 folds) stays; 53.4 +- 13.5% (4 certified folds) added |
+| M1 | `statistical_tests()` adds n_train = fitted-on images as a sensitivity (`p_fitset`, `p_fitset_holm`); the primary column is unchanged. `spermtriage report --out` writes a new version | 6ad6a81 | No. Two Holm decisions cross 0.05 under the sensitivity; the choice of primary convention goes to DECISION.md |
+| C3, M2-M6, m1-m3 | Claim wording, disclosures and post-hoc sensitivities. Scheduled for Phases 3-5, scoped by the chosen paper (`docs/paper/PLAN.md`) | - | - |
