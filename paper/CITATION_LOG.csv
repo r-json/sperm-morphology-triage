@@ -1,0 +1,30 @@
+key,chapter,claim (paraphrased),location in source,verified,checked_on
+who2021laboratory,1,Morphology assessment is part of the standard semen examination,WHO IRIS record 10665/343208 (title; manual scope),Y (record and scope; no page cited),2026-11-08
+bjorndahl2022sixth,1,Summary of the sixth edition of the WHO manual,Crossref record and title,Y (metadata),2026-11-08
+shaker2017dictionary,1;2;3,HuSHeM introduced with a dictionary-learning classifier,Crossref title and abstract,Y,2026-11-08
+shaker2018hushem,3;back,HuSHeM data set (Mendeley DOI),DataCite record,Y,2026-11-08
+ilhan2020fully,1;2;3,SMIDS introduced with a hybrid detection and classification system,Crossref title,Y,2026-11-08
+ilhan2022smids,3;back,SMIDS data set (Mendeley DOI; CC BY 4.0),DataCite record,Y,2026-11-08
+riordon2019deep,1;2,Fine-tuned CNN (transfer learning) on sperm images,Crossref title; configs/published_results.yaml,Y (title),2026-11-08
+yuzkat2021multi,1;2,Fusion of several CNNs,Crossref title,Y (title),2026-11-08
+ilhan2022sperm,1;2;3,Two-stage fine-tuned VGG16 + GoogLeNet fusion; published accuracies 92.13 / 90.87,Crossref title; published_results.yaml (via Aktas 2025 Table 7),PARTIAL (accuracies verified second-hand; check the paper's own table),2026-11-08
+spencer2022ensembled,1;2,Ensemble of deep networks for head morphology,Crossref title,Y (title),2026-11-08
+mahali2023dual,1;2,Dual-architecture fusion with an autoencoder,Crossref title,Y (title),2026-11-08
+aktas2025unveiling,1;2,Comparative evaluation of vision transformers,Crossref title,Y (title),2026-11-08
+kilic2025deep,1;2;3;4,CBAM-ResNet50 deep features with classical classifiers; best of 40 combinations reported; no separate selection described; published 96.77 / 96.08,PLOS ONE full text read 2026-10-12 (docs/method/10 section 2: Framework overview; Tables 4-5),Y,2026-11-08
+zayman2026two,2;4,Independent SMIDS duplicate audit to 2947 images; referral at fixed volume without guarantee,Crossref abstract,Y (abstract),2026-11-08
+kaufman2012leakage,2;4,Leakage inflates measured performance,Crossref title,Y (title; standard reference),2026-11-08
+kapoor2023leakage,2;4,Leakage causes irreproducible ML-based science,Crossref title,Y (title),2026-11-08
+guo2017calibration,2,Modern networks over-confident; temperature scaling,PMLR page (title; pages 1321-1330),Y (standard reference),2026-11-08
+chow1970optimum,1;2,Error-reject trade-off for an abstaining classifier,Crossref title,Y (title),2026-11-08
+geifman2017selective,1;2;3,SGR: threshold with high-probability bound on selective risk,NeurIPS proceedings page; OpenAlex,Y (standard reference; implemented in evaluation/selective.py),2026-11-08
+bates2021distribution,2,Risk-controlling prediction sets bound expected loss of set-valued predictions,Crossref title,Y (title),2026-11-08
+angelopoulos2025learn,1;2;3,Learn then Test: threshold selection as multiple testing; fixed-sequence procedure,Crossref record (Ann. Appl. Stat.),Y (standard reference; implemented),2026-11-08
+vovk2022algorithmic,2,Conformal prediction (book),Crossref record,Y,2026-11-08
+angelopoulos2023gentle,2,Introduction to conformal prediction,Crossref record,Y,2026-11-08
+lu2022fair,2,Conformal coverage across patient subgroups in medical imaging,OpenAlex/Crossref title,PARTIAL (title only; check section on subgroups),2026-11-08
+angelopoulos2024conformal,2,Conformal triage: PPV/NPV guarantees for low/high-risk groups; uncertain group,OpenAlex abstract,Y (abstract),2026-11-08
+clopper1934use,3,Clopper-Pearson binomial limit,Crossref record,Y,2026-11-08
+nadeau2003inference,3,Corrected resampled t-test,Crossref record,Y (implemented in evaluation/stats.py),2026-11-08
+bouckaert2004evaluating,3,Repeated-CV version: J = r k; df J - 1,Crossref record,Y (implemented),2026-11-08
+holm1979simple,3,Holm step-down adjustment,OpenAlex record (Scand. J. Statist. 6:65-70),Y (standard reference; implemented),2026-11-08

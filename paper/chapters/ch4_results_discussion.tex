@@ -1,0 +1,145 @@
+\section{Results and Discussion}\label{sec:results}
+
+\subsection{RQ1: Benchmark Integrity and Replication}\label{sec:rq1}
+A naive stratified five-fold split of the SMIDS release puts \LeakSmidsMeanPerFold{} test
+images per fold (SD \LeakSmidsSdPerFold) next to a pixel-identical copy in training. An
+independent audit also reduced SMIDS to \DataSmidsKept{} images~\cite{zayman2026two}. Leakage
+of this kind inflates test accuracy without any change to the model~\cite{kaufman2012leakage,kapoor2023leakage}.
+\Cref{tab:replication} compares two published pipelines with our re-implementations under
+the group-aware, nested protocol of \cref{sec:protocol}. Ilhan and Serbes's accuracy is close
+to the published value on SMIDS and slightly lower on HuSHeM. K{\i}l{\i}\c{c}'s falls well below its
+published value on both datasets. Our protocol differs from the published one in its nested
+selection, group-aware folds and deduplication, so the gap is not an error estimate for the
+original work. It does show that accuracies reported under different protocols are not
+comparable.
+
+\begin{table}[t]
+  \caption{Published accuracy and the same pipeline re-implemented under our nested,
+  group-aware protocol (range of fold-set means over the repeated partitions).
+  \verify{Ilhan \& Serbes published values against their own table; currently taken from
+  Aktas et al.'s Table 7}}
+  \label{tab:replication}
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \input{generated/tab_replication}
+\end{table}
+
+\subsection{RQ2: Certified Referral on SMIDS}\label{sec:rq2}
+\Cref{tab:certified} gives the confirmatory result. \Tstar{} auto-classified
+\meansd{\CertTstarLttCovMean}{\CertTstarLttCovSd}\% of test images (fold range
+\CertTstarLttCovMin--\CertTstarLttCovMax\%; 95\% CI \ci{\CertTstarLttCovCiLo}{\CertTstarLttCovCiHi})
+and referred the rest. Every fold certified a threshold, and the pooled accuracy of accepted
+images was \CertTstarLttAccPooled\%, against \CertTstarFullAcc\% when every image is
+classified. The certificate concerns the population, not a batch. The lowest fold accepted
+\CertWorstFoldAccepted{} images with \CertWorstFoldErrors{} errors, below the target, but a
+binomial tail of \CertWorstFoldTailP{} makes this consistent with sampling noise.
+
+\begin{table}[t]
+  \caption{SMIDS confirmatory result over \ProtoSmidsFolds{} held-out folds. Acc.: accuracy at
+  full coverage. LTT cov.: share auto-classified (mean\,$\pm$\,SD). Folds empty: folds that
+  certify nothing. Acc.\ acc.: pooled accuracy of accepted images. SGR cov.: coverage under
+  SGR. Target \ProtoTargetAcc\%, $\delta=\ProtoDelta$. No bold: no single row is claimed
+  best by a test.}
+  \label{tab:certified}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
+  \input{generated/tab_certified}
+\end{table}
+
+The pre-registered primary test found higher LTT coverage for \Tstar{} than for AniFA by
+\CertPrimaryDiff{} points (95\% CI \ci{\CertPrimaryDiffCiLo}{\CertPrimaryDiffCiHi};
+\CertPrimaryP). AniFA certified nothing in \CertAnifaLttFoldsEmpty{} folds. Under SGR the
+difference was \CertSecSgrDiff{} points (Holm-adjusted \CertSecSgrP), and at full coverage
+\CertSecFullAccDiff{} points (Holm-adjusted \CertSecFullAccP). These tests compare \Tstar{}
+with its weakest member. In an exploratory comparison with its best member, Ilhan and
+Serbes's pair alone (eight views), \Tstar{} was ahead by \ExpIlhanDiff{} points
+(\ExpIlhanP), in \ExpIlhanFoldsAhead{} of \ProtoSmidsFolds{} folds. That member alone certified
+\ExpIlhanCov\%. We therefore present the coverage as a property of the certified rule on a
+strong classifier, not as an advantage of fusion. \Cref{fig:coverage} places the certified
+operating points on the accuracy--coverage curves.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig_accuracy_coverage}
+  \caption{Accuracy of accepted SMIDS test images against coverage, pooled over the
+  \ProtoSmidsFolds{} held-out folds, when images are accepted in order of confidence. Markers:
+  mean LTT coverage and pooled accepted accuracy of each system's certified thresholds. The
+  certified points lie below the curves because each fold certifies its own threshold from
+  its calibration split alone.}
+  \label{fig:coverage}
+\end{figure}
+
+\Cref{tab:sensitivity} shows how the result depends on its conventions. The primary $p$-value
+rests on the pre-registered ratio $n_2/n_1=1/4$. With the ratio of the images the members
+were fitted on, it becomes \SensPRatioActual, so the comparison with AniFA is
+convention-dependent. If $\delta$ is split over the forms of \Tstar{} that were considered,
+coverage falls to \SensDeltaHalfCov\%, and one fold certifies nothing. A grid starting at
+0.99 reverses the comparison (\Tstar{} \SensGridTstarCov\%, AniFA \SensGridAnifaCov\%):
+fixed-sequence testing stops at its first failure, so a strict first threshold that a
+classifier rarely reaches empties the whole fold. Removing calibration images with a
+looser-hash twin in $F$ changed little at a Hamming distance of 8 or less (\SensDupEightCov\%).
+At 10 or less it removed far more images, and one fold no longer certified. Accepted
+accuracy stayed above the target in every variant.
+
+\begin{table}[t]
+  \caption{Sensitivity of the SMIDS certificate (\Tstar{} coverage, folds that certify
+  nothing) and of the primary test (\Tstar{} vs AniFA). Pre-registered; run once.}
+  \label{tab:sensitivity}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
+  \input{generated/tab_sensitivity}
+\end{table}
+
+\subsection{RQ3: Why HuSHeM Cannot Be Certified}\label{sec:rq3}
+On HuSHeM the fused system reached \HushemSstarAcc\% accuracy at full coverage (95\% CI
+\ci{\HushemSstarAccCiLo}{\HushemSstarAccCiHi}), about \HushemSstarErrors{} errors per repeat.
+That was not significantly different from the previously confirmed fusion
+(\HushemHOneDiff{} points, \HushemHOneP). Yet it certified nothing in any of the
+\HushemSstarLttEmpty{} folds. The reason is arithmetic, not model quality: a HuSHeM training
+fold leaves \MinnHushemNcalLo--\MinnHushemNcalHi{} calibration images, while certifying even
+the strictest threshold requires \MinnLtt{} accepted images without a single error
+(\cref{sec:rule}). \Cref{fig:minn} shows the same limit on SMIDS. When its calibration splits
+were subsampled to 100 images or fewer, no draw certified anything. At 150 images,
+\MinnSubOneFiftyShare\% of draws certified, with a mean coverage of \MinnSubOneFiftyCov\%. At
+400 images, \MinnSubFourHundredShare\% certified (\MinnSubFourHundredCov\%). Certified referral
+therefore needs calibration sets of several hundred images, which is a requirement for data
+collection rather than for model design.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig_min_n}
+  \caption{Certified coverage of \Tstar{} when SMIDS calibration splits are subsampled to
+  $n$ images (200 class-stratified draws per fold and size; band: 10th--90th percentile).
+  Dashed: share of draws that certify anything. Shaded: calibration sizes of HuSHeM folds.
+  Dotted: the smallest $n$ that can certify at all.}
+  \label{fig:minn}
+\end{figure}
+
+\subsection{RQ4: The Guarantee Is Not Per Class}\label{sec:rq4}
+\Cref{fig:perclass} breaks the certified result down by true class. Abnormal images were
+referred more often (\CertAbnormalReferral\% against \CertNormalReferral\% for Normal), and
+accepted Abnormal images were \CertAbnormalAccMean\% correct (95\% CI
+\ci{\CertAbnormalAccCiLo}{\CertAbnormalAccCiHi}), below the target. Of the
+\CertAcceptedErrors{} accepted errors, \CertAbnormalAsNormal{} were Abnormal images accepted
+as Normal. A proportion of normal forms computed from accepted images would therefore read
+high, and expert review of referrals does not correct errors that were accepted. An
+exploratory class-conditional variant, with one threshold per predicted class, certified the
+predicted-Abnormal class in none of the \ProtoSmidsFolds{} folds
+(\CcAbnormalFoldsEmpty{} empty) and kept only \CcCovMean\% coverage. At this sample size, a
+per-class guarantee is out of reach.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig_per_class}
+  \caption{\Tstar{} on SMIDS by true class under the confirmed certificate. Left: share referred
+  to an expert (pooled). Right: accuracy of accepted images (fold mean and 95\% CI);
+  dash-dot line: target.}
+  \label{fig:perclass}
+\end{figure}
+
+\subsection{Discussion}\label{sec:discussion}
+Three points stand out. First, a certified rule turns a classifier of about
+\CertTstarFullAcc\% accuracy into one that handles most images at a stated error rate and
+sends the rest to an expert. The useful output is a share of the workload, not an accuracy.
+Second, the certificate is only as good as its calibration set. The required size is known in
+advance, and on HuSHeM it is out of reach. Third, published state-of-the-art accuracies on
+these benchmarks were obtained under protocols that differ from ours, and two re-implemented
+pipelines lost much of their published advantage under group-aware, nested evaluation
+(\cref{tab:replication}). We do not claim higher accuracy than published work.

@@ -1,0 +1,93 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,nameinlink]{cleveref}
+\graphicspath{{figures/}}
+
+% Submission switch: `make submission` defines \SUBMISSION; any \verify is then a hard error.
+\newif\ifsubmission
+\ifdefined\SUBMISSION \submissiontrue \fi
+\ifsubmission
+  \newcommand{\verify}[1]{\PackageError{paper}{Unresolved VERIFY: #1}{Resolve it or remove it.}}
+\else
+  \newcommand{\verify}[1]{\textcolor{red}{[VERIFY: #1]}}
+\fi
+\newcommand{\meansd}[2]{#1\,$\pm$\,#2}
+\newcommand{\ci}[2]{[#1,\,#2]}
+\newcommand{\Tstar}{$T^\ast$}
+\input{generated/numbers}
+
+\hypersetup{pdftitle={Certified Expert Referral for Sperm Morphology Classification},
+  pdfauthor={Arjay N. Rosel, Lawrence Ivan P. Agarin, Aaliyah Reign T. Sanchez}}
+
+\begin{document}
+
+\title{Certified Expert Referral for Sperm Morphology Classification:\\
+Guarantees on SMIDS, Limits on HuSHeM}
+
+\author{%
+  \IEEEauthorblockN{Arjay N. Rosel, Lawrence Ivan P. Agarin, Aaliyah Reign T. Sanchez}
+  \IEEEauthorblockA{\textit{College of Computer and Information Sciences}\\
+  \textit{Polytechnic University of the Philippines}\\
+  Manila, Philippines\\
+  \verify{author e-mail addresses}}}
+
+\maketitle
+
+\begin{abstract}
+Deep learning models for sperm morphology are evaluated by accuracy, which does not tell a
+laboratory which individual predictions it can accept. We study referral to an expert with
+a finite-sample guarantee. On the Sperm Morphology Image Data Set (SMIDS), a fused
+classifier with a Learn-then-Test threshold, fitted on a calibration split held out inside
+each training fold and confirmed on fold partitions never used before, auto-classified
+\CertTstarLttCovMean\% of test images (SD \CertTstarLttCovSd) and referred the rest. In
+every one of the \ProtoSmidsFolds{} folds, accepted accuracy was certified at
+\ProtoTargetAcc\% or more with probability at least $1-\delta$, $\delta=\ProtoDelta$; pooled
+accepted accuracy was \CertTstarLttAccPooled\%. The guarantee holds for the classes as a whole,
+not for each: accepted Abnormal images were \CertAbnormalAccMean\% correct. On the Human
+Sperm Head Morphology dataset (HuSHeM), no fold could certify anything, because
+certification needs at least \MinnLtt{} error-free accepted calibration images and its folds
+hold \MinnHushemNcalLo--\MinnHushemNcalHi. We also report the integrity problems of these
+benchmarks: SMIDS contains \DataSmidsDupGroups{} groups of pixel-identical images, which leak
+\LeakSmidsMeanPerFold{} test images per fold into training under a naive split, and two
+published pipelines score well below their published accuracies under a nested, group-aware
+protocol. This is research decision support, not a diagnostic device.
+\end{abstract}
+
+\begin{IEEEkeywords}
+sperm morphology, selective prediction, risk control, Learn then Test, referral, data leakage
+\end{IEEEkeywords}
+
+\input{chapters/ch1_introduction}
+\input{chapters/ch2_related_work}
+\input{chapters/ch3_methodology}
+\input{chapters/ch4_results_discussion}
+\input{chapters/ch5_conclusion}
+
+\section*{Data and Code Availability}
+HuSHeM~\cite{shaker2018hushem} and SMIDS~\cite{ilhan2022smids} are public. The code, pinned
+fold assignments, per-image predictions and the generator of every number in this paper are
+available at \verify{public repository URL}. Model weights will be released with a DOI
+\verify{Zenodo DOI for the weights}. The desktop application in the repository runs a
+different model (a fine-tuned MobileNetV3 with a selective-risk threshold), not the
+certified system reported here.
+
+\section*{Use of AI Tools}
+An AI assistant (Anthropic's Claude) was used to review the code, write analysis scripts and
+draft text. The authors checked every analysis, number and citation, and take responsibility
+for the content. \verify{wording against the venue's AI-use policy}
+
+\section*{Acknowledgment}
+The authors thank Regine Criseno for supervision.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

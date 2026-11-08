@@ -60,8 +60,8 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
 | 2 Reorganization | done (`docs/review/REORG_PLAN.md`, `results/INDEX.md`) |
 | 3 Decision (stop for user) | **D chosen** 2026-11-08 (`docs/paper/DECISION.md`); adviser sign-off pending |
 | 4 Results | done: P1-P5 post-hoc (`results/paper-v1/`, EXPERIMENTS.md); 81 s of CPU, no training |
-| 5 Numbers | next |
-| 6 Chapters | - |
+| 5 Numbers | done: `paper/generated/` (registry in `reporting/numbers.py`), 3 vector figures, `tests/unit/test_paper_numbers.py` |
+| 6 Chapters | drafted: `paper/` (5 chapters, abstract, 29 verified references, novelty search); not yet compiled |
 | 7 Build and check | blocked on LaTeX install |
 | 8 Review | - |
 
@@ -95,7 +95,16 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
   calibration certifies nothing at <= 100 images, so HuSHeM's 0% is structural.
 - T\* vs its best member: +1.6 pt, p = 0.42 (exploratory). No fusion-advantage claim.
 
+## Deviations from the kit
+
+- No pipeline diagram (DECISION listed 4 figures): 3 data figures only, to save space;
+  the protocol is described in Ch. 3. Add a TikZ figure if the build leaves room.
+- MANIFEST.csv pins sources by SHA-256 instead of a git commit, so the output is
+  byte-deterministic.
+- Chapters were drafted in one sitting (3 -> 4 -> 2 -> 1 -> 5) and committed together.
+
 ## Next step
 
-Phase 5: extend `scripts/results_numbers.py` with `--latex paper/generated` (numbers.tex,
-tab_*.tex, MANIFEST.csv) and vector figures, plus `tests/unit/test_paper_numbers.py`.
+Phase 7 is blocked on the LaTeX install (README_FIRST step 2). Then: `make -C paper check`,
+render each page and look at it, fix layout, and resolve `\verify` markers
+(`docs/paper/READINESS.md`). Phase 8 (reviewer panel) needs the compiled PDF.
