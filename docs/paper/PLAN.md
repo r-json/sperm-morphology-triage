@@ -59,8 +59,8 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
 | 1 Code review | done (`docs/review/CODE_REVIEW.md`; fixes in 6ad6a81) |
 | 2 Reorganization | done (`docs/review/REORG_PLAN.md`, `results/INDEX.md`) |
 | 3 Decision (stop for user) | **D chosen** 2026-11-08 (`docs/paper/DECISION.md`); adviser sign-off pending |
-| 4 Results | next |
-| 5 Numbers | - |
+| 4 Results | done: P1-P5 post-hoc (`results/paper-v1/`, EXPERIMENTS.md); 81 s of CPU, no training |
+| 5 Numbers | next |
 | 6 Chapters | - |
 | 7 Build and check | blocked on LaTeX install |
 | 8 Review | - |
@@ -86,9 +86,16 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
 | m1, m2 | x95b grid conditional; delta split over forms (14/15 folds) | Ch. 4 |
 | m3 | Emit the x95b CIs from code | Phase 5 |
 
+## Phase 4 outcomes that shape the text
+
+- The primary T\* vs AniFA p (0.033) rests on the pre-registered ratio 1/4; it is 0.054-0.056 under the
+  fit-set ratios, and the grid start can reverse its direction. Lead with the certificate itself
+  (81.7%, 15/15 folds; 75.4%, 14/15 at delta/2), not with the comparison.
+- HuSHeM: certification needs >= 59 error-free accepted images; folds have 24-26; subsampled SMIDS
+  calibration certifies nothing at <= 100 images, so HuSHeM's 0% is structural.
+- T\* vs its best member: +1.6 pt, p = 0.42 (exploratory). No fusion-advantage claim.
+
 ## Next step
 
-Phase 4: pre-register the post-hoc analyses in EXPERIMENTS.md (minimum-n curve,
-sensitivities M1/m1/m2, near-duplicate certificate check, x95b intervals from code, T* vs
-best member descriptive), then run them into `results/paper-v1/`. `docs/legacy/` removed
-(approved).
+Phase 5: extend `scripts/results_numbers.py` with `--latex paper/generated` (numbers.tex,
+tab_*.tex, MANIFEST.csv) and vector figures, plus `tests/unit/test_paper_numbers.py`.

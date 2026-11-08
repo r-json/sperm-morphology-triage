@@ -41,6 +41,22 @@ with the settings below; any rerun after a bug fix is logged here with the reaso
 | P4 | Emit, from code, the x95b intervals quoted by hand in `docs/method/13`/`14` | `confirm95b.interval` on per-fold coverage differences and on T\* coverage; per-class fold-mean accepted accuracy intervals; binomial tail for the worst fold | Values | They equal the hand values (+2.8 to +56; 77.6-85.7; 94.1-98.6 / 91.8-96.7 / 97.5-99.6; P = 0.41) | Provenance (CODE_REVIEW m3) |
 | P5 | Is T\* ahead of its best single member? | Per-fold LTT coverage, T\* minus Ilhan & Serbes 8-view, same folds and rule, corrected t (1/4) | Difference, p | Small (81.7 vs 80.1%) and not significant | **Exploratory** (the data were already seen in `smidsB_members.csv`); no superiority claim |
 
+### Results of P1-P5 (run 2026-11-08, once, 81 s; `results/paper-v1/paper_d_posthoc.json`)
+
+Before computing, the script checked that the recomputed T\* and AniFA LTT coverage equals
+`smidsB_certificates.csv` on all 15 folds. It did.
+
+| ID | Result | Against the expectation |
+| --- | --- | --- |
+| P1a | At target 0.95, delta 0.05: LTT needs >= 59 error-free accepted calibration images; SGR needs 90 / 94 / 97 / 104 at n_cal = 25 / 35 / 100 / 580. HuSHeM set B has 24-26 calibration images per fold; SMIDS Session E has 581-585 | As expected |
+| P1b | Subsampled SMIDS calibration (T\*, 200 draws x 15 folds per size): no draw certifies anything at n_cal <= 100. At 150, 41% of draws certify (mean coverage 26.0%); at 200, 59% (39.1%); at 300, 85% (60.9%); at 400, 93% (72.3%); all (581-585): 15/15 (81.7%). Pooled accepted accuracy 96.5-97.7% wherever something is accepted. (Corrected 2026-11-08 before commit: a first draft of this row typed 23.7% and 96.8% by hand; the values here are read from `p1_subsample_curve.csv`.) | **Partly wrong:** the rise starts later (100-400), not 75-200 |
+| P2a | Corrected t on T\* - AniFA (+29.4 pt): p = 0.033 (ratio 1/4, pre-registered), 0.054 (1/3), 0.056 (actual \|test\|/\|F\| = 0.342) | As expected |
+| P2b | delta/2: 75.4% coverage, 1 of 15 folds certifies nothing; delta/3: 74.2%, 1 of 15. Pooled accepted accuracy 96.6-96.8% | As expected |
+| P2c | Grid from 0.99: T\* 16.5% (12 of 15 folds empty), AniFA 56.9% (0 empty); T\* - AniFA = -40.4 pt (p = 0.056). The primary contrast depends on the grid start | As expected (direction reverses) |
+| P3 | dHash <= 8: 7.5 calibration images per fold have a twin in F; removing them gives 81.5% coverage (vs 81.7), 0 folds empty, accepted accuracy 96.5%. dHash <= 10: 39.7 per fold; 76.7%, 1 fold empty, accepted accuracy 96.4% | **Held at <= 8, not at <= 10.** At <= 10, removing about 7% of C costs 5 pt of coverage through one fold that no longer certifies; accepted accuracy is unchanged |
+| P4 | Diff +29.4 pt, 95% CI [2.75, 56.0]; T\* coverage 81.7%, CI [77.6, 85.7]; accepted accuracy by true class 96.4 [94.1, 98.6] / 94.2 [91.8, 96.7] / 98.5 [97.5, 99.6]; worst fold r1f1 466/492, P(errors >= 26 at risk 0.05) = 0.414 | Equal to the hand values in docs/method/13-14 |
+| P5 (exploratory) | T\* 81.7% vs Ilhan & Serbes 8-view alone 80.1%: +1.6 pt, p = 0.42, T\* ahead in 11 of 15 folds | As expected: no evidence the pool beats its best member |
+
 ## Run log (appended automatically by `method.experiment.run`)
 
 | UTC time | tag | dataset | method | mode | train frac | commit | result |

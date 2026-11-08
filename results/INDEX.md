@@ -34,6 +34,12 @@ Generators were traced on 2026-11-08 by grepping `src/` and `scripts/` for each 
 | `results/method/x95b/` | `scripts/screen_95b.py` (`screen/`), `nscreen_95b.py` (`nscreen/`), `mask_qa_95b.py` (`mask_qa.json` by hand, `figures/`), `members_95b.py`, `classcond_95b.py` and `classcond_power_95b.py` (`classcond/`), `confirm_95b.py` (`smidsB_confirmatory.json`, `setB_confirmatory.json`) | `docs/method/12` (pre-registration and log), `13` (results), `14` (adviser update) | Round x95b; holds the confirmatory SMIDS certified-triage result |
 | `results/method/x95b-origA/`, `x95b-setB/`, `x95b-smidsB/` | GPU session (method/gpu95b.py) plus `scripts/confirm_95b.py` (CPU refits) | `docs/method/13` | Round x95b member predictions; `x95b-smidsB` = SMIDS confirmation (Session E) |
 
+## Paper D (certified expert referral)
+
+| Path | Written by | Reported in | Status |
+| --- | --- | --- | --- |
+| `results/paper-v1/` | `scripts/paper_posthoc_d.py` (post-hoc, pre-registered P1-P5 in EXPERIMENTS.md) | paper D, `docs/paper/DECISION.md` | Current for the paper: minimum calibration size, convention sensitivities, near-duplicate check, x95b intervals from code, T\* vs best member (exploratory) |
+
 ## Logs and caches (not results)
 
 `results/logs/` (run logs, including crashed runs), `results/cache/` (feature caches; not
