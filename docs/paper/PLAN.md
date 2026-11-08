@@ -57,8 +57,8 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
 | --- | --- |
 | 0 Set up | done |
 | 1 Code review | done (`docs/review/CODE_REVIEW.md`; fixes in 6ad6a81) |
-| 2 Reorganization | next |
-| 3 Decision (stop for user) | - |
+| 2 Reorganization | done (`docs/review/REORG_PLAN.md`, `results/INDEX.md`) |
+| 3 Decision (stop for user) | waiting for the user (`docs/paper/DECISION.md`, recommends D) |
 | 4 Results | - |
 | 5 Numbers | - |
 | 6 Chapters | - |
@@ -88,5 +88,5 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
 
 ## Next step
 
-Phase 2: write `docs/review/REORG_PLAN.md`, then carry out the safe moves in small commits.
-Deleting tracked files (e.g. `docs/legacy/`) is asked at the Phase 3 stop.
+Waiting for the user's choice in `docs/paper/DECISION.md` (A, B, C or D; D recommended) and
+approval to remove `docs/legacy/`. Do not start Phase 4 before the reply.
