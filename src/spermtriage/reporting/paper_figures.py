@@ -28,6 +28,9 @@ GREY = "#999999"
 
 
 def _style() -> None:
+    # Start from matplotlib's defaults so the output never depends on what ran before
+    # (other figure code in the same process changes rcParams).
+    matplotlib.rcdefaults()
     plt.rcParams.update(
         {
             "font.size": 8,
