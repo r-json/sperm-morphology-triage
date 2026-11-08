@@ -22,6 +22,25 @@ version `results/main-v2/` with columns added for review findings C1, C2 and M1
 | C2 fold denominators | `<metric>_n`, `sgr_test_coverage_certified_mean/_sd` | SMIDS MobileNetV3-FT SGR coverage: 42.7% over 5 folds (one uncertified fold counted as 0); 53.4 +- 13.5% over the 4 certified folds; selective accuracy is over 4 folds. |
 | M1 corrected-t training size | `n_train_outer`, `n_train_fit`, `p_fitset`, `p_fitset_holm` | With n_train = images fitted on (SMIDS 1532, HuSHeM 112) instead of the outer training fold (2357, 173), two Holm decisions cross 0.05: SMIDS Brier FT - ResNet50-LP 0.032 -> 0.051; SMIDS NLL FT - MNv3-LP 0.043 -> 0.066. Which convention is primary is decided in docs/paper/DECISION.md. |
 
+## Pre-registration: post-hoc analyses for paper D (2026-11-08, before any of them is run)
+
+Paper D (`docs/paper/DECISION.md`). All five analyses re-use saved x95b predictions (Session
+E, SMIDS repeats 0-2, folds `seeds20251030-20251034`; HuSHeM set B). No model is trained or
+refitted, and no test fold is used to choose anything. The confirmatory result
+(`results/method/x95b/smidsB_confirmatory.json`) is not changed. The exact LTT rule is
+`evaluation.selective.ltt_fixed_sequence` (alpha = delta = 0.05, grid 0.95 -> 0.50).
+Script: `scripts/paper_posthoc_d.py`. Output: `results/paper-v1/`. Seed 20261108. Expected
+runtime: under 15 min on the 4-core CPU in total. Stopping rule: each analysis runs once
+with the settings below; any rerun after a bug fix is logged here with the reason.
+
+| ID | Question | Settings | Metric | Expectation written before running | Status in paper |
+| --- | --- | --- | --- | --- | --- |
+| P1 | How many calibration images does certification need, and why does HuSHeM get 0%? | (a) Analytic: the smallest number m of error-free accepted images that certifies, for target accuracy {0.90, 0.95, 0.975, 0.99} x delta {0.01, 0.05, 0.10}, for LTT (first grid step at level delta) and SGR (level delta / ceil(log2 n), n in {25, 35, 100, 580}). (b) Subsampling: for each of the 15 SMIDS folds and n_cal in {25, 35, 50, 75, 100, 150, 200, 300, 400, all}, 200 class-stratified subsamples of C; T\*'s LTT applied once to the fold's test set | (a) m. (b) Mean test coverage, share of subsamples certifying anything, pooled accepted accuracy | (a) 59 at 0.95 / 0.05 (LTT); 94 for SGR at n = 35. (b) Coverage near 0 at n_cal = 25-35 and rising steeply between 75 and 200 | Descriptive (Fig. 3, RQ3) |
+| P2 | How robust is the primary claim to its conventions? | (a) Corrected repeated-CV t-test on the per-fold LTT coverage difference T\* - AniFA with n_test / n_train = 1/4 (pre-registered), 1/3, and the actual mean \|test\| / \|F\|. (b) T\* certificate at delta / 2 and delta / 3 (allowing for the forms considered). (c) Grid starting at 0.99 instead of 0.95, for T\* and AniFA | p; coverage, folds certifying nothing, pooled accepted accuracy | (a) p is about 0.033 / 0.054. (b) About 75% coverage, 1 of 15 folds empty. (c) The direction can reverse (Phase 1, X-02) | Sensitivity, reported beside the primary result |
+| P3 | Do near-duplicate twins between C and F that the frozen list misses inflate the certificate? | Twins by dHash Hamming distance <= 8 and <= 10 (looser than the frozen list). Drop the C images with a twin in F, rerun T\*'s LTT on the reduced C, apply it to the same test fold | Coverage and pooled accepted accuracy vs the confirmatory values | A change under 1 pt in coverage | Sensitivity |
+| P4 | Emit, from code, the x95b intervals quoted by hand in `docs/method/13`/`14` | `confirm95b.interval` on per-fold coverage differences and on T\* coverage; per-class fold-mean accepted accuracy intervals; binomial tail for the worst fold | Values | They equal the hand values (+2.8 to +56; 77.6-85.7; 94.1-98.6 / 91.8-96.7 / 97.5-99.6; P = 0.41) | Provenance (CODE_REVIEW m3) |
+| P5 | Is T\* ahead of its best single member? | Per-fold LTT coverage, T\* minus Ilhan & Serbes 8-view, same folds and rule, corrected t (1/4) | Difference, p | Small (81.7 vs 80.1%) and not significant | **Exploratory** (the data were already seen in `smidsB_members.csv`); no superiority claim |
+
 ## Run log (appended automatically by `method.experiment.run`)
 
 | UTC time | tag | dataset | method | mode | train frac | commit | result |
