@@ -14,6 +14,13 @@ All notable changes to this project are documented here. The format follows
   (folds each mean is over; SGR coverage over certified folds only) and M1 (corrected t with
   n_train = images fitted on, as a sensitivity). See `docs/review/CODE_REVIEW.md`.
 - `evaluation.stats.signed_rank_summary`.
+- Paper D (`docs/paper/DECISION.md`): `scripts/paper_posthoc_d.py` (pre-registered post-hoc
+  analyses P1-P5 into `results/paper-v1/`), `scripts/export_scores_d.py`,
+  `reporting/numbers.py` and `reporting/paper_figures.py` behind
+  `scripts/results_numbers.py --latex/--check`, `tests/unit/test_paper_numbers.py`, the LaTeX
+  paper in `paper/` (IEEEtran, five chapters) and `scripts/check_paper.sh`.
+- `scripts/results_numbers.py` default output now counts folds that accept nothing
+  separately instead of as "not below 95%", and uses the real fold count.
 
 ### Added
 - `spermtriage` Python package (src layout) replacing the notebook and the legacy GUI.

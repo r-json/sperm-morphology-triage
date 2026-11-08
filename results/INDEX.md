@@ -38,7 +38,9 @@ Generators were traced on 2026-11-08 by grepping `src/` and `scripts/` for each 
 
 | Path | Written by | Reported in | Status |
 | --- | --- | --- | --- |
-| `results/paper-v1/` | `scripts/paper_posthoc_d.py` (post-hoc, pre-registered P1-P5 in EXPERIMENTS.md) | paper D, `docs/paper/DECISION.md` | Current for the paper: minimum calibration size, convention sensitivities, near-duplicate check, x95b intervals from code, T\* vs best member (exploratory) |
+| `results/paper-v1/` | `scripts/paper_posthoc_d.py` (post-hoc, pre-registered P1-P5 in EXPERIMENTS.md); `scripts/export_scores_d.py` (`smidsB_test_scores.csv.gz`, per-image test scores for the figures) | paper D, `docs/paper/DECISION.md` | Current for the paper: minimum calibration size, convention sensitivities, near-duplicate check, x95b intervals from code, T\* vs best member (exploratory) |
+
+| `paper/generated/`, `paper/figures/` | `python scripts/results_numbers.py --latex paper/generated` (`reporting/numbers.py`, `reporting/paper_figures.py`); `make -C paper numbers` | `paper/` | Never edited by hand; `tests/unit/test_paper_numbers.py` fails if stale |
 
 ## Logs and caches (not results)
 

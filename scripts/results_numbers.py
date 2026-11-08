@@ -1,18 +1,26 @@
-"""Print every number the manuscript quotes from results/main, with its source column.
+"""Every manuscript number with its source, and the paper's generated LaTeX numbers.
 
-Usage: python scripts/results_numbers.py > /tmp/numbers.txt
-Each line is "dataset / model: column=value" from results/main/aggregate.csv, followed by the
-per-fold selective-accuracy check (summary.csv) and the statistical tests.
+Usage:
+    python scripts/results_numbers.py                       # print results/main numbers (unchanged)
+    python scripts/results_numbers.py --latex paper/generated
+        # write numbers.tex, tab_*.tex and MANIFEST.csv, and paper/figures/*.pdf
+    python scripts/results_numbers.py --check paper/generated
+        # exit 1 if any generated file is missing or stale
+
+The default mode prints, for each dataset / model in results/main/aggregate.csv, the quoted
+columns, then the per-fold selective-accuracy check (summary.csv) and the statistical tests.
+The LaTeX modes use the declarative registry in ``spermtriage.reporting.numbers``.
 """
 
 from __future__ import annotations
 
+import argparse
+import sys
+from pathlib import Path
+
 import pandas as pd
 
-R = "results/main/"
-agg = pd.read_csv(R + "aggregate.csv")
-summ = pd.read_csv(R + "summary.csv")
-tests = pd.read_csv(R + "statistical_tests.csv")
+from spermtriage.config import project_root
 
 COLS = [
     ("accuracy_mean", 100),
@@ -41,38 +49,88 @@ COLS = [
     ("sgr_test_sel_acc_mean", 100),
     ("sgr_test_sel_acc_sd", 100),
 ]
-for _, r in agg.iterrows():
-    print(
-        f"\n## {r['dataset']} / {r['model_id']} (aggregate.csv; test folds {r['test_fold_sizes']})"
+
+
+def print_main() -> None:
+    r = project_root() / "results" / "main"
+    agg = pd.read_csv(r / "aggregate.csv")
+    summ = pd.read_csv(r / "summary.csv")
+    tests = pd.read_csv(r / "statistical_tests.csv")
+    for _, row in agg.iterrows():
+        print(
+            f"\n## {row['dataset']} / {row['model_id']} "
+            f"(aggregate.csv; test folds {row['test_fold_sizes']})"
+        )
+        print(
+            "  "
+            + "; ".join(f"{c}={row[c] * m:.3f}" for c, m in COLS if c in row and pd.notna(row[c]))
+        )
+        n_folds = int(row["n_folds"])
+        for t in ("lac_a0.10", "lac_a0.05", "lac_classwise_a0.10", "aps_rand_a0.10", "aps_a0.10"):
+            if f"cov_{t}_mean" in row:
+                print(
+                    f"  {t}: cov {100 * row[f'cov_{t}_mean']:.1f}±{100 * row[f'cov_{t}_sd']:.1f} "
+                    f"worst-class {100 * row[f'worstcls_{t}_mean']:.1f} "
+                    f"size {row[f'size_{t}_mean']:.2f} "
+                    f"singletons {100 * row[f'singleton_{t}_mean']:.1f}% "
+                    f"feasible {int(row[f'feasible_{t}_folds'])}/{n_folds}"
+                )
+    print("\n## Per-fold selective accuracy vs the 95% target (summary.csv)")
+    for (ds, m), g in summ.groupby(["dataset", "model_id"], sort=False):
+        pl = [round(100 * x, 1) for x in g["plugin_test_sel_acc"] if x == x]
+        sg = [round(100 * x, 1) for x in g["sgr_test_sel_acc"] if x == x]
+        n_nan = int(g["plugin_test_sel_acc"].isna().sum())
+        print(
+            f"  {ds}/{m}: plug-in {pl} (below 95% in {sum(x < 95 for x in pl)}/{len(pl)} "
+            f"defined folds; {n_nan} folds accept nothing); "
+            f"SGR certified {int(g['sgr_certified'].sum())}/{len(g)}, realised {sg}"
+        )
+    print("\n## statistical_tests.csv")
+    pd.set_option("display.width", 250)
+    cols = [
+        "family",
+        "dataset",
+        "metric",
+        "comparison",
+        "mean_diff",
+        "statistic",
+        "p",
+        "p_holm",
+        "effect_size_dz",
+    ]
+    print(tests[cols].to_string(index=False))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--latex", type=Path, help="write generated LaTeX into this directory")
+    g.add_argument("--check", type=Path, help="exit 1 if this generated directory is stale")
+    ap.add_argument(
+        "--figures",
+        type=Path,
+        default=None,
+        help="figure directory for --latex (default: <latex dir>/../figures)",
     )
-    print("  " + "; ".join(f"{c}={r[c] * m:.3f}" for c, m in COLS if c in r and pd.notna(r[c])))
-    for t in ("lac_a0.10", "lac_a0.05", "lac_classwise_a0.10", "aps_rand_a0.10", "aps_a0.10"):
-        if f"cov_{t}_mean" in r:
-            print(
-                f"  {t}: cov {100 * r[f'cov_{t}_mean']:.1f}±{100 * r[f'cov_{t}_sd']:.1f} "
-                f"worst-class {100 * r[f'worstcls_{t}_mean']:.1f} size {r[f'size_{t}_mean']:.2f} "
-                f"singletons {100 * r[f'singleton_{t}_mean']:.1f}% "
-                f"feasible {int(r[f'feasible_{t}_folds'])}/5"
-            )
-print("\n## Per-fold selective accuracy vs the 95% target (summary.csv)")
-for (ds, m), g in summ.groupby(["dataset", "model_id"], sort=False):
-    pl = [round(100 * x, 1) for x in g["plugin_test_sel_acc"]]
-    sg = [round(100 * x, 1) for x in g["sgr_test_sel_acc"] if x == x]
-    print(
-        f"  {ds}/{m}: plug-in {pl} (below 95% in {sum(x < 95 for x in pl)}/5); "
-        f"SGR certified {int(g['sgr_certified'].sum())}/5, realised {sg}"
-    )
-print("\n## statistical_tests.csv")
-pd.set_option("display.width", 250)
-cols = [
-    "family",
-    "dataset",
-    "metric",
-    "comparison",
-    "mean_diff",
-    "statistic",
-    "p",
-    "p_holm",
-    "effect_size_dz",
-]
-print(tests[cols].to_string(index=False))
+    args = ap.parse_args(argv)
+    if args.latex is None and args.check is None:
+        print_main()
+        return 0
+    from spermtriage.reporting import numbers
+
+    if args.check is not None:
+        stale = numbers.check(args.check)
+        for name in stale:
+            print(f"stale: {args.check / name}")
+        return 1 if stale else 0
+    for p in numbers.export(args.latex):
+        print(f"wrote {p}")
+    from spermtriage.reporting.paper_figures import make_paper_figures
+
+    for p in make_paper_figures(args.figures or args.latex.parent / "figures"):
+        print(f"wrote {p}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
