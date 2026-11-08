@@ -30,6 +30,7 @@ from spermtriage.evaluation.stats import (
     cohen_dz,
     corrected_resampled_ttest,
     holm,
+    signed_rank_summary,
     wilcoxon_paired,
 )
 
@@ -241,7 +242,15 @@ def aggregate(
         for m in AGG_METRICS:
             vals = pd.to_numeric(grp[m], errors="coerce")
             row[f"{m}_mean"], row[f"{m}_sd"] = vals.mean(), vals.std(ddof=1)
+            # Number of folds the mean is over (NaN folds, e.g. nothing accepted, drop out).
+            row[f"{m}_n"] = int(vals.notna().sum())
         row["sgr_certified_folds"] = int(grp["sgr_certified"].sum())
+        # SGR coverage over the certified folds alone (an uncertified fold has coverage 0).
+        cert_cov = pd.to_numeric(
+            grp.loc[grp["sgr_certified"].astype(bool), "sgr_test_coverage"], errors="coerce"
+        )
+        row["sgr_test_coverage_certified_mean"] = cert_cov.mean()
+        row["sgr_test_coverage_certified_sd"] = cert_cov.std(ddof=1)
         for c in [
             c for c in grp.columns if c.startswith(("cov_", "size_", "worstcls_", "singleton_"))
         ]:
@@ -274,6 +283,11 @@ def statistical_tests(
         models = [str(m) for m in dict.fromkeys(grp["model_id"])]
         n_total = int(grp.groupby("model_id")["n_test"].sum().iloc[0])
         n_test = n_total / grp["fold"].nunique()
+        # Primary convention (unchanged): n_train = outer training fold = N - n_test.
+        # Sensitivity: n_train = images the model was fitted on (outer training fold minus
+        # validation and calibration), mean over folds. Review finding M1.
+        first = grp[grp["model_id"] == models[0]]
+        n_fit = float((n_total - first["n_test"] - first["n_val"] - first["n_calib"]).mean())
         for metric, higher_better in (
             ("accuracy", True),
             ("macro_f1", True),
@@ -287,6 +301,7 @@ def statistical_tests(
                 folds = ga.index.intersection(gb.index)
                 d = (ga.loc[folds] - gb.loc[folds]).to_numpy()
                 t, p = corrected_resampled_ttest(d, int(n_total - n_test), int(n_test))
+                _, p_fit = corrected_resampled_ttest(d, round(n_fit), int(n_test))
                 family.append(
                     {
                         "family": "model_comparison",
@@ -300,10 +315,15 @@ def statistical_tests(
                         "effect_size_dz": cohen_dz(d),
                         "test": "corrected resampled t (Nadeau & Bengio 2003), df = k - 1",
                         "higher_is_better": higher_better,
+                        "n_train_outer": int(n_total - n_test),
+                        "n_train_fit": round(n_fit),
+                        "p_fitset": p_fit,
                     }
                 )
             for row, padj in zip(family, holm([f["p"] for f in family]), strict=True):
                 row["p_holm"] = padj
+            for row, padj in zip(family, holm([f["p_fitset"] for f in family]), strict=True):
+                row["p_fitset_holm"] = padj
             rows += family
     # (2) Temperature scaling: paired per-image Wilcoxon on NLL and Brier contributions.
     for ds in map(str, summary["dataset"].unique()):
@@ -335,10 +355,15 @@ def statistical_tests(
                         "effect_size_dz": cohen_dz(diff),
                         "test": "Wilcoxon signed-rank on per-image scores (pooled test)",
                         "higher_is_better": False,
+                        # Direction (review C1): the Wilcoxon statistic is unsigned and tests
+                        # ranks; the mean can point the other way. p_mean tests the mean.
+                        **signed_rank_summary(a, b),
                     }
                 )
             for row, padj in zip(family, holm([f["p"] for f in family]), strict=True):
                 row["p_holm"] = padj
+            for row, padj in zip(family, holm([f["p_mean"] for f in family]), strict=True):
+                row["p_mean_holm"] = padj
             rows += family
     return pd.DataFrame(rows)
 
@@ -578,11 +603,16 @@ def _published_table() -> list[str]:
 
 
 # ---------------------------------------------------------------------- driver
-def build_report(experiment: str) -> Path:
+def build_report(experiment: str, out_name: str | None = None) -> Path:
+    """Aggregate ``results/runs/<experiment>`` into ``results/<out_name or experiment>``.
+
+    Pass ``out_name`` (for example ``main-v2``) to write a new results version and leave a
+    published one untouched.
+    """
     exp_cfg = ExperimentConfig.from_yaml(
         project_root() / "configs" / "experiments" / f"{experiment}.yaml"
     )
-    out = project_root() / "results" / experiment
+    out = project_root() / "results" / (out_name or experiment)
     out.mkdir(parents=True, exist_ok=True)
     summary, pooled = collect(experiment)
     if summary.empty:

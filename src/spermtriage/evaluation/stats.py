@@ -56,6 +56,33 @@ def wilcoxon_paired(a: ArrayLike, b: ArrayLike) -> tuple[float, float]:
     return float(res.statistic), float(res.pvalue)
 
 
+def signed_rank_summary(a: ArrayLike, b: ArrayLike) -> dict[str, float]:
+    """Direction of a paired per-sample comparison of ``a - b``.
+
+    The Wilcoxon statistic is unsigned and tests a rank shift, not the mean, so on skewed
+    differences the mean and the ranks can point in opposite directions. Report both:
+    ``median_diff``, ``frac_positive`` (share with a > b), the matched-pairs rank-biserial
+    correlation ``(R+ - R-) / (R+ + R-)`` over non-zero differences, and ``p_mean``, the
+    two-sided paired t-test of the mean difference.
+    """
+    d = np.asarray(a, dtype=float) - np.asarray(b, dtype=float)
+    nz = d[d != 0]
+    if len(nz):
+        ranks = stats.rankdata(np.abs(nz))
+        r_plus, r_minus = ranks[nz > 0].sum(), ranks[nz < 0].sum()
+        rbc = float((r_plus - r_minus) / (r_plus + r_minus))
+    else:
+        rbc = 0.0
+    sd = d.std(ddof=1) if len(d) > 1 else 0.0
+    p_mean = float(stats.ttest_1samp(d, 0.0).pvalue) if sd > 0 else 1.0
+    return {
+        "median_diff": float(np.median(d)),
+        "frac_positive": float((d > 0).mean()),
+        "rank_biserial": rbc,
+        "p_mean": p_mean,
+    }
+
+
 def bootstrap_ci(
     statistic: Callable[[np.ndarray], float],
     n: int,

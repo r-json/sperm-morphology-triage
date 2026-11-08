@@ -8,6 +8,22 @@ the only test-fold evaluations, one per frozen method version (`tag`).
 Protocol: group-aware stratified 5-fold CV (perceptual-hash groups), repeated with 5 seeds
 (20251005 + r); all selection by inner 5-fold log-loss inside each outer training fold.
 
+## Post-hoc reanalysis for the paper review (2026-11-08, branch paper/conference-2026)
+
+Not an experiment: no model was trained and no threshold refitted. `spermtriage report
+--experiment main --out main-v2` re-aggregated the unchanged `results/runs/main` into a new
+version `results/main-v2/` with columns added for review findings C1, C2 and M1
+(`docs/review/CODE_REVIEW.md`). Every column already in `results/main/` is identical
+(checked with `DataFrame.equals`); `tables.md` is byte-identical. No reported number changed.
+
+| Finding | Added columns | What they show |
+| --- | --- | --- |
+| C1 temperature-scaling direction | `median_diff`, `frac_positive`, `rank_biserial`, `p_mean`, `p_mean_holm` | SMIDS MobileNetV3-FT NLL: mean raw - TS = +0.0097 (TS lower on average; paired t Holm p = 0.0007), but TS raised NLL on 88.3% of images (rank-biserial -0.63). The Wilcoxon p = 4e-193 is evidence for the per-image increase, not the mean decrease. HuSHeM DINOv2 NLL: the ranks favour TS and the mean does not. |
+| C2 fold denominators | `<metric>_n`, `sgr_test_coverage_certified_mean/_sd` | SMIDS MobileNetV3-FT SGR coverage: 42.7% over 5 folds (one uncertified fold counted as 0); 53.4 +- 13.5% over the 4 certified folds; selective accuracy is over 4 folds. |
+| M1 corrected-t training size | `n_train_outer`, `n_train_fit`, `p_fitset`, `p_fitset_holm` | With n_train = images fitted on (SMIDS 1532, HuSHeM 112) instead of the outer training fold (2357, 173), two Holm decisions cross 0.05: SMIDS Brier FT - ResNet50-LP 0.032 -> 0.051; SMIDS NLL FT - MNv3-LP 0.043 -> 0.066. Which convention is primary is decided in docs/paper/DECISION.md. |
+
+## Run log (appended automatically by `method.experiment.run`)
+
 | UTC time | tag | dataset | method | mode | train frac | commit | result |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-05 23:43 | dev-smoke | hushem | anifa | inner | 1 | 69822d2 | inner acc 85.3 ± 3.1 |

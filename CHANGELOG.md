@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased] - research-grade rewrite (`spermtriage`)
 
+### Added (paper review, 2026-11-08)
+- `spermtriage report --out <name>` writes a new results version without touching a
+  published one. `results/main-v2/`: same runs as `results/main/`, every existing value
+  unchanged, plus columns for review findings C1 (direction of the temperature-scaling
+  tests: median, share of images improved, rank-biserial r, paired t on the mean), C2
+  (folds each mean is over; SGR coverage over certified folds only) and M1 (corrected t with
+  n_train = images fitted on, as a sensitivity). See `docs/review/CODE_REVIEW.md`.
+- `evaluation.stats.signed_rank_summary`.
+
 ### Added
 - `spermtriage` Python package (src layout) replacing the notebook and the legacy GUI.
 - Official-dataset download with SHA-256 verification, hashed manifests, a pixel-level

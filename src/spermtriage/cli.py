@@ -77,7 +77,7 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
 def _cmd_report(args: argparse.Namespace) -> int:
     from spermtriage.reporting.report import build_report
 
-    build_report(args.experiment)
+    build_report(args.experiment, args.out)
     return 0
 
 
@@ -176,6 +176,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("report", help="aggregate runs into tables and figures")
     p.add_argument("--experiment", default="main")
+    p.add_argument(
+        "--out",
+        default=None,
+        help="results/<OUT> to write (a new version, e.g. main-v2); default: the experiment name",
+    )
     p.set_defaults(func=_cmd_report)
 
     p = sub.add_parser("benchmark", help="CPU latency and size of each backbone")
