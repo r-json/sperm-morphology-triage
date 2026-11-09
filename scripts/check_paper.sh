@@ -14,7 +14,7 @@ echo "== pages"
 pages=$(pdfinfo "$pdf" | awk '/^Pages:/{print $2}'); echo "pages=$pages limit=${PAGE_LIMIT:-unset} body_limit=${PAGE_LIMIT_BODY:-unset}"
 [[ -n "${PAGE_LIMIT:-}" && "$pages" -gt "$PAGE_LIMIT" ]] && fail=1
 if [[ -n "${PAGE_LIMIT_BODY:-}" ]]; then
-  ref_page=$(for p in $(seq 1 "$pages"); do pdftotext -f "$p" -l "$p" "$pdf" - | grep -q '^References$\|^REFERENCES$' && { echo "$p"; break; }; done)
+  ref_page=$(for p in $(seq 1 "$pages"); do pdftotext -f "$p" -l "$p" "$pdf" - | grep -cE '^(References|REFERENCES|R ?EFERENCES)$' >/dev/null && { echo "$p"; break; }; done)
   echo "references start on page ${ref_page:-?} (body limit $PAGE_LIMIT_BODY; check by hand that the body ends by then)"
   [[ -n "$ref_page" && "$ref_page" -gt $((PAGE_LIMIT_BODY + 1)) ]] && fail=1
 fi

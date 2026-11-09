@@ -61,13 +61,12 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
 | 3 Decision (stop for user) | **D chosen** 2026-11-08 (`docs/paper/DECISION.md`); adviser sign-off pending |
 | 4 Results | done: P1-P5 post-hoc (`results/paper-v1/`, EXPERIMENTS.md); 81 s of CPU, no training |
 | 5 Numbers | done: `paper/generated/` (registry in `reporting/numbers.py`), 3 vector figures, `tests/unit/test_paper_numbers.py` |
-| 6 Chapters | drafted: `paper/` (5 chapters, abstract, 29 verified references, novelty search); not yet compiled |
-| 7 Build and check | blocked on LaTeX install |
-| 8 Review | - |
+| 6 Chapters | done: `paper/` (5 chapters, abstract, 29 verified references, novelty search) |
+| 7 Build and check | done 2026-11-09: IEEEtran build, `make -C paper check` passes (0 undefined refs, 0 overfull boxes, all fonts embedded, no Type 3); 6 pages in total, references start on page 5 (body limit 6); every page rendered and inspected; `make submission` refuses while 5 `\verify` markers remain |
+| 8 Review | running: R1-R3 in parallel |
 
 ## Open items
 
-- LaTeX install (user).
 - Author emails (user).
 - Pending adviser sign-off on the four x95b decisions (`docs/method/14` section 4).
 
@@ -103,8 +102,17 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
   byte-deterministic.
 - Chapters were drafted in one sitting (3 -> 4 -> 2 -> 1 -> 5) and committed together.
 
+## Phase 7 notes
+
+- Fixes from the real build: Clopper-Pearson bib entry was in capitals (casing only);
+  title broken by hand into three balanced lines; `scripts/check_paper.sh` missed the
+  references page (pdftotext prints `R EFERENCES`, and `grep -q` under `pipefail` failed
+  the pipeline on SIGPIPE).
+- Harmless warning: Fedora's `array` package requests LaTeX release 2026/06/01, the kernel
+  is 2025-11-01. Output unaffected.
+- About one page of body space is unused (pipeline diagram could go there).
+
 ## Next step
 
-Phase 7 is blocked on the LaTeX install (README_FIRST step 2). Then: `make -C paper check`,
-render each page and look at it, fix layout, and resolve `\verify` markers
-(`docs/paper/READINESS.md`). Phase 8 (reviewer panel) needs the compiled PDF.
+Phase 8: R1-R3 reviews (fresh subagents, paper + results only), then R4 meta-review,
+then `docs/paper/REVIEW_RESPONSE.md` and revision.

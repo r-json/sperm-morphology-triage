@@ -1,0 +1,10 @@
+# LaTeX build outputs (rebuild with make -C paper)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+main.pdf
+main-submission.pdf
