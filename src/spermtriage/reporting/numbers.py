@@ -627,39 +627,21 @@ def table_replication() -> str:
 
 
 def table_sensitivity() -> str:
-    """How the SMIDS certificate and its primary test move under other conventions (Table III)."""
+    """How the SMIDS certificate and its primary test move under other conventions (Table III).
+    Row labels are short; the chapter's caption explains them."""
     body = [
         r"\begin{tabular}{@{}lccc@{}}",
         r"\toprule",
-        _row("Variation", r"$T^\ast$ cov.\ (\%)", "Folds empty", r"$T^\ast$ vs AniFA"),
+        _row("Variation", r"Cov.\ (\%)", "Empty", r"vs AniFA"),
         r"\midrule",
-        _row(
-            r"Confirmatory ($\delta=\ProtoDelta$, ratio $1/4$)",
-            r"\CertTstarLttCovMean",
-            r"\CertTstarLttFoldsEmpty",
-            r"\CertPrimaryP",
-        ),
-        _row(r"Corrected-$t$ ratio $1/3$", "--", "--", r"\SensPRatioThird"),
-        _row(r"Corrected-$t$ ratio \SensRatioActual{} (fit set)", "--", "--", r"\SensPRatioActual"),
-        _row(
-            r"$\delta/2$ (two forms considered)", r"\SensDeltaHalfCov", r"\SensDeltaHalfEmpty", "--"
-        ),
+        _row("Confirmatory", r"\CertTstarLttCovMean", r"\CertTstarLttFoldsEmpty", r"\CertPrimaryP"),
+        _row(r"$t$ ratio $1/3$", "--", "--", r"\SensPRatioThird"),
+        _row(r"$t$ ratio, fit set", "--", "--", r"\SensPRatioActual"),
+        _row(r"$\delta/2$", r"\SensDeltaHalfCov", r"\SensDeltaHalfEmpty", "--"),
         _row(r"$\delta/3$", r"\SensDeltaThirdCov", r"\SensDeltaThirdEmpty", "--"),
-        _row(
-            r"Grid from 0.99 (AniFA: \SensGridAnifaCov\%)",
-            r"\SensGridTstarCov",
-            r"\SensGridTstarEmpty",
-            "--",
-        ),
-        _row(
-            r"Calib.\ twins removed, dHash $\le 8$",
-            r"\SensDupEightCov",
-            r"\SensDupEightEmpty",
-            "--",
-        ),
-        _row(
-            r"Calib.\ twins removed, dHash $\le 10$", r"\SensDupTenCov", r"\SensDupTenEmpty", "--"
-        ),
+        _row("Grid from 0.99", r"\SensGridTstarCov", r"\SensGridTstarEmpty", "--"),
+        _row(r"Twins, dHash $\le 8$", r"\SensDupEightCov", r"\SensDupEightEmpty", "--"),
+        _row(r"Twins, dHash $\le 10$", r"\SensDupTenCov", r"\SensDupTenEmpty", "--"),
         r"\bottomrule",
         r"\end{tabular}",
     ]

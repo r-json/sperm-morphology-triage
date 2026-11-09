@@ -19,7 +19,7 @@ comparable.
   \verify{Ilhan \& Serbes published values against their own table; currently taken from
   Aktas et al.'s Table 7}}
   \label{tab:replication}
-  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \centering\footnotesize\setlength{\tabcolsep}{3pt}
   \input{generated/tab_replication}
 \end{table}
 
@@ -33,16 +33,16 @@ classified. The certificate concerns the population, not a batch. The lowest fol
 \CertWorstFoldAccepted{} images with \CertWorstFoldErrors{} errors, below the target, but a
 binomial tail of \CertWorstFoldTailP{} makes this consistent with sampling noise.
 
-\begin{table}[t]
+\begin{table*}[t]
   \caption{SMIDS confirmatory result over \ProtoSmidsFolds{} held-out folds. Acc.: accuracy at
   full coverage. LTT cov.: share auto-classified (mean\,$\pm$\,SD). Folds empty: folds that
   certify nothing. Acc.\ acc.: pooled accuracy of accepted images. SGR cov.: coverage under
   SGR. Target \ProtoTargetAcc\%, $\delta=\ProtoDelta$. No bold: no single row is claimed
   best by a test.}
   \label{tab:certified}
-  \centering\footnotesize\setlength{\tabcolsep}{3pt}
+  \centering\footnotesize
   \input{generated/tab_certified}
-\end{table}
+\end{table*}
 
 The pre-registered primary test found higher LTT coverage for \Tstar{} than for AniFA by
 \CertPrimaryDiff{} points (95\% CI \ci{\CertPrimaryDiffCiLo}{\CertPrimaryDiffCiHi};
@@ -80,8 +80,12 @@ At 10 or less it removed far more images, and one fold no longer certified. Acce
 accuracy stayed above the target in every variant.
 
 \begin{table}[t]
-  \caption{Sensitivity of the SMIDS certificate (\Tstar{} coverage, folds that certify
-  nothing) and of the primary test (\Tstar{} vs AniFA). Pre-registered; run once.}
+  \caption{Sensitivity of the SMIDS certificate (\Tstar{} coverage; folds that certify
+  nothing) and of the primary test (\Tstar{} vs AniFA). Confirmatory: $\delta=\ProtoDelta$,
+  $n_2/n_1=1/4$. $t$ ratio: other $n_2/n_1$ conventions (fit set: \SensRatioActual).
+  $\delta/2$, $\delta/3$: $\delta$ split over the forms considered. Grid from 0.99: AniFA
+  then covers \SensGridAnifaCov\%. Twins: calibration images with a looser-hash twin in $F$
+  removed. Pre-registered; run once.}
   \label{tab:sensitivity}
   \centering\footnotesize\setlength{\tabcolsep}{3pt}
   \input{generated/tab_sensitivity}
