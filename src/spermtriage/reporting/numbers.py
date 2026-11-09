@@ -44,6 +44,10 @@ CLASSES_SMIDS = ("Normal", "Abnormal", "NonSperm")
 CLASSCOND = f"{X95B}/classcond/classcond_summary.json"
 CC_UNION = "class-conditional LTT, δ/3 per class (union bound)"
 HELDOUT = "src/spermtriage/method/heldout95b.py"
+REV = f"{PV1}/paper_d_revision.json"
+ANALYTIC = f"{PV1}/p1_min_n_analytic.csv"
+MEMBERS = f"{X95B}/smidsB_members.csv"
+TRAIN_META = "results/method/x95b-smidsB/smids/kilic_full__meta.json"
 
 
 # --------------------------------------------------------------------------- formatting
@@ -122,6 +126,77 @@ def _grid() -> tuple[float, float, float]:
     assert m, "LTT_GRID definition changed"
     start, step, n = float(m.group(1)), float(m.group(2)), int(m.group(3))
     return start, round(start - step * (n - 1), 2), step
+
+
+def _sub(what: str) -> Callable[[dict[str, Any]], float]:
+    """Properties of the P1b subsampling design and curve."""
+
+    def f(d: dict[str, Any]) -> float:
+        rows = [r for r in d["P1_min_calibration_size"]["curve"] if r["n_cal"] != "all"]
+        sizes = [int(r["n_cal"]) for r in rows]
+        if what == "min":
+            return float(min(sizes))
+        if what == "max":
+            return float(max(sizes))
+        if what == "draws":
+            folds = d["P2b_delta_split"]["delta_over_2"]["folds"]
+            return float(rows[0]["runs"] / folds)
+        if what == "zero_max":  # largest size at which no draw certifies anything
+            return float(max(int(r["n_cal"]) for r in rows if r["share_certifying_anything"] == 0))
+        raise KeyError(what)
+
+    return f
+
+
+def _key_number(prefix: str, which: int = 0) -> Callable[[dict[str, Any]], float]:
+    """A setting encoded in a results key, e.g. 'dhash_le_8' -> 8, 'P2c_grid_start_0.99'."""
+
+    def f(d: dict[str, Any]) -> float:
+        keys = sorted(
+            (k for k in _walk_keys(d) if k.startswith(prefix)),
+            key=lambda k: float(k[len(prefix) :]),
+        )
+        return float(keys[which][len(prefix) :])
+
+    return f
+
+
+def _walk_keys(d: Any) -> list[str]:
+    out: list[str] = []
+    if isinstance(d, dict):
+        for k, v in d.items():
+            out.append(str(k))
+            out += _walk_keys(v)
+    return out
+
+
+def _analytic(target: float, col: str) -> Callable[[pd.DataFrame], float]:
+    def f(t: pd.DataFrame) -> float:
+        row = t[(t.target_accuracy == target) & (t.delta == 0.05)]
+        assert len(row) == 1
+        return float(row[col].iloc[0])
+
+    return f
+
+
+def _member(system: str, what: str) -> Callable[[pd.DataFrame], float]:
+    def f(m: pd.DataFrame) -> float:
+        v = m[m.system == system]
+        assert len(v) == 15, system
+        if what == "cov":
+            return float(v.ltt_coverage.mean())
+        return float((v.ltt_coverage == 0).sum())
+
+    return f
+
+
+def _shift(pi: float, col: str) -> Callable[[dict[str, Any]], float]:
+    def f(d: dict[str, Any]) -> float:
+        rows = [r for r in d["P7_label_shift_model_based"]["rows"] if r["pi_normal"] == pi]
+        assert len(rows) == 1
+        return float(rows[0][col])
+
+    return f
 
 
 # --------------------------------------------------------------------------- registry
@@ -552,6 +627,175 @@ def registry() -> list[Num]:
             "certificates_approximate|S* (85%)|ltt|folds_certifying_nothing",
             "int",
         ),
+        _j("SensDeltaHalfSd", POST, "P2b_delta_split|delta_over_2|coverage_sd_pct", "pct"),
+        _j("SensDeltaThirdSd", POST, "P2b_delta_split|delta_over_3|coverage_sd_pct", "pct"),
+        _j("SensGridTstarSd", POST, "P2c_grid_start_0.99|T*|coverage_sd_pct", "pct"),
+        _j(
+            "SensDupEightSd",
+            POST,
+            "P3_near_duplicates_dhash|dhash_le_8|T*_after_removal|coverage_sd_pct",
+            "pct",
+        ),
+        _j(
+            "SensDupTenSd",
+            POST,
+            "P3_near_duplicates_dhash|dhash_le_10|T*_after_removal|coverage_sd_pct",
+            "pct",
+        ),
+        # revision analyses P6-P9 (post-hoc, registered 2026-11-10)
+        _j("RevSpermCov", REV, "P6_sperm_and_errors|sperm_only|coverage", "pct1"),
+        _j("RevSpermAcc", REV, "P6_sperm_and_errors|sperm_only|accepted_accuracy_pooled", "pct1"),
+        _j(
+            "RevNormalAsAbnormal",
+            REV,
+            "P6_sperm_and_errors|accepted_errors_by_direction|Normal->Abnormal",
+            "int",
+        ),
+        _j(
+            "RevPrecAbnormal",
+            REV,
+            "P6_sperm_and_errors|precision_by_predicted_class|Abnormal|pooled",
+            "pct1",
+        ),
+        _j(
+            "RevPrecAbnormalFoldsBelow",
+            REV,
+            "P6_sperm_and_errors|precision_by_predicted_class|Abnormal|folds_below_target",
+            "int",
+        ),
+        _j(
+            "RevReferPerTwoHundred", REV, "P6_sperm_and_errors|referred_sperm_per_200|pooled", "pct"
+        ),
+        _j("RevReferMin", REV, "P6_sperm_and_errors|referred_sperm_per_200|fold_min", "pct"),
+        _j("RevReferMax", REV, "P6_sperm_and_errors|referred_sperm_per_200|fold_max", "pct"),
+        Num("RevShiftPiLo", REV, "P7 pi=0.05", lambda d: 100 * _shift(0.05, "pi_normal")(d), "int"),
+        Num(
+            "RevShiftPiMid", REV, "P7 pi=0.10", lambda d: 100 * _shift(0.10, "pi_normal")(d), "int"
+        ),
+        Num("RevShiftPiQ", REV, "P7 pi=0.25", lambda d: 100 * _shift(0.25, "pi_normal")(d), "int"),
+        Num(
+            "RevShiftAccLo",
+            REV,
+            "P7 pi=0.05 accepted_accuracy",
+            _shift(0.05, "accepted_accuracy"),
+            "pct1",
+        ),
+        Num(
+            "RevShiftAccQ",
+            REV,
+            "P7 pi=0.25 accepted_accuracy",
+            _shift(0.25, "accepted_accuracy"),
+            "pct1",
+        ),
+        Num(
+            "RevShiftShareLo",
+            REV,
+            "P7 pi=0.05 normal_share_accepted_only",
+            _shift(0.05, "normal_share_accepted_only"),
+            "pct1",
+        ),
+        Num(
+            "RevShiftHybridLo",
+            REV,
+            "P7 pi=0.05 normal_share_hybrid",
+            _shift(0.05, "normal_share_hybrid"),
+            "pct1",
+        ),
+        Num(
+            "RevShiftShareMid",
+            REV,
+            "P7 pi=0.10 normal_share_accepted_only",
+            _shift(0.10, "normal_share_accepted_only"),
+            "pct1",
+        ),
+        Num(
+            "RevShiftHybridMid",
+            REV,
+            "P7 pi=0.10 normal_share_hybrid",
+            _shift(0.10, "normal_share_hybrid"),
+            "pct1",
+        ),
+        _j(
+            "RevTestTwinsEight",
+            REV,
+            "P8_test_twins_dhash|dhash_le_8|test_images_with_twin_in_F_per_fold_mean",
+            "pct",
+        ),
+        _j(
+            "RevTestTwinsTen",
+            REV,
+            "P8_test_twins_dhash|dhash_le_10|test_images_with_twin_in_F_per_fold_mean",
+            "pct",
+        ),
+        _j(
+            "RevTestTwinsTenCov",
+            REV,
+            "P8_test_twins_dhash|dhash_le_10|T*_after_removal|coverage_mean_pct",
+            "pct",
+        ),
+        _j(
+            "RevTestTwinsTenAcc",
+            REV,
+            "P8_test_twins_dhash|dhash_le_10|T*_after_removal|pooled_accepted_accuracy_pct",
+            "pct",
+        ),
+        _j("RevExportCertificates", REV, "P9_export|certificates_reproduced_from_export", "int"),
+        # members of T* alone, same folds and rule (results/method/x95b/smidsB_members.csv)
+        Num(
+            "MemberKilicCov",
+            MEMBERS,
+            "kilic_svm_8 mean ltt_coverage",
+            _member("kilic_svm_8", "cov"),
+            "pct1",
+        ),
+        Num(
+            "MemberIlhanPlainCov",
+            MEMBERS,
+            "ilhan_plain mean ltt_coverage",
+            _member("ilhan_plain", "cov"),
+            "pct1",
+        ),
+        # analytic floors and design settings (P1, P2, P3)
+        Num(
+            "MinnLttNinety",
+            ANALYTIC,
+            "target 0.90, delta 0.05, ltt",
+            _analytic(0.90, "ltt_min_error_free"),
+            "int",
+        ),
+        Num(
+            "MinnTargetNinety",
+            ANALYTIC,
+            "target_accuracy 0.90 row",
+            lambda t: 100 * float(t.target_accuracy[t.target_accuracy < 0.95].max()),
+            "int",
+        ),
+        Num(
+            "MinnSgrTwentyFive",
+            ANALYTIC,
+            "target 0.95, delta 0.05, sgr n_cal 25",
+            _analytic(0.95, "sgr_min_error_free_ncal25"),
+            "int",
+        ),
+        Num("MinnSubSizeMin", POST, "P1b smallest n_cal", _sub("min"), "int"),
+        Num("MinnSubSizeMax", POST, "P1b largest n_cal", _sub("max"), "int"),
+        Num("MinnSubDraws", POST, "P1b runs / folds", _sub("draws"), "int"),
+        Num(
+            "MinnSubZeroMax", POST, "P1b largest n_cal with no certificate", _sub("zero_max"), "int"
+        ),
+        Num(
+            "SensDupThrLo", POST, "P3 key dhash_le_<n>, smaller", _key_number("dhash_le_", 0), "int"
+        ),
+        Num(
+            "SensDupThrHi", POST, "P3 key dhash_le_<n>, larger", _key_number("dhash_le_", 1), "int"
+        ),
+        Num("SensGridAltStart", POST, "P2c key grid start", _key_number("P2c_grid_start_"), "dec2"),
+        # deep members' training settings (run metadata)
+        _j("TrainImageSize", TRAIN_META, "train_config|image_size", "int"),
+        _j("TrainBatch", TRAIN_META, "train_config|batch_size", "int"),
+        _j("TrainMaxEpochs", TRAIN_META, "train_config|max_epochs", "int"),
+        _j("TrainPatience", TRAIN_META, "train_config|patience", "int"),
+        _j("TrainWarmup", TRAIN_META, "train_config|warmup_epochs", "int"),
     ]
     names = [n.macro for n in nums]
     assert len(names) == len(set(names)), "duplicate macro"
@@ -626,6 +870,10 @@ def table_replication() -> str:
     return "\n".join(body) + "\n"
 
 
+def _msd(prefix: str) -> str:
+    return f"\\meansd{{\\{prefix}Cov}}{{\\{prefix}Sd}}"
+
+
 def table_sensitivity() -> str:
     """How the SMIDS certificate and its primary test move under other conventions (Table III).
     Row labels are short; the chapter's caption explains them."""
@@ -634,14 +882,21 @@ def table_sensitivity() -> str:
         r"\toprule",
         _row("Variation", r"Cov.\ (\%)", "Empty", r"vs AniFA"),
         r"\midrule",
-        _row("Confirmatory", r"\CertTstarLttCovMean", r"\CertTstarLttFoldsEmpty", r"\CertPrimaryP"),
+        _row(
+            "Confirmatory",
+            r"\meansd{\CertTstarLttCovMean}{\CertTstarLttCovSd}",
+            r"\CertTstarLttFoldsEmpty",
+            r"\CertPrimaryP",
+        ),
         _row(r"$t$ ratio $1/3$", "--", "--", r"\SensPRatioThird"),
         _row(r"$t$ ratio, fit set", "--", "--", r"\SensPRatioActual"),
-        _row(r"$\delta/2$", r"\SensDeltaHalfCov", r"\SensDeltaHalfEmpty", "--"),
-        _row(r"$\delta/3$", r"\SensDeltaThirdCov", r"\SensDeltaThirdEmpty", "--"),
-        _row("Grid from 0.99", r"\SensGridTstarCov", r"\SensGridTstarEmpty", "--"),
-        _row(r"Twins, dHash $\le 8$", r"\SensDupEightCov", r"\SensDupEightEmpty", "--"),
-        _row(r"Twins, dHash $\le 10$", r"\SensDupTenCov", r"\SensDupTenEmpty", "--"),
+        _row(r"$\delta/2$", _msd("SensDeltaHalf"), r"\SensDeltaHalfEmpty", "--"),
+        _row(r"$\delta/3$", _msd("SensDeltaThird"), r"\SensDeltaThirdEmpty", "--"),
+        _row(r"Grid from \SensGridAltStart", _msd("SensGridTstar"), r"\SensGridTstarEmpty", "--"),
+        _row(
+            r"Twins, dHash $\le \SensDupThrLo$", _msd("SensDupEight"), r"\SensDupEightEmpty", "--"
+        ),
+        _row(r"Twins, dHash $\le \SensDupThrHi$", _msd("SensDupTen"), r"\SensDupTenEmpty", "--"),
         r"\bottomrule",
         r"\end{tabular}",
     ]

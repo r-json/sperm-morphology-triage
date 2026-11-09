@@ -57,6 +57,43 @@ Before computing, the script checked that the recomputed T\* and AniFA LTT cover
 | P4 | Diff +29.4 pt, 95% CI [2.75, 56.0]; T\* coverage 81.7%, CI [77.6, 85.7]; accepted accuracy by true class 96.4 [94.1, 98.6] / 94.2 [91.8, 96.7] / 98.5 [97.5, 99.6]; worst fold r1f1 466/492, P(errors >= 26 at risk 0.05) = 0.414 | Equal to the hand values in docs/method/13-14 |
 | P5 (exploratory) | T\* 81.7% vs Ilhan & Serbes 8-view alone 80.1%: +1.6 pt, p = 0.42, T\* ahead in 11 of 15 folds | As expected: no evidence the pool beats its best member |
 
+## Pre-registration: revision analyses for paper D (2026-11-10, before any of them is run)
+
+Prompted by the Phase 8 reviewer panel (R1-R3, `docs/paper/REVIEW_RESPONSE.md`). Registered
+**after** the confirmatory result and P1-P5 were known, so all four are post-hoc. Some values
+were already glimpsed in the reviewers' own recounts (R1 W8, R3 W1-W3); the expectations below
+say so. Same inputs and rule as P1-P5 (Session E, SMIDS repeats 0-2, T\* = AniFA +
+Kılıç-SVM-8 + Ilhan-plain, LTT alpha = delta = 0.05, grid 0.95 -> 0.50). Nothing is trained or
+refitted, no threshold is changed, and no test fold chooses anything. Script:
+`scripts/paper_revision_d.py`. Output: `results/paper-v1/` (new files only; existing files
+are not touched). Expected runtime under 5 min. Each analysis runs once; a rerun after a bug
+fix is logged here with the reason.
+
+| ID | Question | Settings | Metric | Expectation written before running | Status in paper |
+| --- | --- | --- | --- | --- | --- |
+| P6 | What does the certificate mean for sperm cells, and which errors are accepted? | T\* confirmed thresholds, pooled over 15 test folds (`smidsB_test_scores.csv.gz`). (a) Coverage and accepted accuracy for true Normal + Abnormal only. (b) Accepted errors by direction. (c) Precision of accepted predictions per predicted class, pooled, and folds below 0.95. (d) Referred sperm cells per 200 sperm cells (pooled rate x 200; fold range) | Shares, counts | (a) About 78% / 95.3% (R3 recount). (b) Normal -> Abnormal 87, Abnormal -> Normal 110 (R1 recount). (c) Predicted Abnormal about 94.4%, below 0.95 in about 10 folds (R1 recount). (d) About 44 | Descriptive |
+| P7 | How do accepted accuracy and a per-sample normal-forms share move under a different class mix? | **Model-based, exploratory.** Assume T\*'s pooled class-conditional acceptance and confusion rates (true Normal, true Abnormal) transfer unchanged. Sperm-only samples with true Normal share pi in {0.05, 0.10, 0.25, 0.50}, no Non-sperm. (a) Accepted accuracy. (b) Normal-forms share estimated from accepted cells only = accepted predicted Normal / accepted predicted Normal or Abnormal. (c) Hybrid estimate where referred cells are read correctly by an expert. Expected values, no sampling | Accuracy, estimated share vs pi | (a) Below 0.95 at pi <= 0.25 (Abnormal accepted accuracy 94.2%). (b) Overestimates pi by several points at pi <= 0.10. (c) Closer to pi than (b) | Exploratory; depends on the transfer assumption; no certificate claim |
+| P8 | Do test images with a near-duplicate twin in F inflate the test coverage or accuracy? | Drop test images with a dHash Hamming distance <= 8 and <= 10 twin in their fold's F (as P3 did for C). Confirmed thresholds unchanged | Coverage, pooled accepted accuracy, images dropped per fold | Change under 1 pt in both | Sensitivity |
+| P9 | Can the 15 thresholds be refitted from released files? | Data export, not an analysis: per-image calibration and test probabilities of every T\* member and of Ilhan-8. The script refits LTT from the exported values and asserts the committed certificates | Equality | Exact | Reproducibility |
+
+### Results of P6-P9 (run 2026-11-10, once, 16 s; `results/paper-v1/paper_d_revision.json`)
+
+Before computing, the script checked that the recomputed T\* and AniFA LTT coverage equals
+`smidsB_certificates.csv` on all 15 folds. It did. **Reruns:** twice after the first run,
+for type annotations (mypy) and to write the gzip export with a fixed header time (`mtime=0`)
+so that its SHA-256 is stable. Every value in the JSON was identical to the first run, and
+the decompressed export did not change.
+
+| ID | Result | Against the expectation |
+| --- | --- | --- |
+| P6a | Sperm cells only (true Normal + Abnormal, n = 5,922 over 3 repeats): coverage 77.9%, pooled accepted accuracy 95.3% | As expected (seen in R3's recount) |
+| P6b | 253 accepted errors: Abnormal -> Normal 110, Normal -> Abnormal 87, Non-sperm -> Abnormal 35, Abnormal -> Non-sperm 16, Non-sperm -> Normal 3, Normal -> Non-sperm 2 | As expected (seen in R1's recount) |
+| P6c | Precision of accepted predictions: predicted Normal 95.4% (below 0.95 in 5 of 15 folds), predicted Abnormal 94.4% (10 of 15), predicted Non-sperm 99.3% (0 of 15) | As expected for Abnormal (seen in R1's recount) |
+| P6d | Referred sperm cells per 200: 44.2 pooled (fold range 26.4-57.2) | As expected |
+| P7 (model-based) | True Normal share 5% / 10% / 25% / 50%: accepted accuracy 94.3 / 94.4 / 94.8 / 95.3%; normal-forms share from accepted cells only 10.1 / 15.1 / 29.7 / 53.1%; hybrid (expert reads referrals correctly) 8.5 / 13.2 / 27.2 / 50.6% | As expected: below 0.95 at pi <= 0.25; overestimate of about 5 pt at pi <= 0.10, reduced but not removed by expert review of referrals |
+| P8 | Test images with a twin in F: 7.3 per fold (dHash <= 8), 39.3 (<= 10). Removing them: coverage 81.7% / 81.6%, pooled accepted accuracy 96.5% / 96.4%, 0 folds empty | As expected (change under 1 pt) |
+| P9 | `smidsB_member_probs.csv.gz` (17,586 rows: calibration and test probabilities of AniFA, Kılıç-SVM-8, Ilhan-plain, Ilhan-8). LTT refitted from the export alone reproduced all 30 committed certificates (T\* and AniFA, 15 folds) | Exact |
+
 ## Run log (appended automatically by `method.experiment.run`)
 
 | UTC time | tag | dataset | method | mode | train frac | commit | result |

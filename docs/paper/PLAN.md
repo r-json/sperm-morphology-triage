@@ -63,7 +63,7 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
 | 5 Numbers | done: `paper/generated/` (registry in `reporting/numbers.py`), 3 vector figures, `tests/unit/test_paper_numbers.py` |
 | 6 Chapters | done: `paper/` (5 chapters, abstract, 29 verified references, novelty search) |
 | 7 Build and check | done 2026-11-09: IEEEtran build, `make -C paper check` passes (0 undefined refs, 0 overfull boxes, all fonts embedded, no Type 3); 6 pages in total, references start on page 5 (body limit 6); every page rendered and inspected; `make submission` refuses while 5 `\verify` markers remain |
-| 8 Review | running: R1-R3 in parallel |
+| 8 Review | done 2026-11-10: R1 3/5, R2 3/5, R3 2/5 on the draft; P6-P9 post-hoc (16 s); revision; R4 weak accept (4/5, 0 fatal, 3 major: 2 fixed in text, 1 author-supplied); R4 round 2 on the final version: **accept** conditional on placeholders, 0 fatal / 0 major (`docs/paper/reviews/`, `REVIEW_RESPONSE.md`) |
 
 ## Open items
 
@@ -112,7 +112,17 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
   is 2025-11-01. Output unaffected.
 - About one page of body space is unused (pipeline diagram could go there).
 
+## Phase 8 notes
+
+- Two factual errors in the draft, found by two reviewers independently and confirmed in
+  the files: HuSHeM's certificates use the 15% early-stopping split (approximate), not a 25%
+  split; T\* contains Ilhan-plain, so Ilhan-8 is not "its best member". Both corrected.
+- No reported number changed. New numbers come from P6-P9 (`results/paper-v1/paper_d_revision.json`)
+  and existing files, all as macros.
+- The PDF is 7 pages: body on pages 1-6, references from page 6 to 7.
+
 ## Next step
 
-Phase 8: R1-R3 reviews (fresh subagents, paper + results only), then R4 meta-review,
-then `docs/paper/REVIEW_RESPONSE.md` and revision.
+Authors: resolve `docs/paper/READINESS.md` (release and URL, DOI, e-mails, AI-use wording,
+Ilhan & Serbes values, adviser sign-off, human novelty search, venue). Then `make -C paper
+submission`.

@@ -22,6 +22,21 @@ All notable changes to this project are documented here. The format follows
 - `scripts/results_numbers.py` default output now counts folds that accept nothing
   separately instead of as "not below 95%", and uses the real fold count.
 
+### Added (paper review, Phases 7-8, 2026-11-09/10)
+- `scripts/paper_revision_d.py`: pre-registered post-hoc analyses P6-P9 for the reviewer
+  panel (sperm-only and per-sample results, test-image twins, model-based label shift) and
+  `results/paper-v1/smidsB_member_probs.csv.gz`, the per-image calibration and test
+  probabilities of every T\* member, from which all 30 Session E certificates refit exactly.
+- Reviews and the response: `docs/paper/reviews/R1-R4.md`, `docs/paper/REVIEW_RESPONSE.md`.
+- `paper/.gitignore` for LaTeX build outputs.
+
+### Fixed (paper)
+- `scripts/check_paper.sh` now finds IEEEtran's references heading (`R EFERENCES` in
+  pdftotext) and no longer fails the pipeline on SIGPIPE under `pipefail`.
+- The paper described HuSHeM's certificates as using a 25% calibration split; they use the
+  15% early-stopping split and are approximate. It also called a non-member T\*'s "best
+  member". Both corrected (`docs/paper/REVIEW_RESPONSE.md`).
+
 ### Added
 - `spermtriage` Python package (src layout) replacing the notebook and the legacy GUI.
 - Official-dataset download with SHA-256 verification, hashed manifests, a pixel-level

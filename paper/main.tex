@@ -44,22 +44,29 @@ Guarantees on SMIDS, Limits on HuSHeM}
 
 \begin{abstract}
 Deep learning models for sperm morphology are evaluated by accuracy, which does not tell a
-laboratory which individual predictions it can accept. We study referral to an expert with
-a finite-sample guarantee. On the Sperm Morphology Image Data Set (SMIDS), a fused
-classifier with a Learn-then-Test threshold, fitted on a calibration split held out inside
-each training fold and confirmed on fold partitions never used before, auto-classified
-\CertTstarLttCovMean\% of test images (SD \CertTstarLttCovSd) and referred the rest. In
-every one of the \ProtoSmidsFolds{} folds, accepted accuracy was certified at
-\ProtoTargetAcc\% or more with probability at least $1-\delta$, $\delta=\ProtoDelta$; pooled
-accepted accuracy was \CertTstarLttAccPooled\%. The guarantee holds for the classes as a whole,
-not for each: accepted Abnormal images were \CertAbnormalAccMean\% correct. On the Human
-Sperm Head Morphology dataset (HuSHeM), no fold could certify anything, because
-certification needs at least \MinnLtt{} error-free accepted calibration images and its folds
-hold \MinnHushemNcalLo--\MinnHushemNcalHi. We also report the integrity problems of these
-benchmarks: SMIDS contains \DataSmidsDupGroups{} groups of pixel-identical images, which leak
-\LeakSmidsMeanPerFold{} test images per fold into training under a naive split, and two
-published pipelines score well below their published accuracies under a nested, group-aware
-protocol. This is research decision support, not a diagnostic device.
+laboratory which individual predictions it can accept. We study referral to an expert with a
+finite-sample statistical guarantee (a certificate in the statistical sense, not a regulatory
+one). On the Sperm Morphology Image Data Set (SMIDS), a fused classifier with a
+Learn-then-Test threshold, fitted on a calibration split held out inside each training fold,
+was evaluated once on new partitions of the same images. It auto-classified
+\CertTstarLttCovMean\% of test images (SD \CertTstarLttCovSd) and referred the rest. Every one
+of the \ProtoSmidsFolds{} folds certified a threshold, each nominally guaranteeing accepted
+accuracy of \ProtoTargetAcc\% or more with probability at least $1-\delta$,
+$\delta=\ProtoDelta$; pooled accepted accuracy was \CertTstarLttAccPooled\%. Because the
+system was chosen on earlier partitions of the same images, the guarantee is approximate:
+splitting $\delta$ over the three fused forms considered lowered coverage to
+\SensDeltaThirdCov\%, with one fold certifying nothing. Coverage also depends on the threshold
+grid: starting it at \SensGridAltStart{} instead of \ProtoGridStart{} certified
+\SensGridTstarCov\%. The guarantee is per image at
+the dataset's class mix, not per class or per sample: accepted Abnormal images were
+\CertAbnormalAccMean\% correct. On the Human Sperm Head Morphology dataset (HuSHeM), no fold
+could certify anything, because certification needs at least \MinnLtt{} error-free accepted
+calibration images and its folds hold \MinnHushemNcalLo--\MinnHushemNcalHi. We also report
+integrity problems of these benchmarks: SMIDS contains \DataSmidsDupGroups{} groups of
+pixel-identical images, so that a naive split puts \LeakSmidsMeanPerFold{} test images per
+fold next to a copy in training, and one of two re-implemented published pipelines scored well
+below its published accuracy under a nested, group-aware protocol. This is research decision
+support, not a diagnostic device.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -74,11 +81,12 @@ sperm morphology, selective prediction, risk control, Learn then Test, referral,
 
 \section*{Data and Code Availability}
 HuSHeM~\cite{shaker2018hushem} and SMIDS~\cite{ilhan2022smids} are public. The code, pinned
-fold assignments, per-image predictions and the generator of every number in this paper are
-available at \verify{public repository URL}. Model weights will be released with a DOI
-\verify{Zenodo DOI for the weights}. The desktop application in the repository runs a
-different model (a fine-tuned MobileNetV3 with a selective-risk threshold), not the
-certified system reported here.
+fold assignments, the generator of every number in this paper, and the per-image calibration
+and test probabilities of every member of the SMIDS system, from which the thresholds can be refitted without
+retraining, are available at \verify{public repository URL}. Model weights will be released with a DOI \verify{Zenodo DOI for the weights}.
+The desktop application in the repository runs a different model (a fine-tuned MobileNetV3
+whose selective-risk threshold was certified on one fold of an earlier protocol), not the
+system reported here.
 
 \section*{Use of AI Tools}
 An AI assistant (Anthropic's Claude) was used to review the code, write analysis scripts and

@@ -1,23 +1,29 @@
 \section{Conclusion}\label{sec:conclusion}
 
 A referral rule with a finite-sample guarantee can be built for sperm morphology
-classification. On SMIDS, confirmed on partitions never used before, it auto-classified most
-images at a certified accepted accuracy and referred the rest. On HuSHeM it certified
-nothing, for a reason that can be computed before any model is trained: the calibration set
-is too small. The SMIDS benchmark also needs deduplication before any result on it can be
-trusted, and published accuracies do not carry over to a nested, group-aware protocol.
+classification. On new partitions of SMIDS, fixed in advance and opened once, it
+auto-classified most images at a nominally certified accepted accuracy and referred the rest. On HuSHeM
+it certified nothing, for a reason that can be computed before any model is trained: the
+calibration set is too small. SMIDS should be deduplicated before results on it are
+compared, and one of two re-implemented pipelines fell well below its published
+accuracy under a nested, group-aware protocol.
 
-\textbf{Limitations.} The guarantee holds per fold and for the population of images like the
-calibration split, not for any batch. It holds for the classes as a whole: accepted Abnormal
-images fell below the target. The form of the fused system was chosen on other partitions of
-the same images, so the certificate is approximate unless $\delta$ is split over the forms
-considered (\cref{tab:sensitivity}). The comparison with AniFA depends on the $t$-test
-convention and the threshold grid. Both datasets come from single sources, the folds are at
-image level rather than patient level, and ``correct'' means agreement with each dataset's
-labels. There is no external validation. The deep members were fine-tuned on a GPU, and the
-released desktop application runs a different model. The novelty search did not cover Scopus
-or IEEE Xplore.
+\textbf{Limitations.} The guarantee holds per fold, per image and for the population of
+images like the calibration split, at its class mix; not for any batch, sample or class.
+The system, its member forms and the grid start were chosen on other partitions of the same
+images, so the certificate is approximate; splitting $\delta$ over the fused forms
+(\cref{tab:sensitivity}) corrects only part of this, and only new data would remove it. The
+HuSHeM certificates are approximate as well. Certified coverage depends on the score's scale
+through the grid, and the comparison with AniFA depends on the $t$-test convention and the
+grid. Both datasets come from single sources without patient identifiers, so cells of one
+patient may sit in both $C$ and the test fold; ``correct'' means agreement with each
+dataset's labels, and the expert's own error is not modelled. Each fold used one training
+seed, the pre-registration is time-stamped only by the repository, and there is no external
+validation. The released desktop application runs a different model. The novelty search did
+not cover Scopus or IEEE Xplore.
 
 \textbf{Future work.} Larger calibration sets, from more laboratories, would make
-certification possible on head-only data and per class. External validation, and a
-prospective study of the expert workload that referral creates, are the next steps.
+certification possible on head-only data and per class. A grid defined on calibration
+quantiles or a calibrated fused score would remove the dependence on the score's scale. A
+guarantee on the per-sample share of normal forms, external validation, and a prospective
+study of the expert workload that referral creates are the next steps.

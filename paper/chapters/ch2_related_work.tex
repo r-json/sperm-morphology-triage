@@ -24,16 +24,19 @@ classifier that may abstain~\cite{chow1970optimum}.
 Geifman and El-Yaniv~\cite{geifman2017selective} gave SGR, which picks a confidence threshold
 whose selective risk is bounded with high probability. Risk-controlling prediction sets bound
 the expected loss of set-valued predictions without distributional
-assumptions~\cite{bates2021distribution}. Learn then Test turns
+assumptions~\cite{bates2021distribution}, and conformal risk control bounds the expected value
+of a monotone loss~\cite{angelopoulos2022conformalrisk}. Learn then Test turns
 threshold selection into multiple hypothesis testing~\cite{angelopoulos2025learn}, which we use
 with fixed-sequence testing.
 
 \textbf{Conformal prediction in medical imaging.} Split conformal prediction gives sets with
-marginal coverage~\cite{vovk2022algorithmic,angelopoulos2023gentle}; in medical imaging,
+marginal coverage~\cite{vovk2022algorithmic,angelopoulos2023gentle}, and Mondrian variants
+give it within each class~\cite{vovk2022algorithmic}; in medical imaging,
 coverage has also been studied across patient subgroups~\cite{lu2022fair}. Conformal triage guarantees
 predictive values for low- and high-risk groups of a binary imaging model and leaves an
 uncertain group to clinicians~\cite{angelopoulos2024conformal}.
 
 \textbf{This work.} To our knowledge, no sperm morphology study has reported a referral rule
-with a finite-sample guarantee on the accepted images, confirmed on held-out partitions. We
+with a finite-sample guarantee on the accepted images, evaluated once on partitions fixed in
+advance. We
 also state where such a guarantee fails: on small datasets and per class.

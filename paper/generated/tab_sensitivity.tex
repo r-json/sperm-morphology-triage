@@ -3,13 +3,13 @@
 \toprule
 Variation & Cov.\ (\%) & Empty & vs AniFA \\
 \midrule
-Confirmatory & \CertTstarLttCovMean & \CertTstarLttFoldsEmpty & \CertPrimaryP \\
+Confirmatory & \meansd{\CertTstarLttCovMean}{\CertTstarLttCovSd} & \CertTstarLttFoldsEmpty & \CertPrimaryP \\
 $t$ ratio $1/3$ & -- & -- & \SensPRatioThird \\
 $t$ ratio, fit set & -- & -- & \SensPRatioActual \\
-$\delta/2$ & \SensDeltaHalfCov & \SensDeltaHalfEmpty & -- \\
-$\delta/3$ & \SensDeltaThirdCov & \SensDeltaThirdEmpty & -- \\
-Grid from 0.99 & \SensGridTstarCov & \SensGridTstarEmpty & -- \\
-Twins, dHash $\le 8$ & \SensDupEightCov & \SensDupEightEmpty & -- \\
-Twins, dHash $\le 10$ & \SensDupTenCov & \SensDupTenEmpty & -- \\
+$\delta/2$ & \meansd{\SensDeltaHalfCov}{\SensDeltaHalfSd} & \SensDeltaHalfEmpty & -- \\
+$\delta/3$ & \meansd{\SensDeltaThirdCov}{\SensDeltaThirdSd} & \SensDeltaThirdEmpty & -- \\
+Grid from \SensGridAltStart & \meansd{\SensGridTstarCov}{\SensGridTstarSd} & \SensGridTstarEmpty & -- \\
+Twins, dHash $\le \SensDupThrLo$ & \meansd{\SensDupEightCov}{\SensDupEightSd} & \SensDupEightEmpty & -- \\
+Twins, dHash $\le \SensDupThrHi$ & \meansd{\SensDupTenCov}{\SensDupTenSd} & \SensDupTenEmpty & -- \\
 \bottomrule
 \end{tabular}

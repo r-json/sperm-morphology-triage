@@ -28,3 +28,7 @@ clopper1934use,3,Clopper-Pearson binomial limit,Crossref record,Y,2026-11-08
 nadeau2003inference,3,Corrected resampled t-test,Crossref record,Y (implemented in evaluation/stats.py),2026-11-08
 bouckaert2004evaluating,3,Repeated-CV version: J = r k; df J - 1,Crossref record,Y (implemented),2026-11-08
 holm1979simple,3,Holm step-down adjustment,OpenAlex record (Scand. J. Statist. 6:65-70),Y (standard reference; implemented),2026-11-08
+barroso1999intra,1,Manual morphology assessment varies between laboratories,"Abstract: ""There is still high inter-laboratory variability for the manual method""",Y (abstract via OpenAlex; metadata via doi.org),2026-11-10
+ombelet1998multicenter,1,Manual morphology assessment varies between observers and laboratories; external quality control matters,"Abstract: CVs >30% at low morphology scores; 80% agreement on normal/abnormal; importance of external quality control",Y (abstract via OpenAlex; metadata via doi.org),2026-11-10
+angelopoulos2022conformalrisk,2,Conformal risk control bounds the expected value of a monotone loss,arXiv 2208.02814 title and record,Y (record; claim is the paper's stated topic),2026-11-10
+who2021laboratory,1,A laboratory reports the share of normal forms in a sample counted over many cells,Not yet located in the manual (section/page to check),N (standard practice; page not checked; listed in READINESS),2026-11-10

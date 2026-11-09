@@ -1,16 +1,18 @@
 \section{Introduction}\label{sec:intro}
 
 Sperm morphology is assessed as part of the standard semen examination described in the WHO
-laboratory manual~\cite{who2021laboratory,bjorndahl2022sixth}. The assessment is done by
-trained staff under a microscope, which has motivated automatic classification. Public
+laboratory manual~\cite{who2021laboratory,bjorndahl2022sixth}. Trained staff assess the
+cells under a microscope, and the result varies between observers and
+laboratories~\cite{barroso1999intra,ombelet1998multicenter}. Public
 benchmarks such as HuSHeM~\cite{shaker2017dictionary} and SMIDS~\cite{ilhan2020fully} have
 supported a series of deep learning methods with high reported
 accuracies~\cite{riordon2019deep,yuzkat2021multi,ilhan2022sperm,spencer2022ensembled,mahali2023dual,aktas2025unveiling,kilic2025deep}.
 
-An accuracy figure describes a model on average. A laboratory deciding whether to accept a
-classifier's output for a particular image needs something else: a rule that says which
-predictions to accept and which to \emph{refer to an expert}, with a stated bound on the
-error of what it accepts. Selective prediction provides such
+A laboratory reports the share of normal forms in a sample, counted over many
+cells~\cite{who2021laboratory}. A classifier contributes to that count one cell at a time,
+and its accuracy describes it only on average. One way to combine the two is a rule that says
+which cell-level predictions to accept and which to \emph{refer to an expert}, with a stated
+bound on the error of what it accepts. Selective prediction provides such
 rules~\cite{chow1970optimum,geifman2017selective}, and Learn then Test~\cite{angelopoulos2025learn}
 gives them a finite-sample, distribution-free guarantee. As far as our search found, these
 tools have not been applied to sperm morphology, and it is not known what they deliver on
@@ -22,10 +24,11 @@ SMIDS images can a certified rule auto-classify at a target accuracy? \textbf{RQ
 calibration images does certification need, and why does HuSHeM fall short? \textbf{RQ4}: does
 the guarantee hold for each class? Our contributions are:
 \begin{itemize}
-  \item a certified referral rule for sperm morphology, pre-registered and confirmed on
-  SMIDS partitions never used before: \CertTstarLttCovMean\% of images auto-classified, with
-  accepted accuracy certified at \ProtoTargetAcc\% or more in each of the \ProtoSmidsFolds{}
-  folds, together with its sensitivity to the choices behind it
+  \item a certified referral rule for sperm morphology, pre-registered and evaluated once
+  on new partitions of the SMIDS images: \CertTstarLttCovMean\% of images auto-classified,
+  with a threshold nominally certified for a \ProtoTargetAcc\% target in each of the
+  \ProtoSmidsFolds{} folds (\SensDeltaThirdCov\% when $\delta$ is split over the fused forms
+  considered), and its sensitivity to the choices behind it, including the threshold grid
   (\cref{sec:rq2}, \cref{tab:certified,tab:sensitivity});
   \item a quantified limit: certification needs at least \MinnLtt{} error-free accepted
   calibration images, which explains why no HuSHeM fold can be certified
@@ -33,8 +36,8 @@ the guarantee hold for each class? Our contributions are:
   \item a benchmark audit: pixel-identical duplicates and near-duplicates in SMIDS, the
   leakage they cause under a naive split, and the replication of two published pipelines
   under our protocol (\cref{sec:rq1}, \cref{tab:replication});
-  \item a per-class analysis showing where the marginal guarantee fails (\cref{sec:rq4},
-  \cref{fig:perclass}).
+  \item a per-class analysis showing where the marginal guarantee fails, and what it implies
+  for the sperm cells a laboratory counts (\cref{sec:rq4}, \cref{fig:perclass}).
 \end{itemize}
 The system is intended as research decision support. It is not a diagnostic device and has
 not been validated clinically.
