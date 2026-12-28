@@ -1,89 +1,92 @@
-\documentclass[11pt]{article}
-\usepackage[paperwidth=26cm,paperheight=13.2cm,margin=0.6cm]{geometry}
+\documentclass[10pt]{article}
+\usepackage[paperwidth=27.8cm,paperheight=15.0cm,margin=0.55cm]{geometry}
 \pagestyle{empty}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usetikzlibrary{arrows.meta,positioning}
 \graphicspath{{../paper/figures/}}
 
 \newcommand{\meansd}[2]{#1\,$\pm$\,#2}
 \newcommand{\Tstar}{$T^\ast$}
 \input{../paper/generated/numbers}
 
+\definecolor{Ink}{HTML}{0F172A}
 \definecolor{OkabeBlue}{HTML}{0072B2}
 \definecolor{OkabeOrange}{HTML}{D55E00}
 \definecolor{OkabeGreen}{HTML}{009E73}
-\definecolor{PanelBg}{HTML}{F6F8FA}
+\definecolor{PanelBg}{HTML}{F8FAFC}
 \definecolor{BorderGrey}{HTML}{CBD5E1}
 
 \begin{document}
-\centering
-\vspace*{\fill}
+\noindent\centering
 \begin{tikzpicture}[
   font=\sffamily,
-  box/.style={draw=BorderGrey, rounded corners=6pt, fill=PanelBg, inner sep=8pt, align=left},
-  head/.style={font=\sffamily\bfseries\normalsize, text=OkabeBlue},
-  arrow/.style={-{Stealth[length=3mm]}, line width=1.4pt, draw=OkabeBlue}
+  box/.style={draw=BorderGrey, line width=0.8pt, rounded corners=6pt, fill=PanelBg,
+              inner sep=10pt, align=left, minimum height=11.5cm, anchor=north},
+  arrow/.style={-{Stealth[length=2.8mm,width=2.2mm]}, line width=1.4pt, draw=OkabeBlue}
 ]
 
-% Title Banner
-\node[fill=OkabeBlue, text=white, rounded corners=6pt, minimum width=24.2cm, inner sep=10pt,
-      align=center] (title) at (0, 6.2) {
-  {\Large\bfseries Certified Expert Referral for Sperm Morphology Classification: Guarantees on SMIDS, Limits on HuSHeM}\\[3pt]
-  {\small Finite-sample statistical risk control (Learn-then-Test) + benchmark duplicate audit \quad|\quad Research decision support only; not a medical device}
+% Header band (exact span of panels: -13.15 to +13.15 = 26.3cm)
+\node[fill=Ink, text=white, rounded corners=6pt, minimum width=26.3cm, inner sep=10pt,
+      align=center, anchor=north] (title) at (0, 6.9) {
+  {\Large\bfseries SpermTriage: Certified Expert Referral for Sperm Morphology Classification}\\[4pt]
+  {\small\color{BorderGrey} Finite-sample Learn-then-Test risk control on SMIDS, calibration-size limits on HuSHeM, and benchmark duplicate audit \quad$\cdot$\quad Research decision support only; not a medical device}
 };
 
-% Panel 1: Hygiene & Protocol
-\node[box, text width=6.6cm, minimum height=9.4cm, anchor=north west] (p1) at (-12.1, 4.7) {
-  {\color{OkabeBlue}\bfseries 1. Benchmark Hygiene \& Protocol}\\[6pt]
-  \small
-  \textbf{Duplicate Audit (SMIDS):}\\
-  $\bullet$ \DataSmidsDupGroups{} exact-duplicate groups (\DataSmidsConflictGroups{} label conflicts)\\
-  $\bullet$ Naive 5-fold leaks \meansd{\LeakSmidsMeanPerFold}{\LeakSmidsSdPerFold} test cells/fold\\
-  $\bullet$ \NearDupSmidsPairs{} near-duplicate pairs purged\\[6pt]
-  \textbf{Leakage-Free F/C/Test Splits:}\\
-  $\bullet$ Purged fit set $F$ + \ProtoCalFraction\% calibration split $C$\\
-  $\bullet$ Outer test folds evaluated \emph{once}\\[6pt]
-  \textbf{Learn-then-Test Certificate:}\\
-  Target accepted accuracy $\ge \ProtoTargetAcc\%$\\
-  ($\alpha = \delta = \ProtoDelta$, Clopper--Pearson bound)\\[6pt]
-  \centering
-  \includegraphics[width=6.3cm]{supp_leakage_hist.pdf}
+% Panel 1: left (-13.15 .. -5.05, width 8.1cm, center -9.1)
+\node[box, text width=7.4cm] (p1) at (-9.1, 4.95) {%
+  \vbox to 10.8cm{%
+    {\color{OkabeBlue}\bfseries\normalsize 1.\enspace Benchmark Integrity \& Protocol}\\[6pt]
+    {\small\color{Ink}
+    \textbf{SMIDS Exact-Duplicate Audit}\\[2pt]
+    $\bullet$\enspace \DataSmidsDupGroups{} pixel-identical groups (\DataSmidsConflictGroups{} label conflicts)\\
+    $\bullet$\enspace Naive 5-fold splits leak \textbf{\meansd{\LeakSmidsMeanPerFold}{\LeakSmidsSdPerFold}} test cells/fold\\
+    $\bullet$\enspace \NearDupSmidsPairs{} perceptual near-duplicate pairs purged\\[8pt]
+    \textbf{Leakage-Free F / C / Test Protocol}\\[2pt]
+    $\bullet$\enspace Group-aware splits, SHA-256 pinned\\
+    $\bullet$\enspace Stratified \ProtoCalFraction\% calibration split $C$; twins purged\\
+    $\bullet$\enspace Target accepted acc.\ $\ge \ProtoTargetAcc\%$ ($\alpha=\delta=\ProtoDelta$)}%
+    \vfill
+    \centerline{\includegraphics[width=7.1cm]{supp_leakage_hist.pdf}}%
+  }%
 };
 
-% Panel 2: SMIDS Guarantee
-\node[box, text width=8.0cm, minimum height=9.4cm, anchor=north] (p2) at (0, 4.7) {
-  {\color{OkabeGreen}\bfseries 2. Confirmatory Guarantee on SMIDS ($n=\DataSmidsKept$)}\\[6pt]
-  \small
-  $\bullet$ Fused \textbf{\Tstar{}} auto-classifies \textbf{\meansd{\CertTstarLttCovMean}{\CertTstarLttCovSd}\%}
-    (\CertTstarLttFoldsEmpty/\ProtoSmidsFolds{} empty folds)\\
-  $\bullet$ Pooled accepted accuracy: \textbf{\CertTstarLttAccPooled\%} ($\ge \ProtoTargetAcc\%$ target)\\
-  $\bullet$ Primary vs.\ AniFA: +\CertPrimaryDiff{} pp (\CertPrimaryP{}); SGR: +\CertSecSgrDiff{} pp\\
-  $\bullet$ Caveats: $\delta/3 \to \SensDeltaThirdCov\%$; grid start $\SensGridAltStart \to \SensGridTstarCov\%$\\[6pt]
-  \centering
-  \includegraphics[width=7.4cm]{fig_accuracy_coverage.pdf}
+% Panel 2: center (-4.45 .. +4.45, width 8.9cm, center 0)
+\node[box, text width=8.2cm] (p2) at (0, 4.95) {%
+  \vbox to 10.8cm{%
+    {\color{OkabeGreen}\bfseries\normalsize 2.\enspace Confirmatory Guarantee (SMIDS, $n=\DataSmidsKept$)}\\[6pt]
+    {\small\color{Ink}
+    $\bullet$\enspace Fused \textbf{\Tstar{}} auto-classifies \textbf{\meansd{\CertTstarLttCovMean}{\CertTstarLttCovSd}\%}
+      (\CertTstarLttFoldsEmpty/\ProtoSmidsFolds{} empty)\\
+    $\bullet$\enspace Pooled accepted accuracy: \textbf{\CertTstarLttAccPooled\%} ($\ge \ProtoTargetAcc\%$ target)\\
+    $\bullet$\enspace vs.\ AniFA: +\CertPrimaryDiff{} pp (\CertPrimaryP); SGR: +\CertSecSgrDiff{} pp\\
+    $\bullet$\enspace Sensitivity: $\delta/3 \to \SensDeltaThirdCov\%$; grid $\SensGridAltStart \to \SensGridTstarCov\%$}%
+    \vfill
+    \centerline{\includegraphics[width=7.9cm]{fig_accuracy_coverage.pdf}}%
+  }%
 };
 
-% Panel 3: Limits & Per-Class Audit
-\node[box, text width=7.2cm, minimum height=9.4cm, anchor=north east] (p3) at (12.1, 4.7) {
-  {\color{OkabeOrange}\bfseries 3. Sample-Size \& Per-Class Limits}\\[6pt]
-  \small
-  $\bullet$ \textbf{HuSHeM ($n=\DataHushemImages$):} \HushemSstarLttCov\% certified
-    (\HushemSstarLttEmpty/\ProtoHushemFolds{} empty)\\
-    LTT floor $\ge \MinnLtt$ error-free vs.\ \MinnHushemNcalLo--\MinnHushemNcalHi{} cal.\ cells/fold\\
-  $\bullet$ \textbf{Per-class gap:} Abnormal accepted acc.\ \textbf{\CertAbnormalAccMean\%}
-    (\CertAbnormalAsNormal{} true Abnormal accepted as Normal)\\[4pt]
-  \centering
-  \includegraphics[width=6.6cm]{fig_min_n.pdf}\\[3pt]
-  \includegraphics[width=6.6cm]{fig_per_class.pdf}
+% Panel 3: right (+5.05 .. +13.15, width 8.1cm, center +9.1)
+\node[box, text width=7.4cm] (p3) at (9.1, 4.95) {%
+  \vbox to 10.8cm{%
+    {\color{OkabeOrange}\bfseries\normalsize 3.\enspace Sample-Size \& Per-Class Limits}\\[6pt]
+    {\small\color{Ink}
+    $\bullet$\enspace \textbf{HuSHeM ($n=\DataHushemImages$):} \textbf{\HushemSstarLttCov\%} certified (\HushemSstarLttEmpty/\ProtoHushemFolds{} empty)\\
+    \phantom{$\bullet$\enspace} LTT floor $\ge \MinnLtt$ vs.\ \MinnHushemNcalLo--\MinnHushemNcalHi{} cal.\ cells/fold\\
+    $\bullet$\enspace \textbf{Abnormal:} \textbf{\CertAbnormalAccMean\%} acc.\ (\CertAbnormalAsNormal{} as Normal)}%
+    \vfill
+    \centerline{\includegraphics[width=6.3cm]{fig_min_n.pdf}}%
+    \vspace{4pt}%
+    \centerline{\includegraphics[width=6.3cm]{fig_per_class.pdf}}%
+  }%
 };
 
-\draw[arrow] (p1.east) -- (p2.west);
-\draw[arrow] (p2.east) -- (p3.west);
+% Strictly horizontal arrows at identical midpoint y
+\draw[arrow] ([xshift=1.5pt]p1.east) -- ([xshift=-1.5pt]p2.west);
+\draw[arrow] ([xshift=1.5pt]p2.east) -- ([xshift=-1.5pt]p3.west);
 
 \end{tikzpicture}
-\vspace*{\fill}
 \end{document}

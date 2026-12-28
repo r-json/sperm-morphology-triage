@@ -70,6 +70,9 @@ def capture_screenshots(out_dir: Path | None = None) -> list[Path]:
                 registry,
                 lambda mid: Predictor.from_registry(registry, mid, pretrained_backbone=False),
             )
+            idx = window.model_combo.findData(model_id)
+            if idx >= 0:
+                window.model_combo.setCurrentIndex(idx)
             presenter.select_model(model_id)
             if presenter.predictor is None:
                 continue

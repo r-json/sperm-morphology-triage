@@ -24,7 +24,7 @@ from spermtriage.config import project_root
 from spermtriage.reporting import numbers as nb
 
 BLOCK_RE = re.compile(
-    r"(<!-- BEGIN:AUTO:(?P<name>[A-Z0-9_]+) -->\n)(?P<body>.*?)(\n<!-- END:AUTO:(?P=name) -->)",
+    r"(?P<begin><!-- BEGIN:AUTO:(?P<name>[A-Z0-9_]+) -->\n)(?P<body>.*?)(?P<end><!-- END:AUTO:(?P=name) -->)",
     re.DOTALL,
 )
 
@@ -41,58 +41,87 @@ def _reg_map() -> dict[str, str]:
     return {n.macro: _plain(n.text()) for n in nb.registry()}
 
 
+def render_key_metrics_strip() -> str:
+    m = _reg_map()
+    return "\n".join(
+        [
+            "<table>",
+            "<tr>",
+            '<td width="25%" align="center" valign="top">',
+            f"<h3>{m['CertTstarLttCovMean']} &plusmn; {m['CertTstarLttCovSd']}%</h3>",
+            f"<sub><b>Auto-classified on SMIDS</b><br>"
+            f"Fused T* (LTT) &middot; {m['ProtoSmidsFolds']}/{m['ProtoSmidsFolds']} folds certified</sub>",
+            "</td>",
+            '<td width="25%" align="center" valign="top">',
+            f"<h3>{m['CertTstarLttAccPooled']}%</h3>",
+            f"<sub><b>Pooled accepted accuracy</b><br>"
+            f"Target &ge; {m['ProtoTargetAcc']}% (&alpha; = &delta; = {m['ProtoDelta']})</sub>",
+            "</td>",
+            '<td width="25%" align="center" valign="top">',
+            f"<h3>{m['HushemSstarLttCov']}%</h3>",
+            f"<sub><b>HuSHeM certified ({m['HushemSstarLttEmpty']}/{m['ProtoHushemFolds']} empty)</b><br>"
+            f"Needs &ge; {m['MinnLtt']} vs. {m['MinnHushemNcalLo']}&ndash;{m['MinnHushemNcalHi']} cal. cells</sub>",
+            "</td>",
+            '<td width="25%" align="center" valign="top">',
+            f"<h3>{m['DataSmidsDupGroups']} groups</h3>",
+            f"<sub><b>SMIDS exact duplicates</b><br>"
+            f"Naive 5-fold leaks {m['LeakSmidsMeanPerFold']} &plusmn; {m['LeakSmidsSdPerFold']} cells/fold</sub>",
+            "</td>",
+            "</tr>",
+            "</table>",
+        ]
+    )
+
+
 def render_paper_d_block() -> str:
     m = _reg_map()
     return "\n".join(
         [
-            "Source: `paper/generated/MANIFEST.csv` (SHA-256-pinned to `results/method/x95b/` "
-            "and `results/paper-v1/`). Target accepted accuracy >= "
-            f"{m['ProtoTargetAcc']}% (alpha = delta = {m['ProtoDelta']}, "
-            f"{m['ProtoSmidsRepeats']} x 5 = {m['ProtoSmidsFolds']} SMIDS folds; "
-            f"{m['ProtoHushemRepeats']} x 5 = {m['ProtoHushemFolds']} HuSHeM folds).",
+            f"<sub>Source: <code>paper/generated/MANIFEST.csv</code> (SHA-256-pinned). "
+            f"Target accepted accuracy &ge; {m['ProtoTargetAcc']}% "
+            f"(&alpha; = &delta; = {m['ProtoDelta']}; "
+            f"{m['ProtoSmidsRepeats']} &times; 5 = {m['ProtoSmidsFolds']} SMIDS held-out folds).</sub>",
             "",
-            "| System (SMIDS confirmatory, LTT) | Full-coverage acc (%) | Certified coverage (%) "
-            "| Empty folds | Pooled accepted acc (%) | SGR coverage (%) |",
-            "| --- | --- | --- | --- | --- | --- |",
-            f"| **T\\* (fused, confirmed)** | {m['CertTstarFullAcc']} "
-            f"| **{m['CertTstarLttCovMean']} +/- {m['CertTstarLttCovSd']}** "
-            f"| {m['CertTstarLttFoldsEmpty']}/{m['ProtoSmidsFolds']} "
-            f"| {m['CertTstarLttAccPooled']} | {m['CertTstarSgrCovMean']} |",
-            f"| Ilhan & Serbes 8-view (exploratory member) | -- | {m['ExpIlhanCov']} "
-            f"| 0/{m['ProtoSmidsFolds']} | -- | -- |",
-            f"| Kilic full (member) | -- | {m['MemberKilicCov']} | -- | -- | -- |",
-            f"| AniFA (pre-registered comparator) | {m['CertAnifaFullAcc']} "
-            f"| {m['CertAnifaLttCovMean']} +/- {m['CertAnifaLttCovSd']} "
-            f"| {m['CertAnifaLttFoldsEmpty']}/{m['ProtoSmidsFolds']} "
-            f"| {m['CertAnifaLttAccPooled']} | {m['CertAnifaSgrCovMean']} |",
+            "| System (SMIDS confirmatory, LTT) | Full-coverage acc. | Certified coverage | Empty folds | Pooled accepted acc. | SGR coverage |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: |",
+            f"| **T\\* (fused, confirmed)** | {m['CertTstarFullAcc']}% "
+            f"| **{m['CertTstarLttCovMean']} ± {m['CertTstarLttCovSd']}%** "
+            f"| {m['CertTstarLttFoldsEmpty']} / {m['ProtoSmidsFolds']} "
+            f"| **{m['CertTstarLttAccPooled']}%** | {m['CertTstarSgrCovMean']}% |",
+            f"| Ilhan & Serbes 8-view *(exploratory)* | — | {m['ExpIlhanCov']}% "
+            f"| 0 / {m['ProtoSmidsFolds']} | — | — |",
+            f"| Kılıç full *(member)* | — | {m['MemberKilicCov']}% | — | — | — |",
+            f"| AniFA *(pre-registered comparator)* | {m['CertAnifaFullAcc']}% "
+            f"| {m['CertAnifaLttCovMean']} ± {m['CertAnifaLttCovSd']}% "
+            f"| {m['CertAnifaLttFoldsEmpty']} / {m['ProtoSmidsFolds']} "
+            f"| {m['CertAnifaLttAccPooled']}% | {m['CertAnifaSgrCovMean']}% |",
             "",
-            "Key caveats and negative findings (reported verbatim from `results/paper-v1/`):",
-            "",
-            f"- **Primary comparison:** T\\* vs AniFA = +{m['CertPrimaryDiff']} percentage points "
+            "> [!NOTE]",
+            "> **Honest caveats & negative findings** *(all generated from `results/paper-v1/`)*",
+            ">",
+            f"> - **Primary test:** T\\* vs. AniFA = **+{m['CertPrimaryDiff']} pp** "
             f"(95% CI [{m['CertPrimaryDiffCiLo']}, {m['CertPrimaryDiffCiHi']}], "
-            f"corrected-t {m['CertPrimaryP']} at pre-registered ratio 1/4; "
-            f"sensitivity: {m['SensPRatioThird']} at ratio 1/3, "
-            f"{m['SensPRatioActual']} at actual fit/test ratio {m['SensRatioActual']}).",
-            f"- **Exploratory best-member check:** T\\* vs Ilhan & Serbes 8-view = "
-            f"+{m['ExpIlhanDiff']} pp ({m['ExpIlhanP']}, {m['ExpIlhanFoldsAhead']}/"
-            f"{m['ProtoSmidsFolds']} folds ahead) -- not statistically distinguishable.",
-            f"- **Approximate guarantee:** splitting delta across the 3 fused forms lowers "
-            f"coverage to {m['SensDeltaThirdCov']} +/- {m['SensDeltaThirdSd']}% "
-            f"({m['SensDeltaThirdEmpty']}/{m['ProtoSmidsFolds']} empty fold). Starting the LTT "
-            f"grid at {m['SensGridAltStart']} instead of {m['ProtoGridStart']} drops T\\* "
-            f"coverage to {m['SensGridTstarCov']}% ({m['SensGridTstarEmpty']}/"
-            f"{m['ProtoSmidsFolds']} empty folds).",
-            f"- **Per-class failure (Abnormal):** accepted Abnormal accuracy is "
-            f"{m['CertAbnormalAccMean']}% (95% CI [{m['CertAbnormalAccCiLo']}, "
+            f"corrected-*t* `{m['CertPrimaryP']}` at ratio 1/4; sensitivity: "
+            f"`{m['SensPRatioThird']}` at 1/3, `{m['SensPRatioActual']}` at actual ratio "
+            f"{m['SensRatioActual']}).",
+            f"> - **No proven fusion gain over strongest member:** T\\* vs. Ilhan & Serbes "
+            f"8-view = +{m['ExpIlhanDiff']} pp (`{m['ExpIlhanP']}`, "
+            f"{m['ExpIlhanFoldsAhead']}/{m['ProtoSmidsFolds']} folds ahead, exploratory).",
+            f"> - **Approximate multiplicity & grid sensitivity:** splitting δ across 3 fused "
+            f"forms lowers coverage to **{m['SensDeltaThirdCov']} ± {m['SensDeltaThirdSd']}%** "
+            f"({m['SensDeltaThirdEmpty']}/{m['ProtoSmidsFolds']} empty). Starting the LTT grid "
+            f"at {m['SensGridAltStart']} instead of {m['ProtoGridStart']} drops coverage to "
+            f"**{m['SensGridTstarCov']}%** ({m['SensGridTstarEmpty']}/{m['ProtoSmidsFolds']} empty).",
+            f"> - **Per-class shortfall (`Abnormal`):** accepted `Abnormal` accuracy is "
+            f"**{m['CertAbnormalAccMean']}%** (95% CI [{m['CertAbnormalAccCiLo']}, "
             f"{m['CertAbnormalAccCiHi']}]; {m['CertAbnormalReferral']}% referred), with "
-            f"{m['CertAbnormalAsNormal']} true Abnormal cells accepted as Normal. "
-            f"Class-conditional LTT certifies {m['CcAbnormalCov']}% of predicted Abnormal "
-            f"({m['CcAbnormalFoldsEmpty']}/{m['ProtoSmidsFolds']} empty folds).",
-            f"- **HuSHeM cannot be certified:** {m['HushemSstarLttCov']}% coverage across "
-            f"{m['HushemSstarLttEmpty']}/{m['ProtoHushemFolds']} folds, because LTT requires at "
-            f"least {m['MinnLtt']} error-free accepted calibration images (SGR requires "
-            f"{m['MinnSgrThirtyFive']}--{m['MinnSgrFiveEighty']}) and HuSHeM folds hold only "
-            f"{m['MinnHushemNcalLo']}--{m['MinnHushemNcalHi']} calibration images.",
+            f"**{m['CertAbnormalAsNormal']}** true Abnormal cells accepted as Normal. "
+            f"Class-conditional LTT certifies **{m['CcAbnormalCov']}%** of predicted Abnormal.",
+            f"> - **HuSHeM arithmetic floor:** **{m['HushemSstarLttCov']}%** certified across "
+            f"{m['HushemSstarLttEmpty']}/{m['ProtoHushemFolds']} folds — LTT needs ≥ "
+            f"**{m['MinnLtt']}** error-free accepted calibration cells (SGR needs "
+            f"{m['MinnSgrThirtyFive']}–{m['MinnSgrFiveEighty']}), whereas HuSHeM folds hold only "
+            f"**{m['MinnHushemNcalLo']}–{m['MinnHushemNcalHi']}**.",
         ]
     )
 
@@ -103,7 +132,7 @@ def render_main_study_block() -> str:
     s = agg[(agg["dataset"] == "smids") & (agg["model_id"] == "mobilenetv3-ft")].iloc[0]
 
     def pm(row: pd.Series, col_m: str, col_s: str, scale: float = 100.0) -> str:
-        return f"{row[col_m] * scale:.1f} +/- {row[col_s] * scale:.1f}%"
+        return f"{row[col_m] * scale:.1f} ± {row[col_s] * scale:.1f}%"
 
     def ci(row: pd.Series, lo: str, hi: str) -> str:
         return f"[{row[lo] * 100:.1f}, {row[hi] * 100:.1f}]"
@@ -150,21 +179,21 @@ def render_integrity_block() -> str:
     m = _reg_map()
     return "\n".join(
         [
-            f"- **SMIDS exact duplicates:** {m['DataSmidsDupGroups']} groups of pixel-identical "
+            f"- **SMIDS exact duplicates:** **{m['DataSmidsDupGroups']} groups** of pixel-identical "
             f"images in the official {m['DataSmidsFiles']}-image release, including "
-            f"{m['DataSmidsConflictGroups']} label-conflict groups ({m['DataSmidsConflictImages']} "
-            f"images removed, {m['DataSmidsKept']} kept). A naive stratified 5-fold split leaks "
-            f"**{m['LeakSmidsMeanPerFold']} +/- {m['LeakSmidsSdPerFold']}** test images per fold "
+            f"**{m['DataSmidsConflictGroups']} label-conflict groups** ({m['DataSmidsConflictImages']} "
+            f"images removed, **{m['DataSmidsKept']}** kept). A naive stratified 5-fold split leaks "
+            f"**{m['LeakSmidsMeanPerFold']} ± {m['LeakSmidsSdPerFold']}** test images per fold "
             f"into training ({m['LeakSmidsSeeds']} simulated splits).",
-            f"- **Near-duplicates:** {m['NearDupSmidsPairs']} SMIDS pairs and "
-            f"{m['NearDupHushemPairs']} HuSHeM pairs purged from training/calibration splits.",
-            f"- **Pipeline replication:** Kilic (2025) reported {m['PubKilicHushem']}% (HuSHeM) "
+            f"- **Perceptual near-duplicates:** **{m['NearDupSmidsPairs']}** SMIDS pairs and "
+            f"**{m['NearDupHushemPairs']}** HuSHeM pairs purged from training and calibration splits.",
+            f"- **Nested pipeline replication:** Kılıç (2025) reported {m['PubKilicHushem']}% (HuSHeM) "
             f"and {m['PubKilicSmids']}% (SMIDS); under our nested, group-aware protocol it scored "
-            f"{m['RepKilicHushemAccMin']}--{m['RepKilicHushemAccMax']}% (HuSHeM) and "
-            f"{m['RepKilicSmidsAccMin']}--{m['RepKilicSmidsAccMax']}% (SMIDS). "
-            f"Ilhan & Serbes (2022) scored {m['RepIlhanHushemAccMin']}--"
-            f"{m['RepIlhanHushemAccMax']}% (HuSHeM) and {m['RepIlhanSmidsAccMin']}--"
-            f"{m['RepIlhanSmidsAccMax']}% (SMIDS) vs published {m['PubIlhanHushem']}% / "
+            f"**{m['RepKilicHushemAccMin']}–{m['RepKilicHushemAccMax']}%** (HuSHeM) and "
+            f"**{m['RepKilicSmidsAccMin']}–{m['RepKilicSmidsAccMax']}%** (SMIDS). "
+            f"Ilhan & Serbes (2022) scored **{m['RepIlhanHushemAccMin']}–"
+            f"{m['RepIlhanHushemAccMax']}%** (HuSHeM) and **{m['RepIlhanSmidsAccMin']}–"
+            f"{m['RepIlhanSmidsAccMax']}%** (SMIDS) vs. published {m['PubIlhanHushem']}% / "
             f"{m['PubIlhanSmids']}%.",
         ]
     )
@@ -318,6 +347,7 @@ def render_reproduce_md() -> str:
 
 
 BLOCKS = {
+    "KEY_METRICS_STRIP": render_key_metrics_strip,
     "PAPER_D_RESULTS": render_paper_d_block,
     "MAIN_STUDY_RESULTS": render_main_study_block,
     "INTEGRITY_RESULTS": render_integrity_block,
@@ -334,7 +364,7 @@ def sync_marked_file(path: Path, write: bool) -> bool:
         name = match.group("name")
         if name not in BLOCKS:
             raise KeyError(f"Unknown AUTO block {name!r} in {path}")
-        return f"{match.group(1)}{BLOCKS[name]()}{match.group(4)}"
+        return f"{match.group('begin')}{BLOCKS[name]()}\n{match.group('end')}"
 
     updated = BLOCK_RE.sub(_replace, original)
     changed = updated != original
