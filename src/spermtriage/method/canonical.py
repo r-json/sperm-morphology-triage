@@ -49,7 +49,7 @@ def darkness(img: np.ndarray) -> np.ndarray:
 
 def otsu_threshold(values: np.ndarray, bins: int = 256) -> float:
     hist, edges = np.histogram(values, bins=bins, range=(0.0, 1.0))
-    p = hist.astype(np.float64) / max(hist.sum(), 1)
+    p = hist.astype(np.float64) / max(int(hist.sum()), 1)
     omega = np.cumsum(p)
     mu = np.cumsum(p * (edges[:-1] + edges[1:]) / 2)
     mu_t = mu[-1]

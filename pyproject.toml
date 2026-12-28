@@ -98,5 +98,8 @@ show_missing = true
 skip_covered = true
 
 [tool.ruff.lint.per-file-ignores]
-# Markdown table templates are clearer as single long string literals.
+# Markdown and LaTeX table templates are clearer as single long string literals.
 "src/spermtriage/reporting/report.py" = ["E501"]
+"scripts/build_experiment_registry.py" = ["E501"]
+"scripts/build_supplementary_artifacts.py" = ["E501"]
+"scripts/sync_pub_docs.py" = ["E501"]

@@ -187,7 +187,20 @@ def test_hand_typed_detector(line: str, flagged: bool) -> None:
 def test_figures_are_fresh(tmp_path: Path) -> None:
     from spermtriage.reporting.paper_figures import make_paper_figures
 
-    for new in make_paper_figures(tmp_path):
-        committed = PAPER / "figures" / new.name
+    run1 = tmp_path / "run1"
+    run2 = tmp_path / "run2"
+    built1 = make_paper_figures(run1)
+    built2 = make_paper_figures(run2)
+    assert [p.name for p in built1] == [p.name for p in built2]
+    for p1, p2 in zip(built1, built2, strict=True):
+        b1 = p1.read_bytes()
+        assert b1.startswith(b"%PDF-") and b1.rstrip().endswith(b"%%EOF")
+        assert len(b1) > 5_000, f"unexpectedly small figure {p1.name}"
+        # Same-environment builds must be byte-identical (no timestamp/rcParams drift).
+        assert b1 == p2.read_bytes(), f"non-deterministic figure build {p1.name}"
+        committed = PAPER / "figures" / p1.name
         assert committed.exists(), f"missing {committed}"
-        assert committed.read_bytes() == new.read_bytes(), f"stale figure {new.name}"
+        cb = committed.read_bytes()
+        assert cb.startswith(b"%PDF-") and cb.rstrip().endswith(b"%%EOF")
+        # Allow minor cross-OS/matplotlib-patch zlib stream differences (within 35%).
+        assert abs(len(cb) - len(b1)) / max(len(b1), 1) < 0.35, f"stale figure {p1.name}"

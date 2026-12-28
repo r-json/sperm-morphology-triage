@@ -1174,12 +1174,16 @@ def test_has_twin_in_and_certify_on_synthetic_data():
 def test_heldout_split_refits_and_zero_gpu_screens_on_synthetic_runs(
     tiny_project, tiny_spec, monkeypatch
 ):
+    import sklearn
+
     from spermtriage.config import project_root
     from spermtriage.data.integrity import build_manifest, manifest_path
     from spermtriage.method import folds as folds_mod
     from spermtriage.method import heldout95b as ho
     from spermtriage.method import screen95b as sc
     from spermtriage.method.experiment import outer_splits
+
+    monkeypatch.setattr(ho, "SKLEARN_VERSION", sklearn.__version__)
 
     manifest = build_manifest(tiny_spec)
     manifest_path("tiny").parent.mkdir(parents=True, exist_ok=True)
