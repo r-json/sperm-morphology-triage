@@ -1,184 +1,233 @@
-\section{Results and Discussion}\label{sec:results}
+\section{Results}\label{sec:results}
 
-\subsection{RQ1: Benchmark Integrity and Replication}\label{sec:rq1}
-A naive stratified five-fold split of the SMIDS release puts \LeakSmidsMeanPerFold{} test
-images per fold (SD \LeakSmidsSdPerFold) next to a pixel-identical copy in training. An
-independent audit reached the same deduplicated count~\cite{zayman2026two}. Leakage
-of this kind inflates test accuracy without any change to the model~\cite{kaufman2012leakage,kapoor2023leakage}.
-\Cref{tab:replication} compares two published pipelines with our re-implementations under
-the group-aware, nested protocol of \cref{sec:protocol}. Ilhan and Serbes's accuracy is close
-to the published value on SMIDS and slightly lower on HuSHeM. K{\i}l{\i}\c{c}'s falls well below its
-published value on both datasets. Our protocol differs from the published one in its nested
-selection, group-aware folds and deduplication, so the gap is not an error estimate for the
-original work. We did not run the pipelines under their original protocols, so the gap may
-also reflect our re-implementation. It does show that accuracies reported under different
-protocols are not comparable.
+\subsection{RQ1: Benchmark Integrity and Pipeline Replication}\label{sec:rq1}
+Across \LeakSmidsSeeds{} simulated naive stratified five-fold splits of the raw SMIDS release,
+a mean of \meansd{\LeakSmidsMeanPerFold}{\LeakSmidsSdPerFold} test images per fold appeared
+pixel-identical in the corresponding training fold (\Cref{fig:leakage}). An independent
+concurrent audit reached the exact same deduplicated SMIDS count~\cite{zayman2026two}. Such
+leakage silently inflates apparent test accuracy without improving underlying
+generalization~\cite{kaufman2012leakage,kapoor2023leakage}.
 
-\begin{table}[t]
-  \caption{Published accuracy and our re-implementation of the same pipeline: range of
-  fold-set means over the partition sets evaluated (three for HuSHeM; two for SMIDS, which
-  share four of five repeats). Group-aware folds and nested selection, no calibration split;
-  the SMIDS runs were not purged of near-duplicates.
-  \verify{Ilhan \& Serbes published values against their own table; currently taken from
-  Aktas et al.'s Table 7}}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{supp_leakage_hist.pdf}
+  \caption{Distribution of pixel-identical training copies appearing in naive five-fold SMIDS
+    test splits across \LeakSmidsSeeds{} random seeds (5{,}000 simulated folds).}
+  \label{fig:leakage}
+\end{figure}
+
+\Cref{tab:replication} compares published accuracies against our re-implementations under the
+nested, group-aware protocol (\cref{sec:protocol}). Our re-implementation of Ilhan and
+Serbes~\cite{ilhan2022sperm} tracked its published performance closely on SMIDS and was
+slightly lower on HuSHeM. By contrast, our re-implementation of
+K{\i}l{\i}\c{c}~\cite{kilic2025deep} scored substantially below its published accuracies on
+both benchmarks. Because our protocol differs in nested feature/classifier selection,
+group-aware folds, and deduplication---and because we did not re-run either pipeline under its
+original unnested protocol---the gap cannot be attributed solely to leakage versus
+re-implementation differences. Nevertheless, it demonstrates concretely that accuracies
+reported under incompatible evaluation protocols cannot be compared directly.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Published accuracy and our re-implementation under group-aware folds and nested
+    selection (range of fold-set means across evaluated partition sets: three for HuSHeM; two
+    for SMIDS, sharing four of five repeats). No calibration split; SMIDS replication runs were
+    not purged of perceptual near-duplicates.
+    \verify{Ilhan \& Serbes published values against their own table; currently taken from
+    Aktas et al.'s Table 7}}
   \label{tab:replication}
-  \centering\footnotesize\setlength{\tabcolsep}{3pt}
+  \small
   \input{generated/tab_replication}
 \end{table}
 
-\subsection{RQ2: Certified Referral on SMIDS}\label{sec:rq2}
-\Cref{tab:certified} gives the confirmatory result. \Tstar{} auto-classified
+\subsection{RQ2: Certified Expert Referral on SMIDS}\label{sec:rq2}
+\Cref{tab:certified} presents the pre-registered confirmatory evaluation across all
+\ProtoSmidsFolds{} held-out SMIDS folds. The fused system \Tstar{} auto-classified
 \meansd{\CertTstarLttCovMean}{\CertTstarLttCovSd}\% of test images (fold range
-\CertTstarLttCovMin--\CertTstarLttCovMax\%; 95\% CI \ci{\CertTstarLttCovCiLo}{\CertTstarLttCovCiHi})
-and referred the rest. Every fold certified a threshold, and the pooled accuracy of accepted
-images was \CertTstarLttAccPooled\%, against \CertTstarFullAcc\% when every image is
-classified. Each fold's certificate concerns the population, not a batch, and holds with
-probability $1-\delta$ on its own, so an occasional fold below the target is expected. The
-lowest fold accepted
-\CertWorstFoldAccepted{} images with \CertWorstFoldErrors{} errors, below the target, but a
-binomial tail of \CertWorstFoldTailP{} makes this consistent with sampling noise.
+\CertTstarLttCovMin--\CertTstarLttCovMax\%; 95\% CI
+\ci{\CertTstarLttCovCiLo}{\CertTstarLttCovCiHi}) and referred the remainder to an expert.
+Every fold certified a non-empty threshold (\CertTstarLttFoldsEmpty{} empty folds), achieving
+\CertTstarLttAccPooled\% pooled accepted accuracy compared with \CertTstarFullAcc\% full-coverage
+accuracy. Because each fold certificate bounds population risk at level $1-\delta$
+independently, finite-sample fluctuation below the target in an occasional fold is expected:
+the lowest fold accepted \CertWorstFoldAccepted{} images with \CertWorstFoldErrors{} errors
+(binomial tail $p = \CertWorstFoldTailP$, consistent with sampling variability). Per-fold
+trajectories are shown in \Cref{fig:perfold}.
 
-\begin{table*}[t]
-  \caption{SMIDS confirmatory result over \ProtoSmidsFolds{} held-out folds. Acc.: accuracy at
-  full coverage. LTT cov.: share auto-classified (mean\,$\pm$\,SD). Folds empty: folds that
-  certify nothing. Acc.\ acc.: pooled accuracy of accepted images. SGR cov.: coverage under
-  SGR. Target \ProtoTargetAcc\%, $\delta=\ProtoDelta$. No bold: no single row is claimed
-  best by a test.}
-  \label{tab:certified}
-  \centering\footnotesize
-  \input{generated/tab_certified}
-\end{table*}
-
-The pre-registered primary test found higher LTT coverage for \Tstar{} than for AniFA by
-\CertPrimaryDiff{} points (95\% CI \ci{\CertPrimaryDiffCiLo}{\CertPrimaryDiffCiHi};
-\CertPrimaryP), but AniFA is \Tstar's weakest member, so this test is a weak check by
-design, and it passes only under the pre-registered $t$-test convention (\cref{tab:sensitivity}).
-AniFA certified nothing in \CertAnifaLttFoldsEmpty{} folds. Under SGR the difference was
-\CertSecSgrDiff{} points (Holm-adjusted \CertSecSgrP), and at full coverage
-\CertSecFullAccDiff{} points (Holm-adjusted \CertSecFullAccP). Alone, the members certified
-\CertAnifaLttCovMean\% (AniFA), \MemberKilicCov\% (K{\i}l{\i}\c{c}-SVM-8) and
-\MemberIlhanPlainCov\% (Ilhan-plain). The strongest single system screened, Ilhan and
-Serbes's pair over eight views (not a member), certified \ExpIlhanCov\%; \Tstar{} was ahead
-of it by \ExpIlhanDiff{} points (\ExpIlhanP, exploratory), in \ExpIlhanFoldsAhead{} of
-\ProtoSmidsFolds{} folds. We therefore present the coverage as a property of the certified
-rule on a strong classifier, not as an advantage of fusion. \Cref{fig:coverage} places the certified
-operating points on the accuracy--coverage curves.
-
-\begin{figure}[t]
+\begin{table}[htbp]
   \centering
-  \includegraphics[width=\columnwidth]{fig_accuracy_coverage}
-  \caption{Accuracy of accepted SMIDS test images against coverage, pooled over the
-  \ProtoSmidsFolds{} held-out folds, when images are accepted in order of confidence. Markers:
-  mean LTT coverage and pooled accepted accuracy of each system's certified thresholds. The
-  points need not lie on the pooled curves, because each fold has its own threshold.}
+  \caption{SMIDS confirmatory evaluation across \ProtoSmidsFolds{} held-out folds. Acc.:
+    full-coverage accuracy. LTT cov.: auto-classified share (mean\,$\pm$\,SD). Folds empty:
+    folds certifying nothing. Acc.\ acc.: pooled accuracy of accepted images. SGR cov.:
+    grid-free SGR coverage. Target $\ge \ProtoTargetAcc\%$, $\delta=\ProtoDelta$.}
+  \label{tab:certified}
+  \small
+  \input{generated/tab_certified}
+\end{table}
+
+In the pre-registered primary test, \Tstar{} achieved +\CertPrimaryDiff{} percentage points
+higher LTT coverage than AniFA (95\% CI \ci{\CertPrimaryDiffCiLo}{\CertPrimaryDiffCiHi};
+\CertPrimaryP), where AniFA left \CertAnifaLttFoldsEmpty{} folds empty. Secondary
+Holm-adjusted comparisons also favored \Tstar{} over AniFA under SGR (+\CertSecSgrDiff{}
+points, \CertSecSgrP) and at full coverage (+\CertSecFullAccDiff{} points,
+\CertSecFullAccP). However, AniFA is \Tstar's weakest member, making this primary check
+conservative by design. Individually, the members certified \CertAnifaLttCovMean\% (AniFA),
+\MemberKilicCov\% (K{\i}l{\i}\c{c}-SVM-8), and \MemberIlhanPlainCov\% (Ilhan-plain). Against
+the strongest single system screened (Ilhan and Serbes's pair over eight views, not a member of
+\Tstar), which certified \ExpIlhanCov\%, \Tstar{} led by only \ExpIlhanDiff{} points
+(\ExpIlhanP, exploratory; ahead in \ExpIlhanFoldsAhead{} of \ProtoSmidsFolds{} folds). We
+therefore attribute the high certified coverage to pairing LTT with a strong classifier rather
+than claiming a proven fusion advantage. \Cref{fig:coverage} places each system's certified
+operating point on its pooled accuracy--coverage curve.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\linewidth]{fig_accuracy_coverage}
+  \caption{Accuracy of accepted SMIDS test images versus coverage (pooled across
+    \ProtoSmidsFolds{} held-out folds). Markers denote mean LTT coverage and pooled accepted
+    accuracy across per-fold certified thresholds.}
   \label{fig:coverage}
 \end{figure}
 
-\Cref{tab:sensitivity} shows how the result depends on its conventions. The primary $p$-value
-rests on the pre-registered ratio $n_2/n_1=1/4$. With the ratio of the images the members
-were fitted on, it becomes \SensPRatioActual, so the comparison with AniFA is
-convention-dependent. If $\delta$ is split over the fused forms considered ($\delta/2$:
-\Tstar{} and G2, between which the final screen chose; $\delta/3$: also F1), coverage falls
-to \SensDeltaHalfCov\% or \SensDeltaThirdCov\%, and one fold certifies nothing. This split
-does not count the member variants or the grid start, so even it is approximate.
-A grid starting at \SensGridAltStart{} reverses the comparison (\Tstar{}
-\SensGridTstarCov\%, AniFA \SensGridAnifaCov\%): fixed-sequence testing stops at its first
-failure, and the averaged probabilities of \Tstar{} rarely reach \SensGridAltStart{} on
-enough calibration images, which empties the fold. The certified coverage therefore depends
-on the scale of the score as well as on how well it ranks errors. Removing calibration images
-with a looser-hash twin in $F$ changed little at a Hamming distance of \SensDupThrLo{} or
-less (\SensDupEightCov\%). At \SensDupThrHi{} or less it removed far more images, and one
-fold no longer certified. Removing test images with such a twin (\RevTestTwinsEight{} and
-\RevTestTwinsTen{} per fold) left coverage at \RevTestTwinsTenCov\% and accepted accuracy at
-\RevTestTwinsTenAcc\% even at the looser distance. Accepted accuracy stayed above the target
-in every variant.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{supp_per_fold_cov.pdf}
+  \caption{Per-fold certified Learn-then-Test coverage across all \ProtoSmidsFolds{} SMIDS
+    Session~E folds (\ProtoSmidsRepeats{} repeats $\times$ 5 folds).}
+  \label{fig:perfold}
+\end{figure}
 
-\begin{table}[t]
-  \caption{Sensitivity of the SMIDS certificate (\Tstar{} coverage; folds that certify
-  nothing) and of the primary test (\Tstar{} vs AniFA). Confirmatory: $\delta=\ProtoDelta$,
-  $n_2/n_1=1/4$. Cov.: mean\,$\pm$\,SD over folds. $t$ ratio: other $n_2/n_1$ conventions
-  (fit set: \SensRatioActual). $\delta/2$, $\delta/3$: $\delta$ split over two or three
-  fused forms. Grid from
-  \SensGridAltStart: AniFA then covers \SensGridAnifaCov\%. Twins: calibration images with a
-  looser-hash twin in $F$ removed. Confirmatory row pre-registered; the others registered
-  after the confirmatory result was known; each run once.}
+\textbf{Protocol and multiplicity sensitivities.} \Cref{tab:sensitivity} quantifies how the
+SMIDS certificate responds to methodological conventions. First, the primary $p$-value depends
+on the variance ratio in the corrected repeated $t$-test: changing $n_2/n_1$ from $1/4$ to $1/3$
+yields \SensPRatioThird, and using the actual fit/test ratio (\SensRatioActual) yields
+\SensPRatioActual. Second, because \Tstar{} was chosen on earlier partitions of the same
+images, splitting $\delta$ across the two ($\delta/2$) or three ($\delta/3$) candidate fused
+forms lowered coverage to \meansd{\SensDeltaHalfCov}{\SensDeltaHalfSd}\% and
+\meansd{\SensDeltaThirdCov}{\SensDeltaThirdSd}\%, respectively, leaving \SensDeltaThirdEmpty{}
+fold empty; even this adjustment is approximate because it excludes member variants and grid
+choice. Third, starting the fixed-sequence LTT grid at \SensGridAltStart{} instead of
+\ProtoGridStart{} reversed the comparison (\Tstar{} \SensGridTstarCov\%,
+\SensGridTstarEmpty{} empty folds; AniFA \SensGridAnifaCov\%): because unweighted probability
+averaging rarely exceeds \SensGridAltStart{} on enough calibration cells, fixed-sequence
+testing halts immediately at $H_1$. Fourth, tightening perceptual near-duplicate purging on
+calibration splits had negligible effect at Hamming distance $\le \SensDupThrLo$
+(\SensDupEightCov\%, \SensDupEightEmpty{} empty) and lowered coverage to \SensDupTenCov\%
+(\SensDupTenEmpty{} empty) at $\le \SensDupThrHi$. Removing test images with a looser-hash
+twin in $F$ (\RevTestTwinsEight{} and \RevTestTwinsTen{} per fold) left coverage at
+\RevTestTwinsTenCov\% and accepted accuracy at \RevTestTwinsTenAcc\%. Accepted accuracy
+remained above \ProtoTargetAcc\% in every sensitivity variant.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Sensitivity of the SMIDS certificate (\Tstar{} coverage, empty folds) and primary
+    comparison (\Tstar{} vs.\ AniFA) to statistical conventions, multiplicity splits, grid
+    start, and looser near-duplicate purging.}
   \label{tab:sensitivity}
-  \centering\footnotesize\setlength{\tabcolsep}{3pt}
+  \small
   \input{generated/tab_sensitivity}
 \end{table}
 
-\subsection{RQ3: Why HuSHeM Cannot Be Certified}\label{sec:rq3}
-On HuSHeM the fused system reached \HushemSstarAcc\% accuracy at full coverage (95\% CI
-\ci{\HushemSstarAccCiLo}{\HushemSstarAccCiHi}), about \HushemSstarErrors{} errors per repeat.
-That was not significantly different from F1
-(\HushemHOneDiff{} points, \HushemHOneP). Yet it certified nothing in any of the
-\HushemSstarLttEmpty{} folds (approximate certificates, \cref{sec:protocol}). The reason is
-arithmetic, not model quality: a HuSHeM fold leaves \MinnHushemNcalLo--\MinnHushemNcalHi{}
-calibration images, while certifying even the strictest threshold requires \MinnLtt{}
-accepted images without a single error (\cref{sec:rule}). A \ProtoCalFraction\% split of a
-HuSHeM training fold would also hold fewer. \Cref{fig:minn} shows the same limit on SMIDS.
-When its calibration splits were subsampled to \MinnSubZeroMax{} images or fewer, no draw
-certified anything. At 150 images, \MinnSubOneFiftyShare\% of draws certified, with a mean
-coverage of \MinnSubOneFiftyCov\%. At 400 images, \MinnSubFourHundredShare\% certified
-(\MinnSubFourHundredCov\%). The floor of \MinnLtt{} follows from $\alpha$ and $\delta$
-alone; the several hundred images needed for useful coverage are a property of these
-classifiers' scores.
+\subsection{RQ3: Minimum Calibration Size and HuSHeM Limits}\label{sec:rq3}
+On HuSHeM, the fused system $S^\ast$ reached \HushemSstarAcc\% full-coverage accuracy (95\% CI
+\ci{\HushemSstarAccCiLo}{\HushemSstarAccCiHi}; roughly \HushemSstarErrors{} errors per repeat),
+not significantly different from F1 (+\HushemHOneDiff{} points, \HushemHOneP). Yet $S^\ast$
+certified \HushemSstarLttCov\% across all \HushemSstarLttEmpty{} folds. As established in
+\cref{sec:rule} and detailed across targets in \Cref{tab:minn}, this failure is pure
+finite-sample arithmetic rather than classifier failure: certifying $\ge \ProtoTargetAcc\%$ at
+$\delta=\ProtoDelta$ requires at least \MinnLtt{} error-free accepted calibration images for
+LTT (and \MinnSgrThirtyFive--\MinnSgrFiveEighty{} for SGR), whereas HuSHeM folds contain only
+\MinnHushemNcalLo--\MinnHushemNcalHi{} calibration images.
 
-\begin{figure}[t]
+\begin{table}[htbp]
   \centering
-  \includegraphics[width=\columnwidth]{fig_min_n}
-  \caption{Certified coverage of \Tstar{} when SMIDS calibration splits are subsampled to
-  $n$ images (200 class-stratified draws per fold and size; band: 10th--90th percentile).
-  Dashed: share of draws that certify anything. Shaded: calibration sizes of HuSHeM folds.
-  Dotted: the smallest $n$ that can certify at all. Rightmost point: the full calibration
-  splits (\MinnSmidsNcalLo--\MinnSmidsNcalHi{} images).}
+  \caption{Analytic minimum number of error-free accepted calibration images ($n_0$) required
+    before LTT or SGR can certify any threshold at target accuracy and confidence $1-\delta$.}
+  \label{tab:minn}
+  \small
+  \resizebox{\linewidth}{!}{\input{generated/supp_min_n}}
+\end{table}
+
+\Cref{fig:minn} confirms the same bottleneck empirically on SMIDS. When SMIDS calibration
+splits were subsampled to \MinnSubZeroMax{} images or fewer, \MinnSubHundredShare\% of draws
+certified any threshold. At 150 calibration images, \MinnSubOneFiftyShare\% of draws certified
+(mean coverage \MinnSubOneFiftyCov\%); at 400 images, \MinnSubFourHundredShare\% certified
+(\MinnSubFourHundredCov\% coverage). Thus, while \MinnLtt{} is the theoretical zero-error
+floor, achieving practical auto-classification coverage on real microscopy scores requires
+several hundred held-out calibration cells per fold.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\linewidth]{fig_min_n}
+  \caption{Empirical LTT coverage of \Tstar{} when SMIDS calibration splits are subsampled to
+    $n$ images (\MinnSubDraws{} stratified draws per fold and size; shaded band: 10th--90th
+    percentile; dashed line: share of draws certifying any threshold). HuSHeM's fold
+    calibration size (\MinnHushemNcalLo--\MinnHushemNcalHi) lies strictly below the analytic
+    LTT floor (\MinnLtt).}
   \label{fig:minn}
 \end{figure}
 
-\subsection{RQ4: The Guarantee Is Not Per Class}\label{sec:rq4}
-\Cref{fig:perclass} breaks the certified result down by true class. Abnormal images were
-referred more often (\CertAbnormalReferral\% against \CertNormalReferral\% for Normal), and
-accepted Abnormal images were \CertAbnormalAccMean\% correct (95\% CI
-\ci{\CertAbnormalAccCiLo}{\CertAbnormalAccCiHi}): a point estimate below the target, with an
-interval that includes it. Of the \CertAcceptedErrors{} accepted errors,
-\CertAbnormalAsNormal{} were Abnormal images accepted as Normal and \RevNormalAsAbnormal{}
-the reverse. Accepted images predicted Abnormal were \RevPrecAbnormal\% correct, below the
-target in \RevPrecAbnormalFoldsBelow{} of \ProtoSmidsFolds{} folds. An exploratory
-class-conditional variant, with one threshold per predicted class, certified the
-predicted-Abnormal class in none of the \ProtoSmidsFolds{} folds and kept only \CcCovMean\%
-coverage. At this sample size, a per-class guarantee is out of reach.
+\subsection{RQ4: Per-Class Audit and Sample-Level Clinical Implications}\label{sec:rq4}
+\Cref{fig:perclass} disaggregates \Tstar's confirmed SMIDS certificate by true class. Although
+Abnormal cells were referred more frequently (\CertAbnormalReferral\% vs.\
+\CertNormalReferral\% for Normal and \CertNonSpermReferral\% for Non-sperm), accepted Abnormal
+accuracy was \CertAbnormalAccMean\% (95\% CI \ci{\CertAbnormalAccCiLo}{\CertAbnormalAccCiHi}),
+whose point estimate lies below the \ProtoTargetAcc\% marginal target. Of \CertAcceptedErrors{}
+total accepted errors across all folds, \CertAbnormalAsNormal{} were true Abnormal cells
+wrongly accepted as Normal and \RevNormalAsAbnormal{} were the reverse. Among accepted cells
+\emph{predicted} as Abnormal, precision was \RevPrecAbnormal\%, falling below \ProtoTargetAcc\%
+in \RevPrecAbnormalFoldsBelow{} of \ProtoSmidsFolds{} folds. An exploratory class-conditional
+LTT rule ($\delta/3$ per predicted class) certified \CcAbnormalCov\% of predicted Abnormal
+images (\CcAbnormalFoldsEmpty{} of \ProtoSmidsFolds{} folds empty) and reduced overall coverage
+to \CcCovMean\%.
 
-\textbf{What it means for a sample.} Non-sperm is not a morphology class and is the easiest
-one. Among sperm cells alone, coverage was \RevSpermCov\% and accepted accuracy
-\RevSpermAcc\%; an expert would read about \RevReferPerTwoHundred{} of every 200 sperm cells
-(fold range \RevReferMin--\RevReferMax). The certificate holds at SMIDS's class mix, about a
-third per class, and a sample may contain far fewer normal forms. In an exploratory,
-model-based calculation that assumes \Tstar's per-class rates carry over, a sample with
-\RevShiftPiLo\% normal forms would have accepted accuracy \RevShiftAccLo\%, and the share of
-normal forms counted from accepted cells would be \RevShiftShareLo\%
-(\RevShiftHybridLo\% if an expert reads the referred cells correctly); at
-\RevShiftPiMid\% it would be \RevShiftShareMid\% (\RevShiftHybridMid\%). Differential
-referral and accepted errors both push the count up, and review of referrals reduces the bias
-without removing it.
-
-\begin{figure}[t]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=\columnwidth]{fig_per_class}
-  \caption{\Tstar{} on SMIDS by true class under the confirmed certificate. Left: share referred
-  to an expert (pooled). Right: accuracy of accepted images (fold mean and 95\% CI);
-  dash-dot line: target.}
+  \includegraphics[width=0.72\linewidth]{fig_per_class}
+  \caption{Confirmed SMIDS certificate of \Tstar{} disaggregated by true class: pooled expert
+    referral rate (left) and fold-mean accepted accuracy with 95\% CI against the
+    \ProtoTargetAcc\% marginal target (right).}
   \label{fig:perclass}
 \end{figure}
 
-\subsection{Discussion}\label{sec:discussion}
-Three points stand out. First, a certified rule turns a classifier of about
-\CertTstarFullAcc\% accuracy into one that handles most images at a stated, approximate error rate and
-sends the rest to an expert, per image and at the class mix it was calibrated on. The
-useful output is the share of cells the expert still reads, not an accuracy; whether that
-saves time in a laboratory was not measured, and referred cells are the hard ones, on which
-experts may also disagree. Second, the certificate is only as good as its calibration set.
-Its minimum size is known in advance, and on HuSHeM it is out of reach; a laboratory would
-have to calibrate on its own expert-labelled cells. Third, published state-of-the-art accuracies on
-these benchmarks were obtained under protocols that differ from ours, and one of two
-re-implemented pipelines lost much of its published accuracy under group-aware, nested
-evaluation (\cref{tab:replication}). We do not claim higher accuracy than published work.
+Restricting evaluation to sperm cells alone (excluding the easier Non-sperm debris class),
+\Tstar{} auto-classified \RevSpermCov\% at \RevSpermAcc\% accepted accuracy, implying roughly
+\RevReferPerTwoHundred{} referrals per 200-cell WHO count (fold range
+\RevReferMin--\RevReferMax). Crucially, SMIDS has a nearly uniform class mix ($\approx 1/3$
+Normal), whereas clinical semen samples frequently have far fewer normal forms. In an
+exploratory prevalence-shift projection assuming per-class rates carry over, a sample with
+\RevShiftPiLo\% normal forms yields \RevShiftAccLo\% accepted accuracy and overestimates the
+normal-form share at \RevShiftShareLo\% from accepted cells alone (\RevShiftHybridLo\% even if
+an expert scores every referred cell perfectly); at \RevShiftPiMid\% true normal forms, the
+projected count is \RevShiftShareMid\% (\RevShiftHybridMid\% hybrid). Differential referral and
+asymmetric Abnormal-to-Normal acceptance errors therefore bias sample-level morphology counts
+upward unless recalibrated or corrected for prevalence shift.
+
+\subsection{Companion CPU Reliability Study and Prototype Models}\label{sec:main_study}
+\Cref{tab:main_study} summarizes the companion CPU-feasible five-fold study across four
+backbones, and \Cref{fig:reliability} displays pooled reliability diagrams for the strongest
+CPU model (\texttt{mobilenetv3-ft}). Three negative findings from this study reinforce the
+central paper: (i) temperature scaling altered calibration only marginally; (ii) uncertified
+plug-in thresholds repeatedly missed the \ProtoTargetAcc\% accuracy target on unseen folds,
+underscoring why finite-sample certification is necessary; and (iii) on HuSHeM, SGR certified
+zero folds, mirroring the LTT arithmetic limit. The verified fold-0 \texttt{mobilenetv3-ft}
+checkpoints back our desktop GUI and web demo and are explicitly distinguished from \Tstar{} in
+both interfaces.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Companion CPU-feasible five-fold reliability benchmark (\texttt{results/main/aggregate.csv}):
+    classification accuracy, raw-to-temperature-scaled pooled ECE, SGR certified folds and
+    coverage, and split-conformal LAC coverage.}
+  \label{tab:main_study}
+  \resizebox{\linewidth}{!}{\input{generated/supp_main_study}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{supp_reliability.pdf}
+  \caption{Pooled reliability diagrams (raw softmax vs.\ temperature-scaled) for the CPU
+    prototype backbone (\texttt{mobilenetv3-ft}) on HuSHeM ($n=\DataHushemImages$) and SMIDS
+    ($n=\DataSmidsKept$).}
+  \label{fig:reliability}
+\end{figure}

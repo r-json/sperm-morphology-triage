@@ -1,42 +1,69 @@
 \section{Related Work}\label{sec:related}
 
-\textbf{Deep learning for sperm morphology.} HuSHeM was introduced with a dictionary-learning
-classifier~\cite{shaker2017dictionary}, and SMIDS with a hybrid detection and classification
-system~\cite{ilhan2020fully}. Later work fine-tuned convolutional networks~\cite{riordon2019deep},
-fused several of them~\cite{yuzkat2021multi,ilhan2022sperm,spencer2022ensembled,mahali2023dual},
-evaluated vision transformers~\cite{aktas2025unveiling}, and combined attention-enhanced
-features with classical classifiers~\cite{kilic2025deep}. These studies report accuracy under
-their own splits and preprocessing. K{\i}l{\i}\c{c}, for example, reports the best of many classifier
-combinations without describing a selection step separate from the reported folds~\cite{kilic2025deep}. Zayman and \.{I}nceo\u{g}lu~\cite{zayman2026two} audited SMIDS for duplicates
-and compared classifiers at a fixed number of images referred for review, without a
-guarantee on the accepted images.
+\subsection{Deep Learning for Sperm Morphology Classification}
+Early automated morphology analysis on HuSHeM relied on adaptive patch-based dictionary
+learning~\cite{shaker2017dictionary}, while SMIDS was introduced with a hybrid segmentation and
+classification pipeline tailored to smartphone microscopy~\cite{ilhan2020fully}. Subsequent work
+explored fine-tuned convolutional neural networks (CNNs)~\cite{riordon2019deep}, multi-model
+CNN ensembles and two-stage cross-dataset transfer~\cite{yuzkat2021multi,ilhan2022sperm,spencer2022ensembled,mahali2023dual},
+vision transformers~\cite{aktas2025unveiling}, and attention-augmented deep feature extraction
+paired with classical support vector machines (CBAM-ResNet50 + SVM)~\cite{kilic2025deep}.
 
-\textbf{Leakage.} Information from test data that reaches training, through duplicates or
-through selection on test folds, inflates reported performance and is a common cause of
-irreproducible results in machine-learning-based science~\cite{kaufman2012leakage,kapoor2023leakage}.
+A recurring methodological limitation across these studies is protocol heterogeneity: works
+report single-split or cross-validation accuracy under different preprocessing pipelines,
+augmentation strategies, and feature-selection scopes. For example, K{\i}l{\i}\c{c}~\cite{kilic2025deep}
+reports the best accuracy across numerous deep-feature and classifier combinations without
+describing an inner validation loop isolated from the reported test folds. Most closely
+related to our data audit, Zayman and \.{I}nceo\u{g}lu~\cite{zayman2026two} independently
+identified pixel duplicates in SMIDS and evaluated classifiers under a fixed referral budget,
+but without providing a finite-sample statistical bound on the accepted error rate.
 
-\textbf{Calibration.} Modern networks are often over-confident, and temperature scaling is a
-standard post-hoc remedy~\cite{guo2017calibration}. Calibration improves probabilities on
-average but gives no guarantee on a chosen set of predictions.
+\subsection{Data Leakage and Evaluation Rigor in Biomedical AI}
+Data leakage---whether through duplicate images straddling train/test partitions or through
+hyperparameter and architecture selection on test folds---systematically inflates reported
+generalization and drives irreproducibility across applied machine
+learning~\cite{kaufman2012leakage,kapoor2023leakage}. Repeated cross-validation with naive
+paired $t$-tests further underestimates fold-to-fold correlation; Nadeau and
+Bengio~\cite{nadeau2003inference} and Bouckaert and Frank~\cite{bouckaert2004evaluating}
+introduced the corrected repeated cross-validation $t$-test to account for shared training
+overlap, paired with Holm step-down multiplicity control~\cite{holm1979simple} when evaluating
+secondary hypotheses. Our protocol combines hash-verified deduplication, perceptual
+near-duplicate purging, pinned fold tables, and pre-registered confirmatory testing to prevent
+leakage across both model fitting and threshold calibration.
 
-\textbf{Selective prediction.} Chow analysed the trade-off between error and rejection for a
-classifier that may abstain~\cite{chow1970optimum}.
-Geifman and El-Yaniv~\cite{geifman2017selective} gave SGR, which picks a confidence threshold
-whose selective risk is bounded with high probability. Risk-controlling prediction sets bound
-the expected loss of set-valued predictions without distributional
-assumptions~\cite{bates2021distribution}, and conformal risk control bounds the expected value
-of a monotone loss~\cite{angelopoulos2022conformalrisk}. Learn then Test turns
-threshold selection into multiple hypothesis testing~\cite{angelopoulos2025learn}, which we use
-with fixed-sequence testing.
+\subsection{Calibration, Selective Prediction, and Risk Control}
+Modern neural networks frequently output over-confident softmax probabilities; post-hoc
+temperature scaling~\cite{guo2017calibration} rescales logits on held-out calibration data to
+reduce expected calibration error (ECE) without altering top-1 accuracy. However, good average
+calibration provides no finite-sample guarantee that predictions above a chosen confidence
+cutoff achieve a target accuracy.
 
-\textbf{Conformal prediction in medical imaging.} Split conformal prediction gives sets with
-marginal coverage~\cite{vovk2022algorithmic,angelopoulos2023gentle}, and Mondrian variants
-give it within each class~\cite{vovk2022algorithmic}; in medical imaging,
-coverage has also been studied across patient subgroups~\cite{lu2022fair}. Conformal triage guarantees
-predictive values for low- and high-risk groups of a binary imaging model and leaves an
-uncertain group to clinicians~\cite{angelopoulos2024conformal}.
+Selective classification (classification with a reject option) was formalized by
+Chow~\cite{chow1970optimum}. Geifman and El-Yaniv~\cite{geifman2017selective} introduced
+Selection with Guaranteed Risk (SGR), which uses Clopper--Pearson binomial upper confidence
+bounds~\cite{clopper1934use} with a union bound across candidate thresholds to guarantee
+selective risk with probability $1-\delta$. More broadly, distribution-free risk-controlling
+prediction sets (RCPS)~\cite{bates2021distribution} and conformal risk
+control~\cite{angelopoulos2022conformalrisk} bound expected monotone losses without parametric
+assumptions. Learn then Test (LTT)~\cite{angelopoulos2025learn} generalizes finite-sample risk
+control to arbitrary non-monotone risks---including conditional selective accuracy---by casting
+threshold selection as multiple hypothesis testing (here via fixed-sequence testing).
 
-\textbf{This work.} To our knowledge, no sperm morphology study has reported a referral rule
-with a finite-sample guarantee on the accepted images, evaluated once on partitions fixed in
-advance. We
-also state where such a guarantee fails: on small datasets and per class.
+\subsection{Conformal Prediction and Triage in Medical Imaging}
+Split conformal prediction produces sets of plausible labels with finite-sample marginal
+coverage~\cite{vovk2022algorithmic,angelopoulos2023gentle}, while class-conditional Mondrian
+variants target coverage within each class~\cite{vovk2022algorithmic}. In medical
+imaging, subgroup coverage fairness has been examined explicitly~\cite{lu2022fair}, and
+conformal triage frameworks have been proposed to certify predictive values for low- and
+high-risk strata of binary imaging models while deferring uncertain cases to
+clinicians~\cite{angelopoulos2024conformal}. Importantly, standard conformal prediction sets
+control marginal coverage of the \emph{label set} rather than the error rate of accepted top-1
+decisions; we therefore report split-conformal sets as complementary decision support in our
+prototype software while relying exclusively on LTT and SGR for certified referral.
+
+\subsection{Positioning of This Work}
+To our knowledge, no prior sperm morphology study has pre-registered and confirmed a
+finite-sample risk-controlled referral rule on duplicate-purged, held-out benchmark partitions,
+derived its minimum calibration-size floor to explain small-benchmark failure on HuSHeM,
+audited its per-class and prevalence-shift breakdown, and released an end-to-end verified
+software package with interactive prototypes.
