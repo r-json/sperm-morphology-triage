@@ -45,7 +45,7 @@ PySide6_Essentials==6.11.2
 pytest==9.1.1
 pytest-cov==7.1.0
 pytest-qt==4.5.0
-python-dateutil==2.9.0.post0
+python-dateutil==4.0.0
 PyWavelets==1.10.0
 PyYAML==6.0.3
 ruff==0.16.10
