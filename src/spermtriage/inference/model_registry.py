@@ -75,8 +75,9 @@ class RegisteredModel:
         path = self.resolved_weights(root)
         if not path.exists():
             raise FileNotFoundError(
-                f"Weights for '{self.id}' not found at {path}. Download the release assets "
-                "(see README, 'Pretrained models') or re-create them with `spermtriage register`."
+                f"Weights for '{self.id}' not found at {path}. Run `spermtriage fetch-weights` "
+                "to download and verify the release weights, or re-create them with "
+                "`spermtriage train` and `spermtriage register`."
             )
         digest = sha256_file(path)
         if digest != self.weights_sha256:

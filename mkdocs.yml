@@ -1,0 +1,53 @@
+site_name: SpermTriage
+site_description: Certified Expert Referral for Sperm Morphology Classification
+site_url: https://r-json.github.io/sperm-morphology-triage/
+repo_url: https://github.com/r-json/sperm-morphology-triage
+repo_name: r-json/sperm-morphology-triage
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - content.code.copy
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+
+nav:
+  - Overview: index.md
+  - Results:
+      - Summary (auto-generated): results/index.md
+      - Figure Gallery: results/figures.md
+      - Experiment Registry: experiments/INDEX.md
+  - Method & Governance:
+      - Architecture: architecture.md
+      - Model Card: model_card.md
+      - Data Card: data_card.md
+      - Documentation Index: README.md
+  - Paper & Venues:
+      - Framing Decision: paper/DECISION.md
+      - Readiness Checklist: paper/READINESS.md
+      - Venue Recommendation: paper/venues/RECOMMENDATION.md
+  - API Reference: api.md
+  - Reviewer FAQ: faq.md

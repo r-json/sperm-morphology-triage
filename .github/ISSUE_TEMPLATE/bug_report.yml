@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a bug in the package, CLI, desktop app, or web demo
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue. Note: SpermTriage is research software, not a medical device.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear summary of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Command or GUI action
+        2. Input or config used
+        3. Observed error / traceback
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "e.g., Ubuntu 24.04 / Windows 11, Python 3.13, installed via requirements-lock.txt"
+    validations:
+      required: true

@@ -1,0 +1,33 @@
+{
+  "release_tag": "v1.0.0-paper",
+  "repository": "https://github.com/r-json/sperm-morphology-triage",
+  "zenodo_doi": "[VERIFY: DOI after Zenodo release]",
+  "notes": "Desktop prototype weights (MobileNetV3-Large fine-tuned fold 0) and full 5-fold MobileNetV3 archive from the main reliability study, plus the Session E per-image member view predictions from which every Paper D certificate can be refitted without GPU retraining. Individual GPU member weights for Paper D's fused classifier T* were not retained after Kaggle Session E and can be retrained with notebooks/kaggle_95b_session_e.ipynb.",
+  "assets": [
+    {
+      "filename": "smids-mobilenetv3-ft-fold0-v1.0.0.pt",
+      "kind": "registered_model_weights",
+      "model_id": "smids-mobilenetv3-ft-fold0",
+      "target_path": "models/weights/smids-mobilenetv3-ft-fold0-v1.0.0.pt",
+      "sha256": "aeea44761fa37027e883930716b8e96ed9db6e7a1fee68f0635c20753688e3f4"
+    },
+    {
+      "filename": "hushem-mobilenetv3-ft-fold0-v1.0.0.pt",
+      "kind": "registered_model_weights",
+      "model_id": "hushem-mobilenetv3-ft-fold0",
+      "target_path": "models/weights/hushem-mobilenetv3-ft-fold0-v1.0.0.pt",
+      "sha256": "63cd57ebd30459da4580b286a55e33c886a48fe7c1914a15543ee133c749c874"
+    },
+    {
+      "filename": "sperm-triage-weights-2026-10-12.tar.gz",
+      "kind": "archive_all_main_study_weights",
+      "sha256": "7e54194928a53442a428dfe6f87f3d1f635c9418c9f818c3ee98658b94b7eab8"
+    },
+    {
+      "filename": "x95b_session_e.zip",
+      "kind": "archive_session_e_member_views",
+      "target_dir": "results/method/x95b-smidsB/smids/_parts/",
+      "sha256": "cd0d13a13ba3fd6b0461eade8156d9d70d7f9fc2b167ffbe0f4b120b551a5836"
+    }
+  ]
+}
