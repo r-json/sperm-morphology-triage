@@ -63,5 +63,5 @@ torchvision==0.29.1+cpu
 tqdm==4.70.1
 truststore==0.10.4
 types-PyYAML==6.0.12.20260906
-typing-inspection==0.4.4
+typing-inspection==0.4.5
 typing_extensions==4.16.0
