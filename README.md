@@ -2,8 +2,8 @@
 
 <h1>SpermTriage</h1>
 
-<p><strong>Certified Expert Referral for Sperm Morphology Classification</strong><br>
-<em>Finite-sample risk guarantees on SMIDS, quantified calibration-size limits on HuSHeM, and a benchmark integrity audit.</em></p>
+<p><strong>Finite-Sample Risk Control for Selective Referral in Sperm Morphology Classification</strong><br>
+<em>Learn-then-Test referral bounds, calibration sample-size limits, and duplicate-leakage auditing on HuSHeM and SMIDS.</em></p>
 
 <p>
   <a href="https://github.com/r-json/sperm-morphology-triage/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/r-json/sperm-morphology-triage/ci.yml?branch=paper%2Fconference-2026&style=flat-square&label=CI" alt="CI"></a>
@@ -260,7 +260,7 @@ Machine-readable metadata is maintained in [`CITATION.cff`](CITATION.cff) and [`
 ```bibtex
 @software{rosel2026spermtriage,
   author  = {Rosel, Arjay N. and Agarin, Lawrence Ivan P. and Sanchez, Aaliyah Reign T.},
-  title   = {SpermTriage: Certified Expert Referral for Sperm Morphology Classification},
+  title   = {SpermTriage: Finite-Sample Risk Control for Selective Referral in Sperm Morphology Classification},
   year    = {2026},
   url     = {https://github.com/r-json/sperm-morphology-triage},
   version = {1.0.0-paper},

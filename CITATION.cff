@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: >-
   If you use this software or the accompanying paper results, please cite it as below,
   and also cite the HuSHeM and SMIDS datasets listed under "references".
-title: "SpermTriage: Certified Expert Referral for Sperm Morphology Classification"
+title: "SpermTriage: Finite-Sample Risk Control for Selective Referral in Sperm Morphology Classification"
 type: software
 authors:
   - family-names: Rosel
