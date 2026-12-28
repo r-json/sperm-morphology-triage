@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QImage, QPixmap
+from PySide6.QtGui import QColor, QImage, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QGroupBox,
+    QHBoxLayout,
     QHeaderView,
     QLabel,
     QMainWindow,
@@ -38,6 +39,21 @@ STATUS = {
 }
 TABLE_COLUMNS = ["File", "Decision", "Label", "Confidence", "Plausible classes"]
 
+DARK_STYLESHEET = """
+QMainWindow, QWidget { background-color: #181a1f; color: #e6edf3; }
+QGroupBox { border: 1px solid #30363d; border-radius: 6px; margin-top: 8px; padding-top: 8px; }
+QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; color: #9ecbff; }
+QPushButton { background-color: #21262d; color: #e6edf3; border: 1px solid #30363d;
+              padding: 6px 10px; border-radius: 4px; }
+QPushButton:hover { background-color: #30363d; }
+QPushButton:disabled { color: #6e7681; }
+QComboBox { background-color: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 4px; }
+QTableWidget { background-color: #0d1117; alternate-background-color: #161b22;
+               gridline-color: #30363d; color: #e6edf3; }
+QHeaderView::section { background-color: #21262d; color: #e6edf3; padding: 4px;
+                       border: 1px solid #30363d; }
+"""
+
 
 def to_pixmap(rgb: np.ndarray, size: int = 320) -> QPixmap:
     rgb = np.ascontiguousarray(rgb.astype(np.uint8))
@@ -53,53 +69,75 @@ class MainWindow(QMainWindow):
     open_images_requested = Signal(list)
     open_folder_requested = Signal(str)
     export_requested = Signal(str)
+    export_report_requested = Signal(str)
     row_selected = Signal(int)
     gradcam_toggled = Signal(bool)
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("SpermTriage - research prototype")
-        self.resize(1180, 760)
+        self.setWindowTitle("SpermTriage — Research Decision-Support Prototype")
+        self.resize(1220, 780)
+        self.dark_mode = False
 
         notice = QLabel("⚠ " + INTENDED_USE)
         notice.setObjectName("notice")
         notice.setWordWrap(True)
         notice.setStyleSheet(
             "background:#fdf0dc;color:#5c3300;padding:8px;"
-            "border:1px solid #e0b36b;border-radius:4px;"
+            "border:1px solid #e0b36b;border-radius:4px;font-weight:500;"
         )
+
+        self.cert_banner = QLabel("")
+        self.cert_banner.setObjectName("cert_banner")
+        self.cert_banner.setWordWrap(True)
+        self.cert_banner.setVisible(False)
 
         # Left: controls
         self.model_combo = QComboBox()
+        self.model_combo.setAccessibleName("Registered model selector")
         self.model_combo.currentIndexChanged.connect(
             lambda _i: self.model_selected.emit(self.model_combo.currentData() or "")
         )
         self.model_info = QLabel("No model loaded")
         self.model_info.setWordWrap(True)
         self.model_info.setTextFormat(Qt.TextFormat.RichText)
-        self.btn_open = QPushButton("Open image(s)…")
-        self.btn_folder = QPushButton("Analyse folder…")
-        self.btn_export = QPushButton("Export CSV…")
-        self.chk_gradcam = QCheckBox("Show Grad-CAM heat map")
+
+        self.btn_open = QPushButton("Open image(s)… (Ctrl+O)")
+        self.btn_folder = QPushButton("Analyse folder… (Ctrl+Shift+O)")
+        self.btn_export = QPushButton("Export CSV… (Ctrl+E)")
+        self.btn_report = QPushButton("Export HTML report… (Ctrl+R)")
+        self.chk_gradcam = QCheckBox("Show Grad-CAM heat map (Ctrl+G)")
+        self.btn_theme = QPushButton("Toggle dark theme (Ctrl+D)")
+
         self.btn_open.clicked.connect(self._ask_images)
         self.btn_folder.clicked.connect(self._ask_folder)
         self.btn_export.clicked.connect(self._ask_export)
+        self.btn_report.clicked.connect(self._ask_export_report)
         self.chk_gradcam.toggled.connect(self.gradcam_toggled.emit)
+        self.btn_theme.clicked.connect(self.toggle_theme)
+
         left = QVBoxLayout()
-        box = QGroupBox("Model")
+        box = QGroupBox("Model (Demo Prototype)")
         bl = QVBoxLayout(box)
         bl.addWidget(self.model_combo)
         bl.addWidget(self.model_info)
         left.addWidget(box)
-        for w in (self.btn_open, self.btn_folder, self.chk_gradcam, self.btn_export):
+        for w in (
+            self.btn_open,
+            self.btn_folder,
+            self.chk_gradcam,
+            self.btn_export,
+            self.btn_report,
+            self.btn_theme,
+        ):
             left.addWidget(w)
         left.addStretch(1)
         left_w = QWidget()
         left_w.setLayout(left)
-        left_w.setMaximumWidth(330)
+        left_w.setMaximumWidth(350)
 
         # Centre: image
-        self.image_label = QLabel("Open an image to begin")
+        self.image_label = QLabel("Open a microscopy cell image to begin")
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.image_label.setMinimumSize(340, 340)
 
@@ -112,17 +150,22 @@ class MainWindow(QMainWindow):
         )
         self.result_label = QLabel("-")
         self.confidence = QLabel("-")
+        self.threshold_label = QLabel("-")
+        self.threshold_label.setWordWrap(True)
         self.pset = QLabel("-")
         self.reason = QLabel("-")
         self.reason.setWordWrap(True)
         self.probs = QLabel("-")
         self.probs.setTextFormat(Qt.TextFormat.RichText)
+
         form = QFormLayout()
         form.addRow("Predicted class:", self.result_label)
         form.addRow("Calibrated confidence:", self.confidence)
+        form.addRow("Referral threshold:", self.threshold_label)
         form.addRow("Plausible classes:", self.pset)
         form.addRow("Why:", self.reason)
         form.addRow("Probabilities:", self.probs)
+
         right = QVBoxLayout()
         right.addWidget(self.decision)
         right.addLayout(form)
@@ -140,6 +183,7 @@ class MainWindow(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setAlternatingRowColors(True)
         self.table.currentCellChanged.connect(
             lambda r, *_: self.row_selected.emit(r) if r >= 0 else None
         )
@@ -148,13 +192,40 @@ class MainWindow(QMainWindow):
         self.progress.setVisible(False)
         self.statusBar().addPermanentWidget(self.progress)
 
+        header = QVBoxLayout()
+        header.addWidget(notice)
+        header.addWidget(self.cert_banner)
+
+        footer = QHBoxLayout()
+        footer.addWidget(
+            QLabel("Keyboard: Ctrl+O open | Ctrl+Shift+O folder | Ctrl+E CSV | Ctrl+R HTML report")
+        )
+        footer.addStretch(1)
+
         root = QVBoxLayout()
-        root.addWidget(notice)
+        root.addLayout(header)
         root.addWidget(top, 3)
         root.addWidget(self.table, 2)
+        root.addLayout(footer)
         central = QWidget()
         central.setLayout(root)
         self.setCentralWidget(central)
+
+        # Keyboard shortcuts for accessibility
+        QShortcut(QKeySequence("Ctrl+O"), self, activated=self._ask_images)
+        QShortcut(QKeySequence("Ctrl+Shift+O"), self, activated=self._ask_folder)
+        QShortcut(QKeySequence("Ctrl+E"), self, activated=self._ask_export)
+        QShortcut(QKeySequence("Ctrl+R"), self, activated=self._ask_export_report)
+        QShortcut(QKeySequence("Ctrl+G"), self, activated=self.chk_gradcam.toggle)
+        QShortcut(QKeySequence("Ctrl+D"), self, activated=self.toggle_theme)
+
+    # ------------------------------------------------------------------ theme
+    def toggle_theme(self) -> None:
+        self.dark_mode = not self.dark_mode
+        self.setStyleSheet(DARK_STYLESHEET if self.dark_mode else "")
+        self.btn_theme.setText(
+            "Switch to light theme (Ctrl+D)" if self.dark_mode else "Toggle dark theme (Ctrl+D)"
+        )
 
     # ------------------------------------------------------------------ dialogs
     def _ask_images(self) -> None:
@@ -171,10 +242,20 @@ class MainWindow(QMainWindow):
 
     def _ask_export(self) -> None:
         path, _ = QFileDialog.getSaveFileName(
-            self, "Export results", "spermtriage_results.csv", "CSV (*.csv)"
+            self, "Export results CSV", "spermtriage_results.csv", "CSV (*.csv)"
         )
         if path:
             self.export_requested.emit(path)
+
+    def _ask_export_report(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Export HTML triage report",
+            "spermtriage_report.html",
+            "HTML report (*.html)",
+        )
+        if path:
+            self.export_report_requested.emit(path)
 
     # ------------------------------------------------------------------ display
     def set_models(self, items: list[tuple[str, str]]) -> None:
@@ -184,15 +265,35 @@ class MainWindow(QMainWindow):
             self.model_combo.addItem(name, model_id)
         self.model_combo.blockSignals(False)
         enabled = bool(items)
-        for w in (self.btn_open, self.btn_folder, self.btn_export):
-            w.setEnabled(enabled)
+        self.set_actions_enabled(enabled)
         if not enabled:
             self.model_info.setText(
-                "No registered models. Train and register one first (see README)."
+                "No registered models. Run `spermtriage fetch-weights` or register a model."
             )
+
+    def set_actions_enabled(self, enabled: bool) -> None:
+        for w in (self.btn_open, self.btn_folder, self.btn_export, self.btn_report):
+            w.setEnabled(enabled)
 
     def set_model_info(self, html: str) -> None:
         self.model_info.setText(html)
+
+    def set_certification_banner(self, certified: bool, text: str) -> None:
+        self.cert_banner.setText(text)
+        if certified:
+            self.cert_banner.setStyleSheet(
+                "background:#e3f3e8;color:#0f6b32;padding:6px 8px;"
+                "border:1px solid #86c79a;border-radius:4px;"
+            )
+        else:
+            self.cert_banner.setStyleSheet(
+                "background:#fbe4e4;color:#9b1c1c;padding:6px 8px;"
+                "border:1px solid #e39a9a;border-radius:4px;font-weight:600;"
+            )
+        self.cert_banner.setVisible(bool(text))
+
+    def set_threshold_summary(self, text: str) -> None:
+        self.threshold_label.setText(text)
 
     def clear_results(self, n: int) -> None:
         self.table.setRowCount(0)
@@ -236,9 +337,17 @@ class MainWindow(QMainWindow):
         )
         if image is not None:
             self.image_label.setPixmap(to_pixmap(image))
+        else:
+            self.image_label.setText("Image preview unavailable")
 
     def set_busy(self, busy: bool, total: int = 0) -> None:
-        for w in (self.btn_open, self.btn_folder, self.btn_export, self.model_combo):
+        for w in (
+            self.btn_open,
+            self.btn_folder,
+            self.btn_export,
+            self.btn_report,
+            self.model_combo,
+        ):
             w.setEnabled(not busy)
         self.progress.setVisible(busy)
         self.progress.setRange(0, max(total, 1))
