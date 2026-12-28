@@ -101,8 +101,15 @@ def load(rel: str) -> Any:
     return p.read_text()
 
 
+TEXT_SUFFIXES = {".py", ".csv", ".json", ".yaml", ".yml", ".tex", ".md", ".txt"}
+
+
 def sha256(rel: str) -> str:
-    return hashlib.sha256(_path(rel).read_bytes()).hexdigest()
+    p = _path(rel)
+    data = p.read_bytes()
+    if p.suffix.lower() in TEXT_SUFFIXES:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def jget(obj: Any, dotted: str) -> Any:

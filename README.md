@@ -6,7 +6,7 @@
 <em>Learn-then-Test referral bounds, calibration sample-size limits, and duplicate-leakage auditing on HuSHeM and SMIDS.</em></p>
 
 <p>
-  <a href="https://github.com/r-json/sperm-morphology-triage/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/r-json/sperm-morphology-triage/ci.yml?branch=paper%2Fconference-2026&style=flat-square&label=CI" alt="CI"></a>
+  <a href="https://github.com/r-json/sperm-morphology-triage/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/r-json/sperm-morphology-triage/ci.yml?branch=master&style=flat-square&label=CI" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f172a?style=flat-square" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Python-3.11%E2%80%933.13-0072B2?style=flat-square" alt="Python 3.11-3.13">
   <a href="paper/main.tex"><img src="https://img.shields.io/badge/Manuscript-LaTeX%20%2B%20PDF-009E73?style=flat-square" alt="Manuscript"></a>

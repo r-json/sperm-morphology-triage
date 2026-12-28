@@ -89,16 +89,24 @@ jobs:
         run: |
           python scripts/results_numbers.py --check paper/generated
           python scripts/sync_pub_docs.py --check
-      - name: Compile paper, supplementary, and Beamer slides
+      - name: Compile paper and supplementary (LaTeX)
         uses: xu-cheng/latex-action@6549dc21effb2730855a1281407ecfcececc6c1b # v4.1.0
         with:
           root_file: |
-            paper/main.tex
-            paper/supplementary.tex
-            presentation/slides.tex
-            presentation/graphical_abstract.tex
-          working_directory: .
+            main.tex
+            supplementary.tex
+          working_directory: paper
           latexmk_use_lualatex: false
+      - name: Compile Beamer slides and graphical abstract (LaTeX)
+        uses: xu-cheng/latex-action@6549dc21effb2730855a1281407ecfcececc6c1b # v4.1.0
+        with:
+          root_file: |
+            slides.tex
+            graphical_abstract.tex
+          working_directory: presentation
+          latexmk_use_lualatex: false
+      - name: Install poppler-utils for PDF hygiene checks
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Run paper hygiene check (0 undef refs, 0 overfull, embedded fonts)
         run: |
           LIMIT=$(grep -oE 'PAGE_LIMIT_BODY=[0-9]+' paper/Makefile | head -1 | cut -d= -f2)

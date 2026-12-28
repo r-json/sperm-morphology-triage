@@ -1,3 +1,7 @@
+# Normalize text line endings to LF across Linux, macOS, and Windows so
+# SHA-256 provenance manifests (paper/generated/MANIFEST.csv) stay identical.
+* text=auto eol=lf
+
 # Git LFS (Large File Storage) Configuration
 # Track large model files that exceed GitHub's 100MB limit
 *.h5 filter=lfs diff=lfs merge=lfs -text
