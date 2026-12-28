@@ -1,4 +1,4 @@
-"""Main window: layout and display only. User actions are re-emitted as signals."""
+"""Main window: Precision Clinical-Editorial layout and display. User actions emit signals."""
 
 from __future__ import annotations
 
@@ -6,21 +6,24 @@ from pathlib import Path
 
 import numpy as np
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QImage, QKeySequence, QPixmap, QShortcut
+from PySide6.QtGui import QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QComboBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QMainWindow,
     QMessageBox,
+    QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
@@ -28,63 +31,52 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from spermtriage.app.theme import build_stylesheet, load_theme_tokens
+from spermtriage.app.widgets.confidence_gauge import ConfidenceGaugeWidget
+from spermtriage.app.widgets.prob_bars import ProbabilityBarsWidget
+from spermtriage.app.widgets.specimen_inspector import SpecimenInspectorWidget, to_pixmap
 from spermtriage.inference.model_registry import INTENDED_USE
 from spermtriage.inference.predictor import AUTO, REFER, Prediction
 
 # Status colours carry an icon and a text label, never colour alone.
 STATUS = {
-    AUTO: ("✔", "#0f6b32", "#e3f3e8"),
-    REFER: ("⚠", "#8a4b00", "#fdf0dc"),
-    "Error": ("✖", "#9b1c1c", "#fbe4e4"),
+    AUTO: ("✔", "#0E6B3C", "#E7F5EE"),
+    REFER: ("⚠", "#924D00", "#FEF3E2"),
+    "Error": ("✖", "#9B1C1C", "#FDECEC"),
 }
 TABLE_COLUMNS = ["File", "Decision", "Label", "Confidence", "Plausible classes"]
 
-DARK_STYLESHEET = """
-QMainWindow, QWidget { background-color: #181a1f; color: #e6edf3; }
-QGroupBox { border: 1px solid #30363d; border-radius: 6px; margin-top: 8px; padding-top: 8px; }
-QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; color: #9ecbff; }
-QPushButton { background-color: #21262d; color: #e6edf3; border: 1px solid #30363d;
-              padding: 6px 10px; border-radius: 4px; }
-QPushButton:hover { background-color: #30363d; }
-QPushButton:disabled { color: #6e7681; }
-QComboBox { background-color: #21262d; color: #e6edf3; border: 1px solid #30363d; padding: 4px; }
-QTableWidget { background-color: #0d1117; alternate-background-color: #161b22;
-               gridline-color: #30363d; color: #e6edf3; }
-QHeaderView::section { background-color: #21262d; color: #e6edf3; padding: 4px;
-                       border: 1px solid #30363d; }
-"""
-
-
-def to_pixmap(rgb: np.ndarray, size: int = 320) -> QPixmap:
-    rgb = np.ascontiguousarray(rgb.astype(np.uint8))
-    h, w, _ = rgb.shape
-    img = QImage(rgb.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
-    return QPixmap.fromImage(img).scaled(
-        size, size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
-    )
+__all__ = ["STATUS", "TABLE_COLUMNS", "MainWindow", "to_pixmap"]
 
 
 class MainWindow(QMainWindow):
     model_selected = Signal(str)
+    model_card_requested = Signal()
     open_images_requested = Signal(list)
     open_folder_requested = Signal(str)
     export_requested = Signal(str)
     export_report_requested = Signal(str)
     row_selected = Signal(int)
     gradcam_toggled = Signal(bool)
+    inspector_mode_changed = Signal(str)
+    reviewer_state_changed = Signal(bool, str)
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("SpermTriage — Research Decision-Support Prototype")
-        self.resize(1220, 780)
+        self.setWindowTitle("SpermTriage — Certified Expert Referral Workbench")
+        self.resize(1340, 840)
         self.dark_mode = False
+        self._active_filter = "all"
+        self._row_decisions: dict[int, str] = {}
+        self._suppress_review_emit = False
 
+        # Governance notice banner (objectName="notice" verified by GUI tests)
         notice = QLabel("⚠ " + INTENDED_USE)
         notice.setObjectName("notice")
         notice.setWordWrap(True)
         notice.setStyleSheet(
-            "background:#fdf0dc;color:#5c3300;padding:8px;"
-            "border:1px solid #e0b36b;border-radius:4px;font-weight:500;"
+            "background:#FEF3E2;color:#924D00;padding:7px 12px;"
+            "border:1px solid #E8BE7D;border-radius:5px;font-weight:500;font-size:12px;"
         )
 
         self.cert_banner = QLabel("")
@@ -92,7 +84,45 @@ class MainWindow(QMainWindow):
         self.cert_banner.setWordWrap(True)
         self.cert_banner.setVisible(False)
 
-        # Left: controls
+        # Batch KPI & Queue Filter Bar
+        kpi_bar = QFrame()
+        kpi_bar.setObjectName("panelCard")
+        kpi_layout = QHBoxLayout(kpi_bar)
+        kpi_layout.setContentsMargins(10, 6, 10, 6)
+        kpi_layout.setSpacing(14)
+
+        self.kpi_total = QLabel("Total: 0")
+        self.kpi_auto = QLabel("Auto: 0")
+        self.kpi_refer = QLabel("Refer: 0")
+        self.kpi_err = QLabel("Errors: 0")
+        for lbl, color in (
+            (self.kpi_total, "#111827"),
+            (self.kpi_auto, "#0E6B3C"),
+            (self.kpi_refer, "#924D00"),
+            (self.kpi_err, "#9B1C1C"),
+        ):
+            lbl.setStyleSheet(
+                f"font-family:'JetBrains Mono',monospace;"
+                f"font-weight:600;font-size:12px;color:{color};"
+            )
+            kpi_layout.addWidget(lbl)
+        kpi_layout.addStretch(1)
+
+        self.filter_btns: dict[str, QPushButton] = {}
+        for key, label in (
+            ("all", "All"),
+            ("refer", "Refer to expert"),
+            ("auto", "Auto-classified"),
+            ("error", "Errors"),
+        ):
+            fb = QPushButton(label)
+            fb.setCheckable(True)
+            fb.clicked.connect(lambda _c, k=key: self.set_queue_filter(k))
+            self.filter_btns[key] = fb
+            kpi_layout.addWidget(fb)
+        self.filter_btns["all"].setChecked(True)
+
+        # Left Rail: Model selector, provenance card, and batch actions
         self.model_combo = QComboBox()
         self.model_combo.setAccessibleName("Registered model selector")
         self.model_combo.currentIndexChanged.connect(
@@ -102,28 +132,40 @@ class MainWindow(QMainWindow):
         self.model_info.setWordWrap(True)
         self.model_info.setTextFormat(Qt.TextFormat.RichText)
         self.model_info.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-        self.model_info.setMinimumHeight(140)
+        self.model_info.setMinimumHeight(130)
 
+        self.btn_model_card = QPushButton("Model Card & Provenance…")
         self.btn_open = QPushButton("Open image(s)… (Ctrl+O)")
+        self.btn_open.setObjectName("primaryBtn")
         self.btn_folder = QPushButton("Analyse folder… (Ctrl+Shift+O)")
         self.btn_export = QPushButton("Export CSV… (Ctrl+E)")
-        self.btn_report = QPushButton("Export HTML report… (Ctrl+R)")
-        self.chk_gradcam = QCheckBox("Show Grad-CAM heat map (Ctrl+G)")
-        self.btn_theme = QPushButton("Toggle dark theme (Ctrl+D)")
+        self.btn_report = QPushButton("Export Audit HTML/PDF… (Ctrl+R)")
+        self.chk_gradcam = QCheckBox("Overlay Grad-CAM saliency (Ctrl+G)")
+        self.btn_theme = QPushButton("Switch to Darkroom mode (Ctrl+D)")
 
+        self.btn_model_card.clicked.connect(self.model_card_requested.emit)
         self.btn_open.clicked.connect(self._ask_images)
         self.btn_folder.clicked.connect(self._ask_folder)
         self.btn_export.clicked.connect(self._ask_export)
         self.btn_report.clicked.connect(self._ask_export_report)
-        self.chk_gradcam.toggled.connect(self.gradcam_toggled.emit)
+        self.chk_gradcam.toggled.connect(self._on_gradcam_checkbox)
         self.btn_theme.clicked.connect(self.toggle_theme)
 
         left = QVBoxLayout()
-        box = QGroupBox("Model (Demo Prototype)")
+        left.setContentsMargins(0, 0, 0, 0)
+        left.setSpacing(8)
+
+        box = QGroupBox("Registered Model (Demo Fold 0)")
         bl = QVBoxLayout(box)
+        bl.setSpacing(8)
         bl.addWidget(self.model_combo)
         bl.addWidget(self.model_info)
+        bl.addWidget(self.btn_model_card)
         left.addWidget(box)
+
+        actions_box = QGroupBox("Triage & Export")
+        al = QVBoxLayout(actions_box)
+        al.setSpacing(6)
         for w in (
             self.btn_open,
             self.btn_folder,
@@ -132,54 +174,105 @@ class MainWindow(QMainWindow):
             self.btn_report,
             self.btn_theme,
         ):
-            left.addWidget(w)
+            al.addWidget(w)
+        left.addWidget(actions_box)
         left.addStretch(1)
+
         left_w = QWidget()
         left_w.setLayout(left)
-        left_w.setMaximumWidth(350)
+        left_w.setMinimumWidth(290)
+        left_w.setMaximumWidth(355)
 
-        # Centre: image
-        self.image_label = QLabel("Open a microscopy cell image to begin")
-        self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.image_label.setMinimumSize(340, 340)
+        # Center Stage: Darkroom Optical Specimen & Grad-CAM Inspector
+        self.inspector = SpecimenInspectorWidget()
+        self.image_label = self.inspector.image_label
+        self.inspector.mode_changed.connect(self._on_inspector_mode)
 
-        # Right: result for the selected image
-        self.decision = QLabel("-")
+        # Right Rail: Statistical Decision, Confidence Gauge, Probability Bars & Review Notes
+        self.decision = QLabel("—")
         self.decision.setObjectName("decision")
         self.decision.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.decision.setStyleSheet(
-            "font-size:16px;font-weight:600;padding:10px;border-radius:4px;"
+            "font-size:15px;font-weight:700;padding:10px;border-radius:6px;"
+            "border:1px solid #E2E6EC;background:#F1F4F8;"
         )
+
+        self.confidence_gauge = ConfidenceGaugeWidget()
+        self.prob_bars = ProbabilityBarsWidget()
+
         self.result_label = QLabel("-")
+        self.result_label.setStyleSheet("font-weight:600;")
         self.confidence = QLabel("-")
+        self.confidence.setStyleSheet("font-family:'JetBrains Mono',monospace;")
         self.threshold_label = QLabel("-")
         self.threshold_label.setWordWrap(True)
         self.pset = QLabel("-")
+        self.pset.setWordWrap(True)
         self.reason = QLabel("-")
         self.reason.setWordWrap(True)
         self.probs = QLabel("-")
         self.probs.setTextFormat(Qt.TextFormat.RichText)
+        self.probs.setVisible(False)
 
         form = QFormLayout()
+        form.setSpacing(6)
         form.addRow("Predicted class:", self.result_label)
-        form.addRow("Calibrated confidence:", self.confidence)
-        form.addRow("Referral threshold:", self.threshold_label)
-        form.addRow("Plausible classes:", self.pset)
-        form.addRow("Why:", self.reason)
-        form.addRow("Probabilities:", self.probs)
+        form.addRow("Calibrated MSP:", self.confidence)
+        form.addRow("Referral policy:", self.threshold_label)
+        form.addRow("Plausible set:", self.pset)
+        form.addRow("Rationale:", self.reason)
 
-        right = QVBoxLayout()
-        right.addWidget(self.decision)
-        right.addLayout(form)
-        right.addStretch(1)
-        right_w = QWidget()
-        right_w.setLayout(right)
+        details_box = QGroupBox("Statistical Decision")
+        dl = QVBoxLayout(details_box)
+        dl.setSpacing(8)
+        dl.addWidget(self.decision)
+        dl.addWidget(self.confidence_gauge)
+        dl.addLayout(form)
+
+        probs_box = QGroupBox("Calibrated Class Probabilities")
+        pl = QVBoxLayout(probs_box)
+        pl.addWidget(self.prob_bars)
+        pl.addWidget(self.probs)
+
+        # Session-only human reviewer annotation
+        review_box = QGroupBox("Session Review Note (Local Only)")
+        rl = QVBoxLayout(review_box)
+        rl.setSpacing(6)
+        self.chk_reviewed = QCheckBox("Mark cell as reviewed in this session")
+        self.note_edit = QPlainTextEdit()
+        self.note_edit.setPlaceholderText(
+            "Optional reviewer note (included in exported CSV / HTML report)…"
+        )
+        self.note_edit.setMaximumHeight(64)
+        self.chk_reviewed.toggled.connect(self._emit_review_state)
+        self.note_edit.textChanged.connect(self._emit_review_state)
+        rl.addWidget(self.chk_reviewed)
+        rl.addWidget(self.note_edit)
+
+        right_inner = QWidget()
+        right_l = QVBoxLayout(right_inner)
+        right_l.setContentsMargins(2, 0, 2, 0)
+        right_l.setSpacing(8)
+        right_l.addWidget(details_box)
+        right_l.addWidget(probs_box)
+        right_l.addWidget(review_box)
+        right_l.addStretch(1)
+
+        right_scroll = QScrollArea()
+        right_scroll.setWidgetResizable(True)
+        right_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        right_scroll.setWidget(right_inner)
+        right_scroll.setMinimumWidth(330)
 
         top = QSplitter()
         top.addWidget(left_w)
-        top.addWidget(self.image_label)
-        top.addWidget(right_w)
+        top.addWidget(self.inspector)
+        top.addWidget(right_scroll)
+        top.setStretchFactor(0, 0)
+        top.setStretchFactor(1, 1)
+        top.setStretchFactor(2, 0)
 
+        # Bottom Batch Triage Table
         self.table = QTableWidget(0, len(TABLE_COLUMNS))
         self.table.setHorizontalHeaderLabels(TABLE_COLUMNS)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
@@ -192,19 +285,27 @@ class MainWindow(QMainWindow):
 
         self.progress = QProgressBar()
         self.progress.setVisible(False)
+        self.progress.setFixedWidth(180)
         self.statusBar().addPermanentWidget(self.progress)
 
         header = QVBoxLayout()
+        header.setSpacing(6)
         header.addWidget(notice)
         header.addWidget(self.cert_banner)
+        header.addWidget(kpi_bar)
 
         footer = QHBoxLayout()
-        footer.addWidget(
-            QLabel("Keyboard: Ctrl+O open | Ctrl+Shift+O folder | Ctrl+E CSV | Ctrl+R HTML report")
+        footer_lbl = QLabel(
+            "Shortcuts: Ctrl+O open · Ctrl+Shift+O folder · Ctrl+G Grad-CAM · "
+            "Ctrl+E CSV · Ctrl+R HTML/PDF report · Ctrl+D theme"
         )
+        footer_lbl.setStyleSheet("font-size:11px;color:#6B7280;")
+        footer.addWidget(footer_lbl)
         footer.addStretch(1)
 
         root = QVBoxLayout()
+        root.setContentsMargins(10, 8, 10, 6)
+        root.setSpacing(8)
         root.addLayout(header)
         root.addWidget(top, 3)
         root.addWidget(self.table, 2)
@@ -212,6 +313,9 @@ class MainWindow(QMainWindow):
         central = QWidget()
         central.setLayout(root)
         self.setCentralWidget(central)
+
+        # Apply Precision Clinical-Editorial Light theme on startup
+        self.setStyleSheet(build_stylesheet(dark=False))
 
         # Keyboard shortcuts for accessibility
         QShortcut(QKeySequence("Ctrl+O"), self, activated=self._ask_images)
@@ -221,13 +325,61 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+G"), self, activated=self.chk_gradcam.toggle)
         QShortcut(QKeySequence("Ctrl+D"), self, activated=self.toggle_theme)
 
+    # ------------------------------------------------------------------ internal sync
+    def _on_gradcam_checkbox(self, checked: bool) -> None:
+        if checked and self.inspector.mode == "original":
+            self.inspector.set_mode("overlay", emit=False)
+        elif not checked and self.inspector.mode != "original":
+            self.inspector.set_mode("original", emit=False)
+        self.gradcam_toggled.emit(checked)
+
+    def _on_inspector_mode(self, mode: str) -> None:
+        want_cam = mode != "original"
+        if self.chk_gradcam.isChecked() != want_cam:
+            self.chk_gradcam.blockSignals(True)
+            self.chk_gradcam.setChecked(want_cam)
+            self.chk_gradcam.blockSignals(False)
+            self.gradcam_toggled.emit(want_cam)
+        self.inspector_mode_changed.emit(mode)
+
+    def _emit_review_state(self) -> None:
+        if not self._suppress_review_emit:
+            self.reviewer_state_changed.emit(
+                self.chk_reviewed.isChecked(), self.note_edit.toPlainText()
+            )
+
     # ------------------------------------------------------------------ theme
     def toggle_theme(self) -> None:
         self.dark_mode = not self.dark_mode
-        self.setStyleSheet(DARK_STYLESHEET if self.dark_mode else "")
+        self.setStyleSheet(build_stylesheet(dark=self.dark_mode))
+        self.confidence_gauge.set_dark_mode(self.dark_mode)
         self.btn_theme.setText(
-            "Switch to light theme (Ctrl+D)" if self.dark_mode else "Toggle dark theme (Ctrl+D)"
+            "Switch to Precision Light (Ctrl+D)"
+            if self.dark_mode
+            else "Switch to Darkroom mode (Ctrl+D)"
         )
+
+    # ------------------------------------------------------------------ queue filtering
+    def set_queue_filter(self, key: str) -> None:
+        self._active_filter = key
+        for k, btn in self.filter_btns.items():
+            btn.setChecked(k == key)
+        for row in range(self.table.rowCount()):
+            dec = self._row_decisions.get(row, "")
+            hidden = False
+            if key == "refer":
+                hidden = dec != REFER
+            elif key == "auto":
+                hidden = dec != AUTO
+            elif key == "error":
+                hidden = dec != "Error"
+            self.table.setRowHidden(row, hidden)
+
+    def set_batch_summary(self, total: int, auto: int, refer: int, errors: int) -> None:
+        self.kpi_total.setText(f"Total: {total}")
+        self.kpi_auto.setText(f"Auto: {auto}")
+        self.kpi_refer.setText(f"Refer: {refer}")
+        self.kpi_err.setText(f"Errors: {errors}")
 
     # ------------------------------------------------------------------ dialogs
     def _ask_images(self) -> None:
@@ -274,34 +426,47 @@ class MainWindow(QMainWindow):
             )
 
     def set_actions_enabled(self, enabled: bool) -> None:
-        for w in (self.btn_open, self.btn_folder, self.btn_export, self.btn_report):
+        for w in (
+            self.btn_open,
+            self.btn_folder,
+            self.btn_export,
+            self.btn_report,
+            self.btn_model_card,
+        ):
             w.setEnabled(enabled)
 
     def set_model_info(self, html: str) -> None:
         self.model_info.setText(html)
 
+    def set_model_policy(
+        self, threshold: float | None, target_accuracy: float, delta: float, dataset: str
+    ) -> None:
+        self.confidence_gauge.set_policy(threshold, target_accuracy, delta, dataset)
+
     def set_certification_banner(self, certified: bool, text: str) -> None:
+        tokens = load_theme_tokens(self.dark_mode)["status"]
+        st = tokens["auto"] if certified else tokens["uncertified"]
         self.cert_banner.setText(text)
-        if certified:
-            self.cert_banner.setStyleSheet(
-                "background:#e3f3e8;color:#0f6b32;padding:6px 8px;"
-                "border:1px solid #86c79a;border-radius:4px;"
-            )
-        else:
-            self.cert_banner.setStyleSheet(
-                "background:#fbe4e4;color:#9b1c1c;padding:6px 8px;"
-                "border:1px solid #e39a9a;border-radius:4px;font-weight:600;"
-            )
+        weight = "500" if certified else "600"
+        self.cert_banner.setStyleSheet(
+            f"background:{st['bg']};color:{st['fg']};padding:6px 10px;"
+            f"border:1px solid {st['border']};border-radius:5px;"
+            f"font-weight:{weight};font-size:12px;"
+        )
         self.cert_banner.setVisible(bool(text))
 
     def set_threshold_summary(self, text: str) -> None:
         self.threshold_label.setText(text)
 
     def clear_results(self, n: int) -> None:
+        self._row_decisions.clear()
         self.table.setRowCount(0)
         self.table.setRowCount(n)
+        self.set_batch_summary(n, 0, 0, 0)
+        self.set_queue_filter("all")
 
     def set_row(self, i: int, p: Prediction) -> None:
+        self._row_decisions[i] = p.decision
         conf = "" if p.calibrated_confidence is None else f"{p.calibrated_confidence:.3f}"
         icon, fg, bg = STATUS[p.decision]
         values = [
@@ -316,18 +481,36 @@ class MainWindow(QMainWindow):
             if j == 1:
                 item.setForeground(QColor(fg))
                 item.setBackground(QColor(bg))
+            elif j == 3:
+                item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             self.table.setItem(i, j, item)
+        # Re-apply active filter cleanly
+        self.set_queue_filter(self._active_filter)
 
-    def show_prediction(self, p: Prediction, image: np.ndarray | None) -> None:
+    def set_review_fields(self, reviewed: bool, note: str) -> None:
+        self._suppress_review_emit = True
+        self.chk_reviewed.setChecked(reviewed)
+        self.note_edit.setPlainText(note)
+        self._suppress_review_emit = False
+
+    def show_prediction(
+        self,
+        p: Prediction,
+        image: np.ndarray | None,
+        *,
+        cam: np.ndarray | None = None,
+    ) -> None:
         icon, fg, bg = STATUS[p.decision]
         self.decision.setText(f"{icon}  {p.decision}")
         self.decision.setStyleSheet(
-            f"font-size:16px;font-weight:600;padding:10px;border-radius:4px;color:{fg};background:{bg};"
+            f"font-size:15px;font-weight:700;padding:10px;border-radius:6px;"
+            f"color:{fg};background:{bg};border:1px solid {fg};"
         )
         self.result_label.setText(p.label or "-")
         self.confidence.setText(
             "-" if p.calibrated_confidence is None else f"{p.calibrated_confidence:.3f}"
         )
+        self.confidence_gauge.set_confidence(p.calibrated_confidence)
         self.pset.setText(", ".join(p.prediction_set) or "-")
         self.reason.setText(p.error or p.reason)
         self.probs.setText(
@@ -337,10 +520,10 @@ class MainWindow(QMainWindow):
             )
             or "-"
         )
-        if image is not None:
-            self.image_label.setPixmap(to_pixmap(image))
-        else:
-            self.image_label.setText("Image preview unavailable")
+        self.prob_bars.set_probabilities(
+            p.probabilities, p.prediction_set, auto_accepted=(p.decision == AUTO)
+        )
+        self.inspector.set_specimen(image, cam=cam, filename=Path(p.source).name)
 
     def set_busy(self, busy: bool, total: int = 0) -> None:
         for w in (

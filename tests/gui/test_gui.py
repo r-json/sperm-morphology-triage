@@ -146,3 +146,46 @@ def test_uncertified_dataset_banner_and_missing_weights_recovery(qtbot, monkeypa
     assert errors and "Cannot load model" in errors[0][0]
     assert not window2.btn_open.isEnabled()
     assert "fetch-weights" in window2.model_info.text()
+
+
+def test_enterprise_queue_filtering_inspector_and_review_notes(qtbot, tmp_path):
+    from spermtriage.app.presenter import Presenter
+    from spermtriage.app.view import MainWindow
+
+    for name in ("auto.bmp", "refer.bmp", "bad.bmp"):
+        (tmp_path / name).write_bytes(b"x")
+    fake = FakePredictor()
+    window = MainWindow()
+    qtbot.addWidget(window)
+    presenter = Presenter(window, _registry(), lambda _id: fake)
+
+    presenter.analyse_folder(str(tmp_path))
+    qtbot.waitUntil(
+        lambda: len(presenter.results) == 3 and window.btn_open.isEnabled(), timeout=10000
+    )
+
+    assert "Total: 3" in window.kpi_total.text()
+    assert "Auto: 1" in window.kpi_auto.text()
+    assert "Refer: 1" in window.kpi_refer.text()
+    assert "Errors: 1" in window.kpi_err.text()
+
+    # Queue filter hides non-matching rows without mutating row indices
+    window.set_queue_filter("refer")
+    visible_rows = [r for r in range(3) if not window.table.isRowHidden(r)]
+    assert len(visible_rows) == 1
+    assert "Refer to expert" in window.table.item(visible_rows[0], 1).text()
+    window.set_queue_filter("all")
+
+    # Inspector split-compare mode syncs with Grad-CAM checkbox
+    window.inspector.set_mode("split")
+    assert window.chk_gradcam.isChecked() is True
+    window.inspector.set_mode("original")
+    assert window.chk_gradcam.isChecked() is False
+
+    # Session reviewer note updates presenter state cleanly
+    presenter.show_row(0)
+    window.chk_reviewed.setChecked(True)
+    window.note_edit.setPlainText("Borderline head contour")
+    src = presenter.results[0].source
+    assert presenter.reviewed_flags.get(src) is True
+    assert presenter.reviewer_notes.get(src) == "Borderline head contour"
