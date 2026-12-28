@@ -37,6 +37,7 @@ dependencies = [
 
 [project.optional-dependencies]
 gui = ["PySide6>=6.7"]
+demo = ["fastapi>=0.115", "uvicorn[standard]>=0.30", "python-multipart>=0.0.12"]
 data = ["libarchive-c>=5.1"]
 dev = [
   "pytest>=8",
