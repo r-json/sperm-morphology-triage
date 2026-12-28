@@ -124,6 +124,21 @@ def test_invalid_inputs_are_reported_not_raised(tiny_project, tmp_path):
     with open(out) as fh:
         data = list(csv.DictReader(fh))
     assert len(data) == 3 and data[0]["model_id"] == "tiny-model" and data[0]["software_version"]
+    html_out = tmp_path / "report.html"
+    pred.write_html_report(rows, html_out)
+    html_text = html_out.read_text(encoding="utf-8")
+    assert "SpermTriage Batch Triage Report" in html_text and "Not a medical device" in html_text
+
+
+def test_predictor_handles_grayscale_rgba_and_invalid_arrays(tiny_project):
+    reg = _registry(tiny_project, _entry(tiny_project, threshold=0.5))
+    pred = Predictor.from_registry(reg, "tiny-model", pretrained_backbone=False)
+    gray = np.full((32, 32), 120, dtype=np.uint8)
+    rgba = np.full((32, 32, 4), 120, dtype=np.uint8)
+    assert pred.predict(gray).error is None
+    assert pred.predict(rgba).error is None
+    assert pred.predict(np.zeros((8, 8, 3), dtype=np.uint8)).error is not None
+    assert pred.predict(np.zeros((32, 32, 2), dtype=np.uint8)).error is not None
 
 
 def test_gradcam_on_vit_backbone(tiny_project):

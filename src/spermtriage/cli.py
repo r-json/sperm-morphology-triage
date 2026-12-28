@@ -7,9 +7,10 @@ train     run an experiment grid (dataset x model x fold)
 evaluate  post-hoc calibration, selective prediction and conformal analysis per run
 report    aggregate all runs into results/<exp>/summary.csv, statistical tests and figures
 benchmark CPU latency, parameters and size of each backbone
-register  add an evaluated run to models/registry.yaml (copies and hashes the weights)
-predict   classify images with a registered model (same Predictor the GUI uses)
-gui       launch the desktop application
+register      add an evaluated run to models/registry.yaml (copies and hashes the weights)
+fetch-weights download and SHA-256-verify registered model weights from release assets
+predict       classify images with a registered model (same Predictor the GUI uses)
+gui           launch the desktop application
 """
 
 from __future__ import annotations
@@ -77,7 +78,7 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
 def _cmd_report(args: argparse.Namespace) -> int:
     from spermtriage.reporting.report import build_report
 
-    build_report(args.experiment)
+    build_report(args.experiment, args.out)
     return 0
 
 
@@ -123,6 +124,22 @@ def _cmd_register(args: argparse.Namespace) -> int:
             }
     entry = register_run(run, args.version, args.conformal, args.alpha, metrics=metrics)
     print(f"Registered {entry.id} v{entry.version} -> {entry.weights_path}")
+    return 0
+
+
+def _cmd_fetch_weights(args: argparse.Namespace) -> int:
+    from spermtriage.inference.fetch import fetch_weights
+    from spermtriage.inference.model_registry import ModelRegistry
+
+    registry = ModelRegistry.load(args.registry)
+    paths = fetch_weights(
+        registry,
+        model_ids=args.model or None,
+        base_url=args.base_url,
+        force=args.force,
+    )
+    for model_id, path in paths.items():
+        print(f"Verified {model_id} -> {path}")
     return 0
 
 
@@ -176,6 +193,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("report", help="aggregate runs into tables and figures")
     p.add_argument("--experiment", default="main")
+    p.add_argument(
+        "--out",
+        default=None,
+        help="results/<OUT> to write (a new version, e.g. main-v2); default: the experiment name",
+    )
     p.set_defaults(func=_cmd_report)
 
     p = sub.add_parser("benchmark", help="CPU latency and size of each backbone")
@@ -191,6 +213,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=_cmd_register)
 
     default_registry = str(project_root() / "models" / "registry.yaml")
+    p = sub.add_parser("fetch-weights", help="download and verify registered model weights")
+    p.add_argument("--model", nargs="*", help="specific model id(s); default: all registered")
+    p.add_argument("--registry", default=default_registry)
+    p.add_argument("--base-url", default=None, help="override GitHub Release / mirror base URL")
+    p.add_argument("--force", action="store_true", help="re-download even if already verified")
+    p.set_defaults(func=_cmd_fetch_weights)
+
     p = sub.add_parser("predict", help="classify images with a registered model")
     p.add_argument("images", nargs="+", help="image files or folders")
     p.add_argument("--model", required=True, help="model id from the registry")

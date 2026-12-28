@@ -1,0 +1,66 @@
+{
+ "hushem/x92-origA": {
+  "sha256": "7de0f984a4b3757bc72789262a3bea8f7b90d545d0f51c46f51c27264ee5fd67",
+  "folds": 25,
+  "heldout_per_fold": 26.0,
+  "clean_per_fold": 25.52,
+  "by_network": {
+   "ilhan_serbes:googlenet_view_proba": {
+    "acc_fit": 0.9762,
+    "acc_heldout": 0.92,
+    "acc_wrong_seed_control": 0.9631
+   },
+   "ilhan_serbes:vgg16_view_proba": {
+    "acc_fit": 0.9412,
+    "acc_heldout": 0.9,
+    "acc_wrong_seed_control": 0.9292
+   },
+   "kilic_full:cnn_view_proba": {
+    "acc_fit": 0.959,
+    "acc_heldout": 0.8846,
+    "acc_wrong_seed_control": 0.9385
+   }
+  }
+ },
+ "hushem/x92-confirmA": {
+  "sha256": "3a33b5cc287dfed67f7c0ef79a1a16393809d2596bd92385782af8c313482fc1",
+  "folds": 25,
+  "heldout_per_fold": 26.0,
+  "clean_per_fold": 25.6,
+  "by_network": {
+   "ilhan_serbes:googlenet_view_proba": {
+    "acc_fit": 0.9723,
+    "acc_heldout": 0.9108,
+    "acc_wrong_seed_control": 0.96
+   },
+   "ilhan_serbes:vgg16_view_proba": {
+    "acc_fit": 0.9334,
+    "acc_heldout": 0.9123,
+    "acc_wrong_seed_control": 0.9292
+   },
+   "kilic_full:cnn_view_proba": {
+    "acc_fit": 0.9466,
+    "acc_heldout": 0.8923,
+    "acc_wrong_seed_control": 0.9462
+   }
+  }
+ },
+ "smids/v1-kaggle": {
+  "sha256": "085ca87d9f90dde106f8de05ee6c297032d59ed17bfa1c5d92e22920635abded",
+  "folds": 20,
+  "heldout_per_fold": 354.0,
+  "clean_per_fold": 339.8,
+  "by_network": {
+   "ilhan_serbes:googlenet_view_proba": {
+    "acc_fit": 0.9434,
+    "acc_heldout": 0.9092,
+    "acc_wrong_seed_control": 0.9383
+   },
+   "ilhan_serbes:vgg16_view_proba": {
+    "acc_fit": 0.9407,
+    "acc_heldout": 0.9032,
+    "acc_wrong_seed_control": 0.9318
+   }
+  }
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "source_tag": "x92-origA",
+ "method": "anifa",
+ "fitted_on": "85% fit part of each fold (early-stopping split held out)",
+ "inner_k": 5,
+ "heldout_sha256": "7de0f984a4b3757bc72789262a3bea8f7b90d545d0f51c46f51c27264ee5fd67",
+ "code_commit": "5d0ac323842d8d5f513bd44f20d7f50665c19e03"
+}

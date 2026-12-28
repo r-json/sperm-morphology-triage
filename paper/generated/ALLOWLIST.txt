@@ -1,0 +1,2 @@
+# pattern<TAB>reason. A line containing the pattern is skipped by test_no_hand_typed_results_in_chapters.
+95\% CI	confidence level of an interval, a convention, not a result

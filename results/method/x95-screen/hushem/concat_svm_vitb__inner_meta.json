@@ -1,0 +1,114 @@
+{
+ "method": "concat_svm_vitb",
+ "dataset": "hushem",
+ "backbone": "dinov2_vits14",
+ "repeats": 1,
+ "train_fraction": 1.0,
+ "mode": "inner",
+ "purge_near_duplicates": true,
+ "split_seed": 20251005,
+ "code_commit": "9f0ad8a894acb22006c45431749af9dcd8dad295",
+ "seconds": 222.4,
+ "folds": [
+  {
+   "repeat": 0,
+   "fold": 0,
+   "n_train": 173,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_canon@dinov2_vitb14": {
+     "n_pca": 16,
+     "C": 1.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon@dinov2_vitb14": 0.42071682486359324
+   },
+   "inner_acc": {
+    "concat_svm_canon@dinov2_vitb14": 0.8786127167630058
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 1,
+   "n_train": 171,
+   "n_purged": 2,
+   "selected": {
+    "concat_svm_canon@dinov2_vitb14": {
+     "n_pca": 32,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon@dinov2_vitb14": 0.4589874942596959
+   },
+   "inner_acc": {
+    "concat_svm_canon@dinov2_vitb14": 0.8888888888888888
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 2,
+   "n_train": 172,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_canon@dinov2_vitb14": {
+     "n_pca": 64,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon@dinov2_vitb14": 0.5132673746035067
+   },
+   "inner_acc": {
+    "concat_svm_canon@dinov2_vitb14": 0.8546511627906976
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 3,
+   "n_train": 173,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_canon@dinov2_vitb14": {
+     "n_pca": 64,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon@dinov2_vitb14": 0.44434257497291363
+   },
+   "inner_acc": {
+    "concat_svm_canon@dinov2_vitb14": 0.884393063583815
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 4,
+   "n_train": 171,
+   "n_purged": 2,
+   "selected": {
+    "concat_svm_canon@dinov2_vitb14": {
+     "n_pca": 16,
+     "C": 1.0,
+     "gamma": "scale",
+     "beta": Infinity
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon@dinov2_vitb14": 0.46054908859985383
+   },
+   "inner_acc": {
+    "concat_svm_canon@dinov2_vitb14": 0.8888888888888888
+   }
+  }
+ ]
+}

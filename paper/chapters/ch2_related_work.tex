@@ -1,0 +1,42 @@
+\section{Related Work}\label{sec:related}
+
+\textbf{Deep learning for sperm morphology.} HuSHeM was introduced with a dictionary-learning
+classifier~\cite{shaker2017dictionary}, and SMIDS with a hybrid detection and classification
+system~\cite{ilhan2020fully}. Later work fine-tuned convolutional networks~\cite{riordon2019deep},
+fused several of them~\cite{yuzkat2021multi,ilhan2022sperm,spencer2022ensembled,mahali2023dual},
+evaluated vision transformers~\cite{aktas2025unveiling}, and combined attention-enhanced
+features with classical classifiers~\cite{kilic2025deep}. These studies report accuracy under
+their own splits and preprocessing. K{\i}l{\i}\c{c}, for example, reports the best of many classifier
+combinations without describing a selection step separate from the reported folds~\cite{kilic2025deep}. Zayman and \.{I}nceo\u{g}lu~\cite{zayman2026two} audited SMIDS for duplicates
+and compared classifiers at a fixed number of images referred for review, without a
+guarantee on the accepted images.
+
+\textbf{Leakage.} Information from test data that reaches training, through duplicates or
+through selection on test folds, inflates reported performance and is a common cause of
+irreproducible results in machine-learning-based science~\cite{kaufman2012leakage,kapoor2023leakage}.
+
+\textbf{Calibration.} Modern networks are often over-confident, and temperature scaling is a
+standard post-hoc remedy~\cite{guo2017calibration}. Calibration improves probabilities on
+average but gives no guarantee on a chosen set of predictions.
+
+\textbf{Selective prediction.} Chow analysed the trade-off between error and rejection for a
+classifier that may abstain~\cite{chow1970optimum}.
+Geifman and El-Yaniv~\cite{geifman2017selective} gave SGR, which picks a confidence threshold
+whose selective risk is bounded with high probability. Risk-controlling prediction sets bound
+the expected loss of set-valued predictions without distributional
+assumptions~\cite{bates2021distribution}, and conformal risk control bounds the expected value
+of a monotone loss~\cite{angelopoulos2022conformalrisk}. Learn then Test turns
+threshold selection into multiple hypothesis testing~\cite{angelopoulos2025learn}, which we use
+with fixed-sequence testing.
+
+\textbf{Conformal prediction in medical imaging.} Split conformal prediction gives sets with
+marginal coverage~\cite{vovk2022algorithmic,angelopoulos2023gentle}, and Mondrian variants
+give it within each class~\cite{vovk2022algorithmic}; in medical imaging,
+coverage has also been studied across patient subgroups~\cite{lu2022fair}. Conformal triage guarantees
+predictive values for low- and high-risk groups of a binary imaging model and leaves an
+uncertain group to clinicians~\cite{angelopoulos2024conformal}.
+
+\textbf{This work.} To our knowledge, no sperm morphology study has reported a referral rule
+with a finite-sample guarantee on the accepted images, evaluated once on partitions fixed in
+advance. We
+also state where such a guarantee fails: on small datasets and per class.

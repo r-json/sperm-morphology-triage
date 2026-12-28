@@ -1,0 +1,16 @@
+set,system,acc_mean,acc_sd,errors_per_repeat,coverage_at_95,cost_s,best_single,vs_anifa_pts,vs_anifa_p,vs_anifa_mcnemar,vs_anifa_p_holm
+"HuSHeM, original seeds (Step 2)",AniFA,86.0338,4.78941,30.2,69.7222,1.611,False,,,,
+"HuSHeM, original seeds (Step 2)",Kılıç full,87.6998,4.93225,26.6,27.3148,0.159,False,1.66596,0.598349,14/17; 21/13; 20/7; 19/20; 17/16,1
+"HuSHeM, original seeds (Step 2)",Ilhan & Serbes,89.6237,3.80004,22.4,86.4815,0.703,True,3.58985,0.266098,17/11; 28/13; 21/14; 19/11; 16/13,1
+"SMIDS, original seeds (Step 2)",AniFA,87.9749,1.49704,354.4,77.1429,1.611,False,,,,
+"SMIDS, original seeds (Step 2)",Kılıç full,90.3773,1.33807,283.6,78.8666,0.159,False,2.40244,0.000998465,171/103; 180/103; 193/110; 181/104; 170/121,0.00698925
+"SMIDS, original seeds (Step 2)",Ilhan & Serbes,90.5128,1.03558,279.6,86.7662,0.703,True,2.53798,0.000662933,156/88; 175/96; 172/106; 181/93; 172/99,0.00530346
+"SMIDS, repeats 2-5 (confirmatory)",AniFA,87.8524,1.15081,358,76.8918,1.611,False,,,,
+"SMIDS, repeats 2-5 (confirmatory)",Kılıç full,90.2789,1.40113,286.5,79.5046,0.159,False,2.42648,0.000386376,180/103; 193/110; 181/104; 170/121,0.00347739
+"SMIDS, repeats 2-5 (confirmatory)",Ilhan & Serbes,90.4484,1.01179,281.5,86.5881,0.703,True,2.59595,0.000172883,175/96; 172/106; 181/93; 172/99,0.00172883
+"HuSHeM, AniFA's partition re-run (x92-origA)",AniFA,85.9387,4.63465,30.4,69.3519,1.611,False,,,,
+"HuSHeM, AniFA's partition re-run (x92-origA)",Kılıç full,86.8541,6.31897,28.4,5.74074,0.159,False,0.915433,0.813679,19/9; 22/13; 15/17; 16/19; 16/20,1
+"HuSHeM, AniFA's partition re-run (x92-origA)",Ilhan & Serbes,90.4567,4.83806,20.6,87.2222,0.703,True,4.51797,0.175393,19/5; 22/6; 16/10; 21/6; 15/17,0.876966
+"HuSHeM, confirmation set A (seeds 20251020-24)",AniFA,85.926,5.23379,30.4,71.2037,1.611,False,,,,
+"HuSHeM, confirmation set A (seeds 20251020-24)",Kılıç full,85.6427,4.18341,31,34.9074,0.159,False,-0.283298,0.932064,13/22; 18/16; 20/10; 9/20; 20/15,1
+"HuSHeM, confirmation set A (seeds 20251020-24)",Ilhan & Serbes,90.8245,4.01143,19.8,85.7407,0.703,True,4.89852,0.110751,16/9; 23/7; 20/7; 14/10; 21/8,0.664504

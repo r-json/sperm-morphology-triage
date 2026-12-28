@@ -50,12 +50,15 @@ class FakePredictor:
     def write_csv(self, rows, path):
         self.written = (rows, path)
 
+    def write_html_report(self, rows, path):
+        path.write_text("<html>report</html>", encoding="utf-8")
 
-def _registry():
+
+def _registry(threshold=0.8, dataset="smids"):
     m = RegisteredModel(
         id="fake",
         version="1",
-        dataset="smids",
+        dataset=dataset,
         classes=["Normal", "Abnormal"],
         backbone="mobilenetv3_large",
         timm_name="x",
@@ -63,11 +66,11 @@ def _registry():
         image_size=32,
         preprocessing="x",
         temperature=1.0,
-        selective=SelectivePolicy("msp", 0.8, 0.95, 0.05, "sgr", True),
+        selective=SelectivePolicy("msp", threshold, 0.95, 0.05, "sgr", threshold is not None),
         conformal=ConformalPolicy("lac", 0.1, [0.5]),
         weights_path="x",
         weights_sha256="x",
-        source_run="x",
+        source_run="results/runs/main/smids/mobilenetv3-ft/fold0",
         source_commit="x",
     )
     return ModelRegistry([m])
@@ -89,6 +92,8 @@ def test_main_window_shows_triage_decisions(qtbot, tmp_path):
     )
     assert window.model_combo.count() == 1
     assert "certified" in window.model_info.text()
+    assert not window.cert_banner.isHidden()
+    assert "fold 0" in window.model_info.text().lower()
 
     presenter.analyse_folder(str(tmp_path))
     qtbot.waitUntil(
@@ -103,3 +108,41 @@ def test_main_window_shows_triage_decisions(qtbot, tmp_path):
     assert window.result_label.text() in ("Normal", "-")
     presenter.export(tmp_path / "out.csv")
     assert fake.written is not None and len(fake.written[0]) == 3
+
+    report_path = tmp_path / "report.html"
+    presenter.export_report(report_path)
+    assert report_path.exists() and "report" in report_path.read_text(encoding="utf-8")
+
+    # Dark theme toggle works cleanly without error
+    assert window.dark_mode is False
+    window.toggle_theme()
+    assert window.dark_mode is True
+    window.toggle_theme()
+    assert window.dark_mode is False
+
+
+def test_uncertified_dataset_banner_and_missing_weights_recovery(qtbot, monkeypatch):
+    from spermtriage.app.presenter import Presenter
+    from spermtriage.app.view import MainWindow
+
+    window = MainWindow()
+    qtbot.addWidget(window)
+    fake = FakePredictor()
+    Presenter(window, _registry(threshold=None, dataset="hushem"), lambda _id: fake)
+    assert "UNCERTIFIED" in window.cert_banner.text()
+    assert "no silent plug-in" in window.model_info.text().lower()
+    assert "UNCERTIFIED" in window.threshold_label.text()
+
+    # Missing weights disables actions cleanly instead of crashing.
+    errors: list[tuple[str, str]] = []
+    window2 = MainWindow()
+    qtbot.addWidget(window2)
+    monkeypatch.setattr(window2, "show_error", lambda t, m: errors.append((t, m)))
+
+    def broken(_id: str):
+        raise FileNotFoundError("weights missing")
+
+    Presenter(window2, _registry(), broken)
+    assert errors and "Cannot load model" in errors[0][0]
+    assert not window2.btn_open.isEnabled()
+    assert "fetch-weights" in window2.model_info.text()

@@ -1,0 +1,24 @@
+name: Reproducibility or paper question
+description: Report a discrepancy reproducing a table, figure, or number from the paper
+labels: ["reproducibility"]
+body:
+  - type: input
+    id: artifact
+    attributes:
+      label: Paper table, figure, or macro
+      placeholder: "e.g., Table II, Fig. 2, \\CertTstarLttCovMean"
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command executed and observed output
+      description: Include git commit hash, Python/sklearn versions, and whether requirements-lock.txt was used.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. observed discrepancy
+    validations:
+      required: true

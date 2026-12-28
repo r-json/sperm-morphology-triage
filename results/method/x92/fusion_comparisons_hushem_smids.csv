@@ -1,0 +1,25 @@
+family,dataset,system,diff_pts,t,p,mcnemar_b_c,repeats_better,p_holm
+vs AniFA v1,hushem,F1 linear pool,6.188161,2.460092,0.021474,13/2; 20/4; 19/2; 17/5; 14/3,5,0.085896
+vs AniFA v1,hushem,F2 log-linear pool,5.545455,2.051968,0.051236,15/4; 21/3; 19/5; 17/8; 15/7,5,0.153707
+vs AniFA v1,hushem,F3 majority vote,6.465116,2.866362,0.008506,13/2; 20/3; 19/0; 16/4; 13/2,5,0.042528
+vs AniFA v1,hushem,F4 margin-gated,4.247357,1.561950,0.131391,13/9; 18/4; 20/5; 17/9; 11/6,5,0.262781
+vs AniFA v1,hushem,F5 view-gated,3.517970,1.116520,0.275254,13/11; 21/7; 19/6; 16/11; 16/12,5,0.275254
+vs best single GPU baseline,hushem,F1 linear pool,2.598309,1.005805,0.324543,10/5; 11/10; 15/5; 10/6; 12/4,5,1.000000
+vs best single GPU baseline,hushem,F2 log-linear pool,1.955603,0.742330,0.465091,11/6; 13/10; 15/8; 10/9; 12/7,5,1.000000
+vs best single GPU baseline,hushem,F3 majority vote,2.875264,1.359701,0.186563,9/4; 10/8; 15/3; 8/4; 11/3,5,1.000000
+vs best single GPU baseline,hushem,F4 margin-gated,0.657505,0.265075,0.793215,7/9; 11/12; 15/7; 12/12; 12/10,2,1.000000
+vs best single GPU baseline,hushem,F5 view-gated,-0.071882,-0.022793,0.982004,8/12; 11/12; 14/8; 10/13; 12/11,2,1.000000
+GPU baseline vs AniFA v1,hushem,kilic_full,1.665962,0.533860,0.598349,14/17; 21/13; 20/7; 19/20; 17/16,3,0.598349
+GPU baseline vs AniFA v1,hushem,ilhan_serbes,3.589852,1.138626,0.266098,17/11; 28/13; 21/14; 19/11; 16/13,5,0.532196
+vs AniFA v1,smids,F1 linear pool,3.298242,6.117436,0.000003,150/56; 159/61; 175/70; 163/57; 146/63,5,0.000023
+vs AniFA v1,smids,F2 log-linear pool,3.338897,5.998260,0.000003,153/60; 164/64; 182/75; 171/59; 147/67,5,0.000027
+vs AniFA v1,smids,F3 majority vote,3.162533,6.984346,0.000000,131/43; 140/46; 147/47; 141/42; 132/47,5,0.000003
+vs AniFA v1,smids,F4 margin-gated,2.680590,4.729313,0.000083,129/61; 141/63; 158/73; 157/55; 135/73,5,0.000579
+vs AniFA v1,smids,F5 view-gated,2.096987,4.151294,0.000359,121/70; 139/69; 149/79; 136/66; 125/77,5,0.002156
+vs best single GPU baseline,smids,F1 linear pool,0.895802,2.480960,0.020504,48/22; 43/22; 42/20; 50/21; 60/26,5,0.184534
+vs best single GPU baseline,smids,F2 log-linear pool,0.936457,2.548940,0.017618,45/20; 42/19; 40/16; 51/16; 59/28,5,0.176181
+vs best single GPU baseline,smids,F3 majority vote,0.760093,1.904375,0.068916,60/40; 58/41; 65/48; 62/40; 75/39,5,0.551328
+vs best single GPU baseline,smids,F4 margin-gated,0.278150,0.705001,0.487596,43/43; 45/44; 40/38; 55/30; 56/43,4,1.000000
+vs best single GPU baseline,smids,F5 view-gated,-0.305453,-0.825446,0.417249,34/51; 42/49; 32/45; 42/49; 53/54,0,1.000000
+GPU baseline vs AniFA v1,smids,kilic_full,2.402440,3.746012,0.000998,171/103; 180/103; 193/110; 181/104; 170/121,5,0.002995
+GPU baseline vs AniFA v1,smids,ilhan_serbes,2.537976,3.908998,0.000663,156/88; 175/96; 172/106; 181/93; 172/99,5,0.002652

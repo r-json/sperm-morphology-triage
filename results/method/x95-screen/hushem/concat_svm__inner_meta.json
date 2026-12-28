@@ -1,0 +1,114 @@
+{
+ "method": "concat_svm",
+ "dataset": "hushem",
+ "backbone": "dinov2_vits14",
+ "repeats": 1,
+ "train_fraction": 1.0,
+ "mode": "inner",
+ "purge_near_duplicates": true,
+ "split_seed": 20251005,
+ "code_commit": "59fa641757d68373af4b81cf1d180ca9bca57254",
+ "seconds": 85.5,
+ "folds": [
+  {
+   "repeat": 0,
+   "fold": 0,
+   "n_train": 173,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_canon": {
+     "n_pca": 32,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon": 0.35826987362526846
+   },
+   "inner_acc": {
+    "concat_svm_canon": 0.9132947976878613
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 1,
+   "n_train": 171,
+   "n_purged": 2,
+   "selected": {
+    "concat_svm_canon": {
+     "n_pca": 16,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon": 0.45339126814511715
+   },
+   "inner_acc": {
+    "concat_svm_canon": 0.8771929824561403
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 2,
+   "n_train": 172,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_canon": {
+     "n_pca": 32,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon": 0.46875656675287247
+   },
+   "inner_acc": {
+    "concat_svm_canon": 0.877906976744186
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 3,
+   "n_train": 173,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_canon": {
+     "n_pca": 32,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon": 0.3893106930099861
+   },
+   "inner_acc": {
+    "concat_svm_canon": 0.9248554913294798
+   }
+  },
+  {
+   "repeat": 0,
+   "fold": 4,
+   "n_train": 171,
+   "n_purged": 2,
+   "selected": {
+    "concat_svm_canon": {
+     "n_pca": 32,
+     "C": 10.0,
+     "gamma": "scale",
+     "beta": 0.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_canon": 0.42763560105562165
+   },
+   "inner_acc": {
+    "concat_svm_canon": 0.9122807017543859
+   }
+  }
+ ]
+}

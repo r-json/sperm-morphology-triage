@@ -1,0 +1,16 @@
+group,system,acc_mean,acc_sd,errors_per_repeat
+member,AniFA,85.9387,4.6347,30.4000
+member,Kılıç full,86.8541,6.3190,28.4000
+member,Kılıç refit from saved GAP (control),86.8541,6.3190,28.4000
+member,Kılıç + shape (G1 member),87.0381,6.3973,28.0000
+member,"Kılıç, 8-view mean (G2 member)",89.1712,2.8568,23.4000
+member,"Kılıç + shape, 8-view mean (G12 member)",89.4461,2.8915,22.8000
+member,Ilhan & Serbes,90.4567,4.8381,20.6000
+member,"Ilhan & Serbes, 8-view mean (G2/G12 member)",91.7505,3.5522,17.8000
+fused,F1 baseline,91.3911,4.3417,18.6000
+fused,G12 (primary),92.3087,2.9862,16.6000
+fused,G1,91.4820,4.4041,18.4000
+fused,G2,92.3087,2.9862,16.6000
+fused ablation,G1 with the control refit as baseline Kılıç,91.3911,4.3417,18.6000
+fused ablation,"G2, Kılıç only",92.0317,2.9412,17.2000
+fused ablation,"G2, Ilhan & Serbes only",91.6638,3.9000,18.0000

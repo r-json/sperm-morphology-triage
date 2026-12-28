@@ -1,0 +1,36 @@
+set,system,acc_mean,acc_sd,errors_per_repeat,coverage_at_95
+"HuSHeM, original seeds (Step 2)",AniFA,86.0338,4.78941,30.2,69.7222
+"HuSHeM, original seeds (Step 2)",Kılıç full,87.6998,4.93225,26.6,27.3148
+"HuSHeM, original seeds (Step 2)",Ilhan & Serbes,89.6237,3.80004,22.4,86.4815
+"HuSHeM, original seeds (Step 2)",F1 linear pool,92.222,3.3954,16.8,93.0556
+"HuSHeM, original seeds (Step 2)",C2: Kılıç + Ilhan & Serbes,89.3636,4.62721,23,89.2593
+"HuSHeM, original seeds (Step 2)",AniFA + Kılıç,90.1924,4.05421,21.2,83.7963
+"HuSHeM, original seeds (Step 2)",AniFA + Ilhan & Serbes,91.0169,3.01518,19.4,91.2037
+"SMIDS, original seeds (Step 2)",AniFA,87.9749,1.49704,354.4,77.1429
+"SMIDS, original seeds (Step 2)",Kılıç full,90.3773,1.33807,283.6,78.8666
+"SMIDS, original seeds (Step 2)",Ilhan & Serbes,90.5128,1.03558,279.6,86.7662
+"SMIDS, original seeds (Step 2)",F1 linear pool,91.2731,1.31867,257.2,88.87
+"SMIDS, original seeds (Step 2)",C2: Kılıç + Ilhan & Serbes,90.8321,1.37154,270.2,88.8497
+"SMIDS, original seeds (Step 2)",AniFA + Kılıç,90.6961,1.0921,274.2,86.0061
+"SMIDS, original seeds (Step 2)",AniFA + Ilhan & Serbes,90.6352,1.14894,276,87.1802
+"SMIDS, repeats 2-5 (confirmatory)",AniFA,87.8524,1.15081,358,76.8918
+"SMIDS, repeats 2-5 (confirmatory)",Kılıç full,90.2789,1.40113,286.5,79.5046
+"SMIDS, repeats 2-5 (confirmatory)",Ilhan & Serbes,90.4484,1.01179,281.5,86.5881
+"SMIDS, repeats 2-5 (confirmatory)",F1 linear pool,91.1781,1.32907,260,88.5816
+"SMIDS, repeats 2-5 (confirmatory)",C2: Kılıç + Ilhan & Serbes,90.805,1.48031,271,88.624
+"SMIDS, repeats 2-5 (confirmatory)",AniFA + Kılıç,90.652,1.11509,275.5,85.7482
+"SMIDS, repeats 2-5 (confirmatory)",AniFA + Ilhan & Serbes,90.652,0.944568,275.5,86.9698
+"HuSHeM, AniFA's partition re-run (x92-origA)",AniFA,85.9387,4.63465,30.4,69.3519
+"HuSHeM, AniFA's partition re-run (x92-origA)",Kılıç full,86.8541,6.31897,28.4,5.74074
+"HuSHeM, AniFA's partition re-run (x92-origA)",Ilhan & Serbes,90.4567,4.83806,20.6,87.2222
+"HuSHeM, AniFA's partition re-run (x92-origA)",F1 linear pool,91.3911,4.34169,18.6,89.1667
+"HuSHeM, AniFA's partition re-run (x92-origA)",C2: Kılıç + Ilhan & Serbes,89.9133,5.099,21.8,87.8704
+"HuSHeM, AniFA's partition re-run (x92-origA)",AniFA + Kılıç,89.7294,4.92768,22.2,78.2407
+"HuSHeM, AniFA's partition re-run (x92-origA)",AniFA + Ilhan & Serbes,91.3827,3.76918,18.6,89.7222
+"HuSHeM, confirmation set A (seeds 20251020-24)",AniFA,85.926,5.23379,30.4,71.2037
+"HuSHeM, confirmation set A (seeds 20251020-24)",Kılıç full,85.6427,4.18341,31,34.9074
+"HuSHeM, confirmation set A (seeds 20251020-24)",Ilhan & Serbes,90.8245,4.01143,19.8,85.7407
+"HuSHeM, confirmation set A (seeds 20251020-24)",F1 linear pool,91.4715,4.31754,18.4,89.3519
+"HuSHeM, confirmation set A (seeds 20251020-24)",C2: Kılıç + Ilhan & Serbes,88.055,3.93216,25.8,86.1111
+"HuSHeM, confirmation set A (seeds 20251020-24)",AniFA + Kılıç,89.5285,4.23043,22.6,76.3889
+"HuSHeM, confirmation set A (seeds 20251020-24)",AniFA + Ilhan & Serbes,91.7526,4.55376,17.8,89.2593

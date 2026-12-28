@@ -1,3 +1,4 @@
+import itertools
 import math
 
 import numpy as np
@@ -16,12 +17,16 @@ from spermtriage.evaluation.conformal import (
 )
 from spermtriage.evaluation.metrics import softmax
 from spermtriage.evaluation.selective import (
+    LTT_GRID,
+    achievable_coverage_at_accuracy,
     apply_threshold,
     aurc,
     clopper_pearson_upper,
     confidence_scores,
     eaurc,
     guaranteed_threshold,
+    ltt_fixed_sequence,
+    ltt_pvalue,
     max_coverage_at_accuracy,
     plugin_threshold,
     risk_coverage_curve,
@@ -170,3 +175,55 @@ def test_randomised_aps_has_exact_coverage_and_smaller_sets():
         det_sizes.append(evaluate_sets(predict_sets("aps", pt, q_det), yt, 4)["mean_set_size"])
     assert abs(np.mean(covs) - 0.9) < 0.01
     assert np.mean(sizes) < np.mean(det_sizes)
+
+
+# --------------------------------------------------------------------------- Learn-then-Test
+def test_ltt_grid_is_the_preregistered_one():
+    assert LTT_GRID[0] == 0.95 and LTT_GRID[-1] == 0.50 and len(LTT_GRID) == 46
+    assert all(a > b for a, b in itertools.pairwise(LTT_GRID))
+
+
+def test_ltt_pvalue_is_the_binomial_lower_tail():
+    from scipy.stats import binom
+
+    assert ltt_pvalue(0, 0, 0.05) == 1.0
+    assert ltt_pvalue(3, 120, 0.05) == pytest.approx(binom.cdf(3, 120, 0.05))
+    # 0 errors in 59 accepted is the smallest error-free count rejecting at delta = 0.05.
+    assert ltt_pvalue(0, 59, 0.05) <= 0.05 < ltt_pvalue(0, 58, 0.05)
+
+
+def test_ltt_certifies_down_the_grid_when_everything_is_right():
+    # 100 at the top (>= 59 needed at the first step), then a spread down to 0.50.
+    scores = np.r_[np.full(100, 0.99), np.linspace(0.50, 0.95, 400)]
+    thr = ltt_fixed_sequence(scores, np.ones(500, bool), 0.95, 0.05)
+    assert thr.threshold == 0.50 and thr.method == "ltt"  # certified down to the last step
+
+
+def test_ltt_defers_everything_when_the_first_step_fails():
+    # Only 40 calibration images reach 0.95: too few to certify even with no errors.
+    scores = np.r_[np.full(40, 0.99), np.full(300, 0.90)]
+    thr = ltt_fixed_sequence(scores, np.ones(340, bool), 0.95, 0.05)
+    assert math.isinf(thr.threshold) and thr.calib_coverage == 0.0
+
+
+def test_ltt_stops_at_the_first_non_rejection():
+    # 100 right at 0.97, then 30 wrong at 0.945 (breaks lambda = 0.94), then 1,000 right at
+    # 0.80: lambda = 0.80 alone would certify, but the fixed sequence must stop at 0.95.
+    scores = np.r_[np.full(100, 0.97), np.full(30, 0.945), np.full(1000, 0.80)]
+    correct = np.r_[np.ones(100, bool), np.zeros(30, bool), np.ones(1000, bool)]
+    thr = ltt_fixed_sequence(scores, correct, 0.95, 0.05)
+    assert thr.threshold == 0.95
+
+
+def test_ltt_rejects_a_grid_that_is_not_decreasing():
+    with pytest.raises(ValueError):
+        ltt_fixed_sequence(np.ones(5), np.ones(5, bool), 0.95, 0.05, grid=(0.5, 0.6))
+
+
+def test_achievable_coverage_respects_ties():
+    # Four tied top scores, one of them wrong: a threshold accepts all four or none.
+    scores = np.r_[np.ones(4), np.full(6, 0.5)]
+    correct = np.r_[True, True, True, False, np.ones(6, bool)]
+    assert max_coverage_at_accuracy(scores, correct, 0.95) == pytest.approx(0.3)  # inside ties
+    assert achievable_coverage_at_accuracy(scores, correct, 0.95) == 0.0
+    assert achievable_coverage_at_accuracy(scores, correct, 0.75) == pytest.approx(1.0)

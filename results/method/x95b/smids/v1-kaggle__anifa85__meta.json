@@ -1,0 +1,8 @@
+{
+ "source_tag": "v1-kaggle",
+ "method": "anifa",
+ "fitted_on": "85% fit part of each fold (early-stopping split held out)",
+ "inner_k": 3,
+ "heldout_sha256": "085ca87d9f90dde106f8de05ee6c297032d59ed17bfa1c5d92e22920635abded",
+ "code_commit": "5d0ac323842d8d5f513bd44f20d7f50665c19e03"
+}

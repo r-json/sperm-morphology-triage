@@ -1,0 +1,32 @@
+{
+ "status": "PLANNING (resamples Session E's opened predictions; optimistic)",
+ "n_calibration": 583,
+ "draws": 600,
+ "grid": [
+  0.85,
+  0.5
+ ],
+ "delta_per_class": 0.016666666666666666,
+ "target_0.95": {
+  "p_fold_certifies_abnormal": 0.03,
+  "abnormal_coverage_mean_incl_zeros": 0.01908207187017974,
+  "abnormal_coverage_sd": 0.10874775955080326,
+  "abnormal_coverage_mean_when_certified": 0.6360690623393246,
+  "overall_coverage_mean": 0.3227418217710096,
+  "power_10_folds": {
+   "bar_0.00": 0.0,
+   "bar_0.20": 0.0
+  }
+ },
+ "target_0.90": {
+  "p_fold_certifies_abnormal": 0.64,
+  "abnormal_coverage_mean_incl_zeros": 0.47247303487498127,
+  "abnormal_coverage_sd": 0.3617085661258593,
+  "abnormal_coverage_mean_when_certified": 0.7382391169921583,
+  "overall_coverage_mean": 0.7192562041737168,
+  "power_10_folds": {
+   "bar_0.00": 0.72975,
+   "bar_0.20": 0.2385
+  }
+ }
+}

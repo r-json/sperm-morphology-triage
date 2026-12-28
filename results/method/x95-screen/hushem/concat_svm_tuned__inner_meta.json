@@ -1,0 +1,124 @@
+{
+ "method": "concat_svm_tuned",
+ "dataset": "hushem",
+ "backbone": "dinov2_vits14",
+ "repeats": 1,
+ "train_fraction": 1.0,
+ "mode": "inner",
+ "purge_near_duplicates": true,
+ "split_seed": 20251005,
+ "code_commit": "60ffc2f3596ea835c32188886a3fd5c081ef56aa",
+ "seconds": 603.9,
+ "folds": [
+  {
+   "repeat": 0,
+   "fold": 0,
+   "n_train": 173,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_tuned_canon": {
+     "n_pca": 32,
+     "C": 10.0,
+     "beta": Infinity,
+     "shape_weight": 1.0,
+     "gamma_mult": 0.5
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_tuned_canon": 0.35375695146334213
+   },
+   "inner_acc": {
+    "concat_svm_tuned_canon": 0.9132947976878613
+   },
+   "seconds": 117.6
+  },
+  {
+   "repeat": 0,
+   "fold": 1,
+   "n_train": 171,
+   "n_purged": 2,
+   "selected": {
+    "concat_svm_tuned_canon": {
+     "n_pca": 64,
+     "C": 10.0,
+     "beta": 0.0,
+     "shape_weight": 1.0,
+     "gamma_mult": 0.5
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_tuned_canon": 0.39942349853220593
+   },
+   "inner_acc": {
+    "concat_svm_tuned_canon": 0.9181286549707602
+   },
+   "seconds": 161.9
+  },
+  {
+   "repeat": 0,
+   "fold": 2,
+   "n_train": 172,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_tuned_canon": {
+     "n_pca": 32,
+     "C": 10.0,
+     "beta": 0.0,
+     "shape_weight": 1.0,
+     "gamma_mult": 1.0
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_tuned_canon": 0.46875656675287247
+   },
+   "inner_acc": {
+    "concat_svm_tuned_canon": 0.877906976744186
+   },
+   "seconds": 110.6
+  },
+  {
+   "repeat": 0,
+   "fold": 3,
+   "n_train": 173,
+   "n_purged": 0,
+   "selected": {
+    "concat_svm_tuned_canon": {
+     "n_pca": 32,
+     "C": 10.0,
+     "beta": 0.0,
+     "shape_weight": 1.0,
+     "gamma_mult": 0.5
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_tuned_canon": 0.3489100715457494
+   },
+   "inner_acc": {
+    "concat_svm_tuned_canon": 0.930635838150289
+   },
+   "seconds": 81.0
+  },
+  {
+   "repeat": 0,
+   "fold": 4,
+   "n_train": 171,
+   "n_purged": 2,
+   "selected": {
+    "concat_svm_tuned_canon": {
+     "n_pca": 32,
+     "C": 10.0,
+     "beta": 0.0,
+     "shape_weight": 1.0,
+     "gamma_mult": 0.5
+    }
+   },
+   "inner_logloss": {
+    "concat_svm_tuned_canon": 0.39406315025549116
+   },
+   "inner_acc": {
+    "concat_svm_tuned_canon": 0.9181286549707602
+   },
+   "seconds": 132.8
+  }
+ ]
+}

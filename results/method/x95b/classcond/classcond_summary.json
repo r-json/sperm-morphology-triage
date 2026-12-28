@@ -1,0 +1,191 @@
+{
+ "status": "EXPLORATORY (Session E splits already opened)",
+ "classes": [
+  "Normal",
+  "Abnormal",
+  "Non-sperm"
+ ],
+ "marginal LTT (confirmed)": {
+  "coverage_mean": 0.8168820081916107,
+  "coverage_sd": 0.03357037039645336,
+  "coverage_min": 0.7606112054329371,
+  "coverage_max": 0.8862478777589134,
+  "folds_certifying_nothing_at_all": 0,
+  "pooled_accepted_accuracy": 0.964968152866242,
+  "accepted_confusion_true_x_pred": [
+   [
+    2360,
+    87,
+    2
+   ],
+   [
+    110,
+    2039,
+    16
+   ],
+   [
+    3,
+    35,
+    2570
+   ]
+  ],
+  "predicted Normal": {
+   "coverage_mean": 0.8024795859027473,
+   "folds_certifying_nothing": 0,
+   "pooled_accepted_accuracy": 0.9543065103113627,
+   "folds_accepted_accuracy_below_95": 5,
+   "threshold_median": 0.75
+  },
+  "true Normal": {
+   "referral_mean": 0.18529684908789393,
+   "pooled_accepted_accuracy": 0.9636586361780318,
+   "fold_mean_accepted_accuracy": 0.9636664729779364
+  },
+  "predicted Abnormal": {
+   "coverage_mean": 0.7483558555776448,
+   "folds_certifying_nothing": 0,
+   "pooled_accepted_accuracy": 0.9435446552521981,
+   "folds_accepted_accuracy_below_95": 10,
+   "threshold_median": 0.75
+  },
+  "true Abnormal": {
+   "referral_mean": 0.2575504449731254,
+   "pooled_accepted_accuracy": 0.9418013856812933,
+   "fold_mean_accepted_accuracy": 0.942362072082583
+  },
+  "predicted Non-sperm": {
+   "coverage_mean": 0.90081205000058,
+   "folds_certifying_nothing": 0,
+   "pooled_accepted_accuracy": 0.9930448222565688,
+   "folds_accepted_accuracy_below_95": 0,
+   "threshold_median": 0.75
+  },
+  "true Non-sperm": {
+   "referral_mean": 0.10651158692395807,
+   "pooled_accepted_accuracy": 0.9854294478527608,
+   "fold_mean_accepted_accuracy": 0.985477755890846
+  }
+ },
+ "class-conditional LTT, \u03b4/3 per class (union bound)": {
+  "coverage_mean": 0.3159247215907455,
+  "coverage_sd": 0.043250055285434186,
+  "coverage_min": 0.2796610169491525,
+  "coverage_max": 0.466893039049236,
+  "folds_certifying_nothing_at_all": 0,
+  "pooled_accepted_accuracy": 0.9846043680630147,
+  "accepted_confusion_true_x_pred": [
+   [
+    93,
+    0,
+    11
+   ],
+   [
+    3,
+    0,
+    29
+   ],
+   [
+    0,
+    0,
+    2657
+   ]
+  ],
+  "predicted Normal": {
+   "coverage_mean": 0.032,
+   "folds_certifying_nothing": 14,
+   "pooled_accepted_accuracy": 0.96875,
+   "folds_accepted_accuracy_below_95": 0,
+   "threshold_median": 0.93
+  },
+  "true Normal": {
+   "referral_mean": 0.965339966832504,
+   "pooled_accepted_accuracy": 0.8942307692307693,
+   "fold_mean_accepted_accuracy": 0.1111111111111111
+  },
+  "predicted Abnormal": {
+   "coverage_mean": 0.0,
+   "folds_certifying_nothing": 15,
+   "pooled_accepted_accuracy": 0.0,
+   "folds_accepted_accuracy_below_95": 0,
+   "threshold_median": NaN
+  },
+  "true Abnormal": {
+   "referral_mean": 0.9890298704731695,
+   "pooled_accepted_accuracy": 0.0,
+   "fold_mean_accepted_accuracy": 0.0
+  },
+  "predicted Non-sperm": {
+   "coverage_mean": 0.939090935976214,
+   "folds_certifying_nothing": 0,
+   "pooled_accepted_accuracy": 0.9851687059695958,
+   "folds_accepted_accuracy_below_95": 0,
+   "threshold_median": 0.67
+  },
+  "true Non-sperm": {
+   "referral_mean": 0.08974711428319676,
+   "pooled_accepted_accuracy": 1.0,
+   "fold_mean_accepted_accuracy": 1.0
+  }
+ },
+ "class-conditional LTT, \u03b4 per class": {
+  "coverage_mean": 0.3620713073005094,
+  "coverage_sd": 0.10015152914843682,
+  "coverage_min": 0.28983050847457625,
+  "coverage_max": 0.5721561969439728,
+  "folds_certifying_nothing_at_all": 0,
+  "pooled_accepted_accuracy": 0.979381443298969,
+  "accepted_confusion_true_x_pred": [
+   [
+    413,
+    0,
+    12
+   ],
+   [
+    10,
+    0,
+    43
+   ],
+   [
+    1,
+    0,
+    2722
+   ]
+  ],
+  "predicted Normal": {
+   "coverage_mean": 0.13847927708206306,
+   "folds_certifying_nothing": 12,
+   "pooled_accepted_accuracy": 0.9740566037735849,
+   "folds_accepted_accuracy_below_95": 0,
+   "threshold_median": 0.85
+  },
+  "true Normal": {
+   "referral_mean": 0.8585422885572138,
+   "pooled_accepted_accuracy": 0.971764705882353,
+   "fold_mean_accepted_accuracy": 0.29851131619424304
+  },
+  "predicted Abnormal": {
+   "coverage_mean": 0.0,
+   "folds_certifying_nothing": 15,
+   "pooled_accepted_accuracy": 0.0,
+   "folds_accepted_accuracy_below_95": 0,
+   "threshold_median": NaN
+  },
+  "true Abnormal": {
+   "referral_mean": 0.9818327605956473,
+   "pooled_accepted_accuracy": 0.0,
+   "fold_mean_accepted_accuracy": 0.0
+  },
+  "predicted Non-sperm": {
+   "coverage_mean": 0.9667809910990162,
+   "folds_certifying_nothing": 0,
+   "pooled_accepted_accuracy": 0.9801944544472452,
+   "folds_accepted_accuracy_below_95": 0,
+   "threshold_median": 0.54
+  },
+  "true Non-sperm": {
+   "referral_mean": 0.06715305313243457,
+   "pooled_accepted_accuracy": 0.9996327579875137,
+   "fold_mean_accepted_accuracy": 0.9996376811594203
+  }
+ }
+}

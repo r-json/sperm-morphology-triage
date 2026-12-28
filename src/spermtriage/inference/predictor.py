@@ -21,7 +21,13 @@ import torch
 from torch import nn
 
 from spermtriage import __version__
-from spermtriage.data.images import ImageValidationError, load_square, square_resize
+from spermtriage.data.images import (
+    MAX_SIDE,
+    MIN_SIDE,
+    ImageValidationError,
+    load_square,
+    square_resize,
+)
 from spermtriage.evaluation.conformal import predict_sets
 from spermtriage.evaluation.metrics import softmax
 from spermtriage.inference.model_registry import ModelRegistry, RegisteredModel
@@ -108,12 +114,33 @@ class Predictor:
     # ------------------------------------------------------------------ inference
     def _tensor(self, image: str | Path | np.ndarray) -> tuple[torch.Tensor, np.ndarray]:
         if isinstance(image, np.ndarray):
-            if image.ndim != 3 or image.shape[2] != 3:
-                raise ImageValidationError("Array input must be H x W x 3 RGB")
-            arr = square_resize(image.astype(np.uint8), self.entry.image_size)
+            rgb = self._normalize_array(image)
+            arr = square_resize(rgb, self.entry.image_size)
         else:
             arr = load_square(image, self.entry.image_size)
         return torch.from_numpy(arr.copy()).permute(2, 0, 1).unsqueeze(0).contiguous(), arr
+
+    @staticmethod
+    def _normalize_array(image: np.ndarray) -> np.ndarray:
+        """Accept HxW grayscale, HxWx3 RGB, or HxWx4 RGBA arrays with size validation."""
+        if image.ndim == 2:
+            rgb = np.stack([image, image, image], axis=-1)
+        elif image.ndim == 3 and image.shape[2] == 3:
+            rgb = image
+        elif image.ndim == 3 and image.shape[2] == 4:
+            rgb = image[..., :3]
+        else:
+            raise ImageValidationError("Array input must be H x W grayscale or H x W x 3/4 RGB(A)")
+        h, w = rgb.shape[:2]
+        if min(h, w) < MIN_SIDE or max(h, w) > MAX_SIDE:
+            raise ImageValidationError(f"Image size {w}x{h} is outside {MIN_SIDE}-{MAX_SIDE} px")
+        if np.issubdtype(rgb.dtype, np.floating):
+            mx = float(np.nanmax(rgb)) if rgb.size else 0.0
+            scaled = rgb * 255.0 if mx <= 1.0 else rgb
+            rgb = np.clip(np.nan_to_num(scaled), 0.0, 255.0).astype(np.uint8)
+        elif rgb.dtype != np.uint8:
+            rgb = np.clip(rgb, 0, 255).astype(np.uint8)
+        return rgb
 
     def predict(self, image: str | Path | np.ndarray, explain: bool = False) -> Prediction:
         source = str(image) if not isinstance(image, np.ndarray) else "<array>"
@@ -204,3 +231,74 @@ class Predictor:
                         *[f"{r.probabilities.get(c, float('nan')):.4f}" for c in self.classes],
                     ]
                 )
+
+    def write_html_report(self, rows: list[Prediction], path: Path) -> None:
+        """Write a standalone, print-ready HTML batch triage report (printable to PDF)."""
+        import html as html_lib
+
+        path.parent.mkdir(parents=True, exist_ok=True)
+        n_total = len(rows)
+        n_auto = sum(1 for r in rows if r.decision == AUTO)
+        n_refer = sum(1 for r in rows if r.decision == REFER)
+        n_err = sum(1 for r in rows if r.error)
+        pol = self.entry.selective
+        thr_str = (
+            f"{pol.threshold:.3f} (certified {pol.method.upper()}, "
+            f"target >= {100 * pol.target_accuracy:.0f}%, delta={pol.delta})"
+            if pol.threshold is not None
+            else "None (UNCERTIFIED -- every image referred to expert)"
+        )
+        esc = html_lib.escape
+        tr_lines = []
+        for r in rows:
+            conf = "-" if r.calibrated_confidence is None else f"{r.calibrated_confidence:.3f}"
+            cls = "auto" if r.decision == AUTO else ("refer" if r.decision == REFER else "err")
+            probs_s = ", ".join(
+                f"{c}: {100 * r.probabilities.get(c, 0.0):.1f}%" for c in self.classes
+            )
+            tr_lines.append(
+                f"<tr><td>{esc(Path(r.source).name)}</td>"
+                f"<td class='{cls}'>{esc(r.decision)}</td>"
+                f"<td>{esc(r.label or r.error or '-')}</td>"
+                f"<td>{conf}</td>"
+                f"<td>{esc(', '.join(r.prediction_set) or '-')}</td>"
+                f"<td>{esc(probs_s if r.probabilities else '-')}</td>"
+                f"<td>{esc(r.error or r.reason)}</td></tr>"
+            )
+        doc = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>SpermTriage Batch Report - {esc(self.entry.id)}</title>
+<style>
+body{{font-family:system-ui,-apple-system,sans-serif;margin:24px;color:#111;max-width:1100px}}
+.warn{{background:#fdf0dc;border:1px solid #d9a04b;padding:10px 14px;
+       border-radius:6px;color:#5c3300}}
+.meta{{margin:14px 0;font-size:14px;line-height:1.5}}
+table{{border-collapse:collapse;width:100%;font-size:13px;margin-top:12px}}
+th,td{{border:1px solid #d0d7de;padding:6px 8px;text-align:left;vertical-align:top}}
+th{{background:#f6f8fa}}
+.auto{{color:#0f6b32;font-weight:600;background:#e3f3e8}}
+.refer{{color:#8a4b00;font-weight:600;background:#fdf0dc}}
+.err{{color:#9b1c1c;font-weight:600;background:#fbe4e4}}
+</style></head><body>
+<h1>SpermTriage Batch Triage Report</h1>
+<div class="warn"><strong>Notice:</strong> {esc(self.entry.intended_use)}</div>
+<div class="meta">
+  <strong>Model:</strong> {esc(self.entry.id)} v{esc(self.entry.version)}
+  ({esc(self.entry.dataset.upper())}, {esc(self.entry.backbone)}, {esc(self.entry.mode)};
+  source run: <code>{esc(self.entry.source_run)}</code>)<br>
+  <strong>Demo provenance:</strong> CPU-feasible MobileNetV3 fold-0 prototype (not the fused GPU
+  system T* reported in Paper D).<br>
+  <strong>Referral threshold:</strong> {esc(thr_str)}<br>
+  <strong>Conformal set:</strong> {esc(self.entry.conformal.method.upper())}
+  (target coverage {100 * (1 - self.entry.conformal.alpha):.0f}%)<br>
+  <strong>Summary:</strong> {n_total} images | {n_auto} auto-classified |
+  {n_refer} referred to expert | {n_err} errors | SpermTriage v{esc(__version__)}
+</div>
+<table><thead><tr>
+  <th>File</th><th>Decision</th><th>Label</th><th>Confidence</th>
+  <th>Plausible classes</th><th>Probabilities</th><th>Reason</th>
+</tr></thead><tbody>
+{"".join(tr_lines)}
+</tbody></table></body></html>
+"""
+        path.write_text(doc, encoding="utf-8")

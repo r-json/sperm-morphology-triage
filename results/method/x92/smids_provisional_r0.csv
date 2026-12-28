@@ -1,0 +1,7 @@
+system,repeat0_accuracy,errors,vs_anifa_b_c,mcnemar_p
+anifa,88.4628,340,0/0,1.0000
+kilic_full,90.7703,272,171/103,0.0000
+ilhan_serbes,90.7703,272,156/88,0.0000
+F1 linear pool (3 members),91.6525,246,150/56,0.0000
+F1 linear pool (AniFA + Kılıç),90.8721,269,153/82,0.0000
+F1 linear pool (two CNNs),90.9399,267,166/93,0.0000

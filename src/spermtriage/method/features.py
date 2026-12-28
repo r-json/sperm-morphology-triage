@@ -4,6 +4,7 @@ Cached arrays (``results/cache/method/``):
 
 * ``<ds>__frames.csv``                 centroid, φ0, anisotropy, mask found
 * ``<ds>__shape.npy``                  ``N x F`` invariant shape/stain descriptors
+* ``<ds>__shape2.npy``                 ``N x 171`` extended descriptors (``shape2.py``)
 * ``<ds>__<backbone>__canon.npy``      ``N x 8 x D`` features of the 8 anchored views
 * ``<ds>__<backbone>__d4.npy``         ``N x 8 x D`` features of the plain D4 orbit (ablation)
 
@@ -19,12 +20,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
+from scipy import ndimage
 
 from spermtriage.config import load_dataset_spec, project_root
 from spermtriage.data.images import read_rgb
 from spermtriage.data.integrity import load_manifest
 from spermtriage.method.canonical import Frame, head_mask, moment_frame, sample_views
 from spermtriage.method.shape import FEATURE_NAMES, shape_features
+from spermtriage.method.shape2 import extended_shape_features
 from spermtriage.models.heads import Classifier
 
 log = logging.getLogger(__name__)
@@ -73,6 +76,40 @@ def frames_and_shape(dataset: str) -> tuple[pd.DataFrame, np.ndarray]:
     return frames, arr
 
 
+def extended_shape(dataset: str) -> np.ndarray:
+    path = cache_dir() / f"{dataset}__shape2.npy"
+    manifest = load_manifest(dataset)
+    if path.exists() and path.stat().st_size > 0:
+        arr = np.load(path)
+        if len(arr) == len(manifest):
+            return arr
+    spec = load_dataset_spec(dataset)
+    feats = []
+    for rel in manifest["relpath"]:
+        img = read_rgb(spec.extracted_dir / rel)
+        feats.append(extended_shape_features(img, head_mask(img)))
+    arr = np.stack(feats)
+    _atomic_save(path, arr)
+    return arr
+
+
+MASK_DILATION = 0.04  # of the image side: ~5 px on SMIDS (170 px), keeps the head outline
+
+
+def mask_background(img: np.ndarray) -> np.ndarray:
+    """H5: keep the dilated head region; paint the rest with the median colour of the
+    pixels outside it (the slide background). Images without a mask are returned unchanged."""
+    mask = head_mask(img)
+    if not mask.any():
+        return img
+    r = max(1, round(MASK_DILATION * min(img.shape[:2])))
+    yy, xx = np.mgrid[-r : r + 1, -r : r + 1]
+    keep = ndimage.binary_dilation(mask, structure=xx**2 + yy**2 <= r * r)
+    out = img.copy()
+    out[~keep] = np.median(img[~keep], axis=0).astype(img.dtype)
+    return out
+
+
 def _atomic_save(path: Path, arr: np.ndarray) -> None:
     tmp = path.with_name(path.name + ".tmp.npy")
     np.save(tmp, arr)
@@ -87,10 +124,15 @@ def view_features(
     frames: pd.DataFrame,
     batch_images: int = 8,
     checkpoint_every: int = 200,
+    device: str | None = None,
+    masked: bool = False,
 ) -> np.ndarray:
     """Per-view features, checkpointed every ``checkpoint_every`` images so an interrupted
-    run (crash, suspend) resumes where it stopped. Writes are atomic."""
-    tag = "canon" if anchored else "d4"
+    run (crash, suspend) resumes where it stopped. Writes are atomic. Uses CUDA when
+    available (the Colab runbook); results match the CPU path up to float rounding.
+    ``masked`` (H5) replaces everything outside the dilated head mask by the background
+    colour before the views are sampled."""
+    tag = ("canon" if anchored else "d4") + ("mask" if masked else "")
     path = cache_dir() / f"{dataset}__{backbone}__{tag}.npy"
     partial = path.with_name(path.stem + ".partial.npy")
     manifest = load_manifest(dataset)
@@ -104,17 +146,21 @@ def view_features(
         log.info("%s %s %s: resuming at %d", dataset, backbone, tag, len(done[0]))
     start = int(sum(len(d) for d in done))
     spec = load_dataset_spec(dataset)
-    net = Classifier.build(backbone, spec.num_classes, OUT_SIZE, dropout=0.0).eval()
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    net = Classifier.build(backbone, spec.num_classes, OUT_SIZE, dropout=0.0).eval().to(device)
     buf: list[torch.Tensor] = []
 
     def flush() -> None:
         if buf:
-            x = torch.cat(buf)
-            done.append(net.features(x).numpy().reshape(len(buf), 8, -1).astype(np.float32))
+            x = torch.cat(buf).to(device)
+            f = net.features(x).float().cpu().numpy()
+            done.append(f.reshape(len(buf), 8, -1).astype(np.float32))
             buf.clear()
 
     for k in range(start, len(manifest)):
         img = read_rgb(spec.extracted_dir / manifest["relpath"].iloc[k])
+        if masked:
+            img = mask_background(img)
         r = frames.iloc[k]
         fr = Frame(
             (r["cx"], r["cy"]), r["phi0"], r["anisotropy"], (1.0, 1.0), bool(r["mask_found"])

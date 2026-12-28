@@ -1,0 +1,42 @@
+set,system,as_reported,tie_aware,diff_pts
+"HuSHeM, original seeds (Step 2)",anifa,0.6972222222222222,0.6972222222222222,0.0
+"HuSHeM, original seeds (Step 2)",kilic_full,0.27314814814814814,0.27314814814814814,0.0
+"HuSHeM, original seeds (Step 2)",ilhan_serbes,0.8648148148148148,0.8648148148148148,0.0
+"HuSHeM, original seeds (Step 2)",F1 linear pool,0.9305555555555556,0.9305555555555556,0.0
+"HuSHeM, original seeds (Step 2)",F2 log-linear pool,0.9157407407407407,0.9157407407407407,0.0
+"HuSHeM, original seeds (Step 2)",F3 majority vote,0.9305555555555556,0.9305555555555556,0.0
+"HuSHeM, original seeds (Step 2)",F4 margin-gated,0.8953703703703704,0.8953703703703704,0.0
+"HuSHeM, original seeds (Step 2)",F5 view-gated,0.8888888888888888,0.8888888888888888,0.0
+"HuSHeM, original seeds (Step 2)",C2: Kılıç + Ilhan & Serbes,0.8925925925925926,0.8925925925925926,0.0
+"HuSHeM, original seeds (Step 2)",AniFA + Kılıç,0.8379629629629629,0.8379629629629629,0.0
+"HuSHeM, original seeds (Step 2)",AniFA + Ilhan & Serbes,0.9120370370370371,0.9120370370370371,0.0
+"SMIDS, original seeds (Step 2)",anifa,0.7714285714285715,0.7714285714285715,0.0
+"SMIDS, original seeds (Step 2)",kilic_full,0.7886664404479131,0.7885985748218527,-0.006786562606042601
+"SMIDS, original seeds (Step 2)",ilhan_serbes,0.8676620291822192,0.8676620291822192,0.0
+"SMIDS, original seeds (Step 2)",F1 linear pool,0.8887003732609433,0.8887003732609433,0.0
+"SMIDS, original seeds (Step 2)",F2 log-linear pool,0.8928401764506277,0.8928401764506277,0.0
+"SMIDS, original seeds (Step 2)",F3 majority vote,0.8856464200882254,0.8856464200882254,0.0
+"SMIDS, original seeds (Step 2)",F4 margin-gated,0.8567356633864948,0.8567356633864948,0.0
+"SMIDS, original seeds (Step 2)",F5 view-gated,0.8618934509670851,0.8618934509670851,0.0
+"SMIDS, original seeds (Step 2)",C2: Kılıç + Ilhan & Serbes,0.8884967763827621,0.8884967763827621,0.0
+"SMIDS, original seeds (Step 2)",AniFA + Kılıç,0.8600610790634544,0.8600610790634544,0.0
+"SMIDS, original seeds (Step 2)",AniFA + Ilhan & Serbes,0.8718018323719037,0.8718018323719037,0.0
+"SMIDS, repeats 2-5 (confirmatory)",anifa,0.7689175432643366,0.7689175432643366,0.0
+"SMIDS, repeats 2-5 (confirmatory)",kilic_full,0.7950458092975907,0.7950458092975907,0.0
+"SMIDS, repeats 2-5 (confirmatory)",ilhan_serbes,0.8658805564981337,0.8658805564981337,0.0
+"SMIDS, repeats 2-5 (confirmatory)",F1 linear pool,0.8858160841533763,0.8858160841533763,0.0
+"SMIDS, repeats 2-5 (confirmatory)",C2: Kılıç + Ilhan & Serbes,0.8862402443162538,0.8862402443162538,0.0
+"HuSHeM, AniFA's partition re-run (x92-origA)",anifa,0.6935185185185185,0.6935185185185185,0.0
+"HuSHeM, AniFA's partition re-run (x92-origA)",kilic_full,0.05740740740740741,0.05740740740740741,0.0
+"HuSHeM, AniFA's partition re-run (x92-origA)",ilhan_serbes,0.8722222222222222,0.8722222222222222,0.0
+"HuSHeM, AniFA's partition re-run (x92-origA)",F1 linear pool,0.8916666666666667,0.8916666666666667,0.0
+"HuSHeM, AniFA's partition re-run (x92-origA)",C2: Kılıç + Ilhan & Serbes,0.8787037037037037,0.8787037037037037,0.0
+"HuSHeM, AniFA's partition re-run (x92-origA)",G1: Kılıç + shape in its SVM stage,0.8944444444444445,0.8944444444444445,0.0
+"HuSHeM, AniFA's partition re-run (x92-origA)",G2: 8-view averaging of both CNNs,0.937037037037037,0.937037037037037,0.0
+"HuSHeM, AniFA's partition re-run (x92-origA)",G12: G1 + G2,0.9407407407407408,0.9407407407407408,0.0
+"HuSHeM, confirmation set A (seeds 20251020-24)",anifa,0.712037037037037,0.712037037037037,0.0
+"HuSHeM, confirmation set A (seeds 20251020-24)",kilic_full,0.3490740740740741,0.3490740740740741,0.0
+"HuSHeM, confirmation set A (seeds 20251020-24)",ilhan_serbes,0.8574074074074074,0.8574074074074074,0.0
+"HuSHeM, confirmation set A (seeds 20251020-24)",F1 linear pool,0.8935185185185185,0.8935185185185185,0.0
+"HuSHeM, confirmation set A (seeds 20251020-24)",C2: Kılıç + Ilhan & Serbes,0.8611111111111112,0.8611111111111112,0.0
+"HuSHeM, confirmation set A (seeds 20251020-24)",G2: 8-view averaging of both CNNs,0.937037037037037,0.937037037037037,0.0

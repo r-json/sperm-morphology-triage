@@ -1,0 +1,7 @@
+dataset,rule,calibration,coverage_mean,coverage_sd,folds_with_acceptance,accepted_total,realised_accuracy_pooled,folds_below_95
+smids,anifa,selective,34.533,24.180,18,5088,97.386,0
+smids,concat_svm,selective,2.998,10.770,2,442,95.475,1
+smids,H12 agreement,selective,16.065,27.048,7,2367,96.958,0
+hushem,anifa,crossfit,0.000,0.000,0,0,,0
+hushem,concat_svm_tuned,crossfit,0.000,0.000,0,0,,0
+hushem,H12 agreement,crossfit,0.000,0.000,0,0,,0

@@ -1,0 +1,4 @@
+a,b,label_a,label_b,cosine,dhash_hamming,repeats_straddling
+hushem/03_Pyriform/image_031.BMP,hushem/03_Pyriform/image_032.BMP,Pyriform,Pyriform,0.9606,7,4
+hushem/04_Amorphous/image_042.BMP,hushem/04_Amorphous/image_043.BMP,Amorphous,Amorphous,0.9570,10,2
+hushem/02_Tapered/image_032.BMP,hushem/02_Tapered/image_033.BMP,Tapered,Tapered,0.9359,6,3

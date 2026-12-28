@@ -1,0 +1,52 @@
+{
+  "title": "SpermTriage: Certified Expert Referral for Sperm Morphology Classification (v1.0.0-paper)",
+  "description": "Reproducible code, pinned cross-validation fold tables, SHA-256-verified paper number generators, desktop prototype, and analysis scripts for 'Certified Expert Referral for Sperm Morphology Classification: Guarantees on SMIDS, Limits on HuSHeM'. Research decision support software; not a medical device.",
+  "upload_type": "software",
+  "license": "MIT",
+  "access_right": "open",
+  "version": "1.0.0-paper",
+  "creators": [
+    {
+      "name": "Rosel, Arjay N.",
+      "affiliation": "College of Computer and Information Sciences, Polytechnic University of the Philippines"
+    },
+    {
+      "name": "Agarin, Lawrence Ivan P.",
+      "affiliation": "College of Computer and Information Sciences, Polytechnic University of the Philippines"
+    },
+    {
+      "name": "Sanchez, Aaliyah Reign T.",
+      "affiliation": "College of Computer and Information Sciences, Polytechnic University of the Philippines"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Criseno, Regine",
+      "type": "Supervisor",
+      "affiliation": "College of Computer and Information Sciences, Polytechnic University of the Philippines"
+    }
+  ],
+  "keywords": [
+    "sperm morphology",
+    "selective prediction",
+    "Learn-then-Test",
+    "risk control",
+    "expert referral",
+    "conformal prediction",
+    "calibration",
+    "benchmark integrity",
+    "reproducible research"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.17632/tt3yj2pf38.3",
+      "relation": "cites",
+      "resource_type": "dataset"
+    },
+    {
+      "identifier": "10.17632/6xvdhc9fyb.1",
+      "relation": "cites",
+      "resource_type": "dataset"
+    }
+  ]
+}

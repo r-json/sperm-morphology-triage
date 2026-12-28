@@ -1,0 +1,8 @@
+{
+ "source_tag": "x95b-setB",
+ "method": "anifa",
+ "fitted_on": "85% fit part of each fold (early-stopping split held out)",
+ "inner_k": 5,
+ "heldout_sha256": "0d1e93d8650a9aba08f8ab0b3fede720f9726a2fae2bdb386dfcc78f411a492f",
+ "code_commit": "fb541040186786509855fdd479fbe8891b2dd6c9"
+}

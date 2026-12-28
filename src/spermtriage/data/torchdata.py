@@ -10,7 +10,7 @@ flips) are exact symmetries; crops are mild so the head is never cut off.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -52,7 +52,7 @@ class TensorImageDataset(Dataset[tuple[torch.Tensor, int]]):
         self,
         images: torch.Tensor,
         labels: Sequence[int],
-        transform: v2.Compose | None = None,
+        transform: Callable[[torch.Tensor], torch.Tensor] | None = None,
     ) -> None:
         if len(images) != len(labels):
             raise ValueError("images and labels differ in length")

@@ -47,9 +47,33 @@ reached 79.2 ± 6.7% (HuSHeM) and 87.8 ± 1.8% (SMIDS) (`results/main/aggregate.
 fits fewer than 10⁴ parameters and uses no backpropagation, yet it is about 7 points higher
 on HuSHeM and level on SMIDS.
 
-**Not yet run (GPU).** The full Kılıç CBAM-ResNet50 pipeline and Ilhan & Serbes's two-stage
-fusion are implemented on the same folds (`notebooks/gpu_baselines.md`). Until they run, the
-head-to-head is against the CPU re-implementations only.
+**GPU baselines (run on Kaggle, T4; `docs/method/08_experiments_92.md`).** The full Kılıç
+CBAM-ResNet50 pipeline (fine-tuning + deep feature engineering + nested SVM) and Ilhan &
+Serbes's two-stage fusion (VGG16 + GoogLeNet, stage 1 on the other dataset) were run with
+the same seeds. The Kaggle environment produced a **different fold partition**, likely a
+scikit-learn version difference, so these rows are paired **per image**:
+
+* both systems are scored on AniFA's 25 folds;
+* exact McNemar per repeat on identical images;
+* the corrected t-test is an approximation, because the training sets differ.
+
+| Dataset | Method | Accuracy (AniFA's 25 folds) | Errors per repeat | Only this method right / only AniFA right, per repeat | vs AniFA: Δ pts, Holm p |
+| --- | --- | --- | --- | --- | --- |
+| HuSHeM | Kılıç full | 87.7 ± 4.9% | 26.6 | 14/17, 21/13, 20/7, 19/20, 17/16 | +1.7, 0.60 |
+| HuSHeM | Ilhan & Serbes | 89.6 ± 3.8% | 22.4 | 17/11, 28/13, 21/14, 19/11, 16/13 | +3.6, 0.53 |
+| SMIDS | Kılıç full | **90.4 ± 1.3%** | 283.6 | 171/103, 180/103, 193/110, 181/104, 170/121 | **+2.4, 0.003** |
+| SMIDS | Ilhan & Serbes | pending (1 of 5 repeats done) | | | |
+
+**Replication of the published numbers.**
+
+| Method | HuSHeM: published / here | SMIDS: published / here |
+| --- | --- | --- |
+| Kılıç full | 96.77 ± 0.8% / 87.7% | 96.08 ± 1.2% / 90.4% |
+| Ilhan & Serbes | 92.13% / 89.6% | 90.87% / pending |
+
+Kılıç (2025) reports the best of its 40 classification combinations per dataset
+(*Framework overview*; *Deep feature engineering results*, Tables 4-5) and describes no nested
+selection. Its numbers do not replicate under this protocol.
 
 ## 3. Ablations (repeat 0, 5 folds; errors out of 216 / 2,947)
 
@@ -157,8 +181,8 @@ an SVM.
 
 | Criterion | Outcome |
 | --- | --- |
-| SMIDS: significantly better than both re-implemented baselines (McNemar, corrected) | **Met** against the CPU re-implementations (frozen DINOv2, Kılıç-lite). **Pending** against full Kılıç (CBAM fine-tuning) and Ilhan & Serbes (GPU) |
-| HuSHeM: non-inferior within the CI, plus a gain in rotation robustness or data efficiency | **Met**: significantly better than both CPU baselines; 3.4× fewer rotation-induced changes than raw features; 25% of the data matches 100% |
+| SMIDS: significantly better than both re-implemented baselines (McNemar, corrected) | **Met** against the CPU re-implementations (frozen DINOv2, Kılıç-lite). **Not met** against the fine-tuned Kılıç full, which is *more* accurate (+2.4 pts, Holm p = 0.003). Ilhan & Serbes pending |
+| HuSHeM: non-inferior within the CI, plus a gain in rotation robustness or data efficiency | **Met against the CPU baselines**: significantly better than both; 3.4× fewer rotation-induced changes than raw features; 25% of the data matches 100%. Against the GPU baselines: no significant difference (Kılıç full +1.7, Ilhan & Serbes +3.6 pts, Holm p ≥ 0.53); robustness and data efficiency were not measured for them |
 | 98% mean accuracy on both datasets | **Missed**: 86.0% and 88.0%. The ceiling analysis attributes most remaining SMIDS errors to borderline labels and cluttered patches |
 | Reframed contribution | A training-free representation with O(2) invariance by construction (continuous model), measured rotation robustness, strong data efficiency, no configuration search on test data, and no backpropagation |
 

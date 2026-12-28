@@ -1,0 +1,143 @@
+{
+ "meta": {
+  "preregistration": "EXPERIMENTS.md, 'Pre-registration: revision analyses for paper D'",
+  "code_commit_at_start": "477f7a04b7ea77eab0332a53811e54d08e5cf029",
+  "environment": {
+   "python": "3.14.8",
+   "platform": "Linux-7.2.14-200.fc44.x86_64-x86_64-with-glibc2.43",
+   "processor": "x86_64",
+   "cpu_count": 8,
+   "numpy": "2.5.2",
+   "pandas": "3.0.6",
+   "scipy": "1.18.1",
+   "sklearn": "1.9.1",
+   "torch": "2.14.1+cpu",
+   "torchvision": "0.29.1+cpu",
+   "timm": "1.0.30",
+   "PIL": "12.3.0",
+   "torch_threads": 4,
+   "cuda_available": false
+  },
+  "inputs_sha256": {
+   "smidsB_test_scores.csv.gz": "855441511d13b3557a347877a6da2ad019b2a97bd8cd2b60d27ef712a9b3e04d",
+   "smidsB_certificates.csv": "f1eaf944546dccb7a24de0dda346ff791a20570a81f46b69484c4e0f21386fd0",
+   "systems_fixed.json": "e844807b1b7fa608cf1c74dd2b3a79bb0c29d42d23bacfd0f1d81ffc25450c14",
+   "x95b-smidsB__anifa_cal__predictions.csv": "04b804f3e2886c1ab57a73e142da1c70ba1ce3b72d4411da1f29233d7d2ca5d5"
+  },
+  "check": "recomputed T* and AniFA LTT coverage equal smidsB_certificates.csv"
+ },
+ "P6_sperm_and_errors": {
+  "sperm_only": {
+   "coverage": 0.779128672745694,
+   "accepted_accuracy_pooled": 0.9534026874729086,
+   "n": 5922
+  },
+  "accepted_errors_total": 253,
+  "accepted_errors_by_direction": {
+   "Normal->Abnormal": 87,
+   "Normal->Non-sperm": 2,
+   "Abnormal->Normal": 110,
+   "Abnormal->Non-sperm": 16,
+   "Non-sperm->Normal": 3,
+   "Non-sperm->Abnormal": 35
+  },
+  "precision_by_predicted_class": {
+   "Normal": {
+    "pooled": 0.9543065103113627,
+    "n_accepted_predicted": 2473,
+    "folds_below_target": 5,
+    "folds": 15
+   },
+   "Abnormal": {
+    "pooled": 0.9435446552521981,
+    "n_accepted_predicted": 2161,
+    "folds_below_target": 10,
+    "folds": 15
+   },
+   "Non-sperm": {
+    "pooled": 0.9930448222565688,
+    "n_accepted_predicted": 2588,
+    "folds_below_target": 0,
+    "folds": 15
+   }
+  },
+  "referred_sperm_per_200": {
+   "pooled": 44.174265450861206,
+   "fold_min": 26.395939086294405,
+   "fold_max": 57.215189873417714
+  }
+ },
+ "P7_label_shift_model_based": {
+  "assumption": "T*'s pooled class-conditional acceptance and confusion rates (true Normal, true Abnormal) transfer to the new mix; sperm cells only",
+  "class_rates": {
+   "Normal": {
+    "accept": 0.8147039254823686,
+    "acc_pred0": 0.7850964737192282,
+    "acc_pred1": 0.028942115768463075,
+    "acc_pred2": 0.0006653359946773121
+   },
+   "Abnormal": {
+    "accept": 0.7424554183813443,
+    "acc_pred0": 0.03772290809327846,
+    "acc_pred1": 0.6992455418381345,
+    "acc_pred2": 0.0054869684499314125
+   }
+  },
+  "rows": [
+   {
+    "pi_normal": 0.05,
+    "accepted_accuracy": 0.9429947883945615,
+    "coverage": 0.7460678437363956,
+    "normal_share_accepted_only": 0.10136252803286844,
+    "normal_share_hybrid": 0.08480124784947857
+   },
+   {
+    "pi_normal": 0.1,
+    "accepted_accuracy": 0.9441766899962282,
+    "coverage": 0.7496802690914468,
+    "normal_share_accepted_only": 0.15101916218490105,
+    "normal_share_hybrid": 0.13164874844902777
+   },
+   {
+    "pi_normal": 0.25,
+    "accepted_accuracy": 0.9476550270250566,
+    "coverage": 0.7605175451566004,
+    "normal_share_accepted_only": 0.2969526761584535,
+    "normal_share_hybrid": 0.27205513861992586
+   },
+   {
+    "pi_normal": 0.5,
+    "accepted_accuracy": 0.9532370732685124,
+    "coverage": 0.7785796719318565,
+    "normal_share_accepted_only": 0.5305065424594564,
+    "normal_share_hybrid": 0.5056130709368577
+   }
+  ]
+ },
+ "P8_test_twins_dhash": {
+  "dhash_le_8": {
+   "test_images_with_twin_in_F_per_fold_mean": 7.333333333333333,
+   "T*_after_removal": {
+    "coverage_mean_pct": 81.6710063270467,
+    "coverage_sd_pct": 3.446946698156872,
+    "folds": 15,
+    "folds_certifying_nothing": 0,
+    "pooled_accepted_accuracy_pct": 96.4521105034357
+   }
+  },
+  "dhash_le_10": {
+   "test_images_with_twin_in_F_per_fold_mean": 39.333333333333336,
+   "T*_after_removal": {
+    "coverage_mean_pct": 81.63856126992182,
+    "coverage_sd_pct": 3.465087823575542,
+    "folds": 15,
+    "folds_certifying_nothing": 0,
+    "pooled_accepted_accuracy_pct": 96.40736342042756
+   }
+  }
+ },
+ "P9_export": {
+  "rows": 17586,
+  "certificates_reproduced_from_export": 30
+ }
+}

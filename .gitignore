@@ -215,3 +215,39 @@ results/**/head.npz
 models/weights/
 *.pt
 *.safetensors
+results/**/_parts/
+*.bundle
+
+# Local agent and editor configuration (machine-local; never commit)
+.claude/
+.cursor/
+.kiro/
+CLAUDE.md
+.github/copilot-instructions.md
+.github/hooks/
+.github/instructions/
+.venv313/
+
+# Large local archives (weights tarballs); never commit
+*.tar.gz
+
+# MkDocs, PyInstaller, and Beamer build outputs
+site/
+dist/
+build/
+presentation/*.aux
+presentation/*.fdb_latexmk
+presentation/*.fls
+presentation/*.log
+presentation/*.nav
+presentation/*.out
+presentation/*.snm
+presentation/*.toc
+presentation/*.vrb
+paper/supplementary.aux
+paper/supplementary.fdb_latexmk
+paper/supplementary.fls
+paper/supplementary.log
+paper/supplementary.out
+paper/supplementary.toc
+

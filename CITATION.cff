@@ -1,29 +1,40 @@
 cff-version: 1.2.0
 message: >-
-  If you use this software, please cite it as below, and also cite the HuSHeM and SMIDS
-  datasets listed under "references".
-title: "SpermTriage: calibrated, uncertainty-aware sperm morphology classification with certified referral to experts"
+  If you use this software or the accompanying paper results, please cite it as below,
+  and also cite the HuSHeM and SMIDS datasets listed under "references".
+title: "SpermTriage: Certified Expert Referral for Sperm Morphology Classification"
 type: software
 authors:
-  - family-names: Agarin
-    given-names: Lawrence Ivan P.
-    affiliation: Polytechnic University of the Philippines
   - family-names: Rosel
     given-names: Arjay N.
+    affiliation: Polytechnic University of the Philippines
+  - family-names: Agarin
+    given-names: Lawrence Ivan P.
     affiliation: Polytechnic University of the Philippines
   - family-names: Sanchez
     given-names: Aaliyah Reign T.
     affiliation: Polytechnic University of the Philippines
 repository-code: "https://github.com/r-json/sperm-morphology-triage"
+url: "https://github.com/r-json/sperm-morphology-triage"
 license: MIT
-version: 1.0.0.dev0
+version: 1.0.0-paper
 keywords:
   - sperm morphology
+  - selective prediction
+  - Learn then Test
+  - risk control
+  - expert referral
   - medical image classification
   - calibration
-  - selective prediction
   - conformal prediction
+  - data leakage
   - reproducible research
+abstract: >-
+  Research software and reproducible benchmark for certified expert referral in sperm
+  morphology classification (HuSHeM and SMIDS), including finite-sample risk control
+  (Learn-then-Test and Selection with Guaranteed Risk), conformal prediction sets,
+  benchmark duplicate and leakage auditing, and the companion AniFA method study.
+  Research decision support only; not a medical device.
 references:
   - type: dataset
     title: "Human Sperm Head Morphology dataset (HuSHeM)"

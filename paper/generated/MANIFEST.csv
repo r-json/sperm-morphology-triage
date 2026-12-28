@@ -1,0 +1,190 @@
+macro,value,source,selector,kind,source_sha256
+ProtoTargetAcc,"95",src/spermtriage/method/screen95b.py,"TARGET",int,72e59ee42a6f5c4fdaed728168bc0f87b3d7af13a592fb0ecc045dfa593d6600
+ProtoDelta,"0.05",src/spermtriage/method/screen95b.py,"DELTA",dec2,72e59ee42a6f5c4fdaed728168bc0f87b3d7af13a592fb0ecc045dfa593d6600
+ProtoAlpha,"0.05",src/spermtriage/method/screen95b.py,"1 - TARGET",dec2,72e59ee42a6f5c4fdaed728168bc0f87b3d7af13a592fb0ecc045dfa593d6600
+ProtoGridStart,"0.95",src/spermtriage/evaluation/selective.py,"LTT_GRID[0]",dec2,b47fc57e8b5c073740575bef1818ab3e7a48128864737badf40476956491b7af
+ProtoGridEnd,"0.50",src/spermtriage/evaluation/selective.py,"LTT_GRID[-1]",dec2,b47fc57e8b5c073740575bef1818ab3e7a48128864737badf40476956491b7af
+ProtoGridStep,"0.01",src/spermtriage/evaluation/selective.py,"LTT_GRID step",dec2,b47fc57e8b5c073740575bef1818ab3e7a48128864737badf40476956491b7af
+ProtoCalFraction,"25",src/spermtriage/method/heldout95b.py,"CAL_FRACTION",int,90fb0c4332f07c72ef1ea072ab76d2ab4a0f3a9f507f3e18fb5aa9eed384e709
+ProtoEsFraction,"15",src/spermtriage/method/heldout95b.py,"ES_FRACTION",int,90fb0c4332f07c72ef1ea072ab76d2ab4a0f3a9f507f3e18fb5aa9eed384e709
+CcAbnormalCov,"0.0",results/method/x95b/classcond/classcond_summary.json,"class-conditional LTT, δ/3 per class (union bound)|predicted Abnormal|coverage_mean",pct1,988790cb2e5fb6340fa68c14571a006f75bfa227cfdd56526070763fe9567a27
+CcAbnormalFoldsEmpty,"15",results/method/x95b/classcond/classcond_summary.json,"class-conditional LTT, δ/3 per class (union bound)|predicted Abnormal|folds_certifying_nothing",int,988790cb2e5fb6340fa68c14571a006f75bfa227cfdd56526070763fe9567a27
+CcCovMean,"31.6",results/method/x95b/classcond/classcond_summary.json,"class-conditional LTT, δ/3 per class (union bound)|coverage_mean",pct1,988790cb2e5fb6340fa68c14571a006f75bfa227cfdd56526070763fe9567a27
+ProtoSmidsFolds,"15",results/method/x95b/smidsB_confirmatory.json,"primary_ltt_coverage_T_vs_AniFA|n_folds",int,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+ProtoSmidsRepeats,"3",results/method/x95b/smidsB_confirmatory.json,"primary_ltt_coverage_T_vs_AniFA|repeats",int,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+ProtoHushemFolds,"25",results/method/x95b/setB_confirmatory.json,"H1_S_vs_F1|n_folds",int,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+ProtoHushemRepeats,"5",results/method/x95b/setB_confirmatory.json,"H1_S_vs_F1|repeats",int,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+DataSmidsFiles,"3{,}000",data/manifests/smids_manifest.csv,"rows",int,eb6500c1d258318839dd9bdd551a081449ff9198831890e1dd776a673ec057e0
+DataSmidsKept,"2{,}947",data/manifests/smids_manifest.csv,"status == ok",int,eb6500c1d258318839dd9bdd551a081449ff9198831890e1dd776a673ec057e0
+DataSmidsDupGroups,"49",data/manifests/smids_manifest.csv,"pixel_sha256 groups > 1",int,eb6500c1d258318839dd9bdd551a081449ff9198831890e1dd776a673ec057e0
+DataSmidsConflictGroups,"4",data/manifests/smids_manifest.csv,"groups, > 1 label",int,eb6500c1d258318839dd9bdd551a081449ff9198831890e1dd776a673ec057e0
+DataSmidsConflictImages,"8",data/manifests/smids_manifest.csv,"status == label_conflict",int,eb6500c1d258318839dd9bdd551a081449ff9198831890e1dd776a673ec057e0
+DataHushemImages,"216",data/manifests/hushem_manifest.csv,"status == ok",int,0ccfc380276cf956f86692741f4b93c88afcdf0427773c4453e8c1c609c74db4
+LeakSmidsMeanPerFold,"15.7",results/main/leakage_simulation.csv,"mean test_images_with_identical_train_image",pct,4fdbb7bc378013a5c4ad88193699f3fc4a89c67ddae43c5b501f7b89578e2751
+LeakSmidsSdPerFold,"3.2",results/main/leakage_simulation.csv,"sd test_images_with_identical_train_image",pct,4fdbb7bc378013a5c4ad88193699f3fc4a89c67ddae43c5b501f7b89578e2751
+LeakSmidsSeeds,"1{,}000",results/main/leakage_simulation.csv,"unique seed",int,4fdbb7bc378013a5c4ad88193699f3fc4a89c67ddae43c5b501f7b89578e2751
+NearDupSmidsPairs,"89",results/method/x95/smids/near_duplicate_pairs.csv,"rows",int,7a22225d74281ab7d5f1315987257a0f0a5cae8868dc5b95c19032120ce2d8a3
+NearDupHushemPairs,"3",results/method/x95/hushem/near_duplicate_pairs.csv,"rows",int,1371a2ad5d70a6b5c38be65b5bbc8f36145cff1e666a3cf39509e6add44f39cf
+PubKilicHushem,"96.77",configs/published_results.yaml,"Kilic (2025) hushem",asis,83be8259c2e52e0cced59c2347ece5fd201bdba1eeee2d4e082ac267b300b952
+PubKilicSmids,"96.08",configs/published_results.yaml,"Kilic (2025) smids",asis,83be8259c2e52e0cced59c2347ece5fd201bdba1eeee2d4e082ac267b300b952
+PubIlhanHushem,"92.13",configs/published_results.yaml,"Ilhan & Serbes hushem",asis,83be8259c2e52e0cced59c2347ece5fd201bdba1eeee2d4e082ac267b300b952
+PubIlhanSmids,"90.87",configs/published_results.yaml,"Ilhan & Serbes smids",asis,83be8259c2e52e0cced59c2347ece5fd201bdba1eeee2d4e082ac267b300b952
+RepKilicHushemAccMin,"85.6",results/method/x92/report/baselines_vs_anifa.csv,"set startswith HuSHeM, system Kılıç full, min acc_mean",pct,44f6d6d161ef091ede031e93b5d62a7cc262f9b21e4fef7a851b71b525101484
+RepKilicHushemAccMax,"87.7",results/method/x92/report/baselines_vs_anifa.csv,"set startswith HuSHeM, system Kılıç full, max acc_mean",pct,44f6d6d161ef091ede031e93b5d62a7cc262f9b21e4fef7a851b71b525101484
+RepIlhanHushemAccMin,"89.6",results/method/x92/report/baselines_vs_anifa.csv,"set startswith HuSHeM, system Ilhan & Serbes, min acc_mean",pct,44f6d6d161ef091ede031e93b5d62a7cc262f9b21e4fef7a851b71b525101484
+RepIlhanHushemAccMax,"90.8",results/method/x92/report/baselines_vs_anifa.csv,"set startswith HuSHeM, system Ilhan & Serbes, max acc_mean",pct,44f6d6d161ef091ede031e93b5d62a7cc262f9b21e4fef7a851b71b525101484
+RepKilicSmidsAccMin,"90.3",results/method/x92/report/baselines_vs_anifa.csv,"set startswith SMIDS, system Kılıç full, min acc_mean",pct,44f6d6d161ef091ede031e93b5d62a7cc262f9b21e4fef7a851b71b525101484
+RepKilicSmidsAccMax,"90.4",results/method/x92/report/baselines_vs_anifa.csv,"set startswith SMIDS, system Kılıç full, max acc_mean",pct,44f6d6d161ef091ede031e93b5d62a7cc262f9b21e4fef7a851b71b525101484
+RepIlhanSmidsAccMin,"90.4",results/method/x92/report/baselines_vs_anifa.csv,"set startswith SMIDS, system Ilhan & Serbes, min acc_mean",pct,44f6d6d161ef091ede031e93b5d62a7cc262f9b21e4fef7a851b71b525101484
+RepIlhanSmidsAccMax,"90.5",results/method/x92/report/baselines_vs_anifa.csv,"set startswith SMIDS, system Ilhan & Serbes, max acc_mean",pct,44f6d6d161ef091ede031e93b5d62a7cc262f9b21e4fef7a851b71b525101484
+CertTstarLttCovMean,"81.7",results/method/x95b/smidsB_confirmatory.json,"certificates|T*|ltt|coverage_mean",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertTstarLttCovSd,"3.4",results/method/x95b/smidsB_confirmatory.json,"certificates|T*|ltt|coverage_sd",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertTstarLttFoldsEmpty,"0",results/method/x95b/smidsB_confirmatory.json,"certificates|T*|ltt|folds_certifying_nothing",int,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertTstarLttAccPooled,"96.5",results/method/x95b/smidsB_confirmatory.json,"certificates|T*|ltt|pooled_accepted_accuracy",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertTstarSgrCovMean,"69.6",results/method/x95b/smidsB_confirmatory.json,"certificates|T*|sgr|coverage_mean",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertTstarSgrFoldsEmpty,"1",results/method/x95b/smidsB_confirmatory.json,"certificates|T*|sgr|folds_certifying_nothing",int,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertTstarFullAcc,"91.1",results/method/x95b/smidsB_confirmatory.json,"full_coverage_acc_mean|T*",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertAnifaLttCovMean,"52.3",results/method/x95b/smidsB_confirmatory.json,"certificates|AniFA|ltt|coverage_mean",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertAnifaLttCovSd,"23.2",results/method/x95b/smidsB_confirmatory.json,"certificates|AniFA|ltt|coverage_sd",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertAnifaLttFoldsEmpty,"2",results/method/x95b/smidsB_confirmatory.json,"certificates|AniFA|ltt|folds_certifying_nothing",int,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertAnifaLttAccPooled,"96.6",results/method/x95b/smidsB_confirmatory.json,"certificates|AniFA|ltt|pooled_accepted_accuracy",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertAnifaSgrCovMean,"31.9",results/method/x95b/smidsB_confirmatory.json,"certificates|AniFA|sgr|coverage_mean",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertAnifaSgrFoldsEmpty,"4",results/method/x95b/smidsB_confirmatory.json,"certificates|AniFA|sgr|folds_certifying_nothing",int,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertAnifaFullAcc,"87.6",results/method/x95b/smidsB_confirmatory.json,"full_coverage_acc_mean|AniFA",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertFoneLttCovMean,"80.4",results/method/x95b/smidsB_confirmatory.json,"certificates|F1 form (descriptive)|ltt|coverage_mean",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertFoneLttCovSd,"3.5",results/method/x95b/smidsB_confirmatory.json,"certificates|F1 form (descriptive)|ltt|coverage_sd",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertFoneLttFoldsEmpty,"0",results/method/x95b/smidsB_confirmatory.json,"certificates|F1 form (descriptive)|ltt|folds_certifying_nothing",int,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertFoneLttAccPooled,"96.5",results/method/x95b/smidsB_confirmatory.json,"certificates|F1 form (descriptive)|ltt|pooled_accepted_accuracy",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertFoneSgrCovMean,"68.6",results/method/x95b/smidsB_confirmatory.json,"certificates|F1 form (descriptive)|sgr|coverage_mean",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertFoneSgrFoldsEmpty,"1",results/method/x95b/smidsB_confirmatory.json,"certificates|F1 form (descriptive)|sgr|folds_certifying_nothing",int,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertFoneFullAcc,"90.4",results/method/x95b/smidsB_confirmatory.json,"full_coverage_acc_mean|F1 form (descriptive)",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertGtwoLttCovMean,"82.3",results/method/x95b/smidsB_confirmatory.json,"certificates|G2 form (descriptive)|ltt|coverage_mean",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertGtwoLttCovSd,"4.5",results/method/x95b/smidsB_confirmatory.json,"certificates|G2 form (descriptive)|ltt|coverage_sd",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertGtwoLttFoldsEmpty,"0",results/method/x95b/smidsB_confirmatory.json,"certificates|G2 form (descriptive)|ltt|folds_certifying_nothing",int,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertGtwoLttAccPooled,"96.4",results/method/x95b/smidsB_confirmatory.json,"certificates|G2 form (descriptive)|ltt|pooled_accepted_accuracy",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertGtwoSgrCovMean,"69.1",results/method/x95b/smidsB_confirmatory.json,"certificates|G2 form (descriptive)|sgr|coverage_mean",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertGtwoSgrFoldsEmpty,"1",results/method/x95b/smidsB_confirmatory.json,"certificates|G2 form (descriptive)|sgr|folds_certifying_nothing",int,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertGtwoFullAcc,"91.2",results/method/x95b/smidsB_confirmatory.json,"full_coverage_acc_mean|G2 form (descriptive)",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertTstarLttCovMin,"76.1",results/method/x95b/smidsB_confirmatory.json,"certificates|T*|ltt|coverage_min",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertTstarLttCovMax,"88.6",results/method/x95b/smidsB_confirmatory.json,"certificates|T*|ltt|coverage_max",pct1,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertTstarFullAccCiLo,"89.7",results/method/x95b/smidsB_confirmatory.json,"full_coverage_interval_T|ci95|0",pct,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertTstarFullAccCiHi,"92.5",results/method/x95b/smidsB_confirmatory.json,"full_coverage_interval_T|ci95|1",pct,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertPrimaryDiff,"29.4",results/method/x95b/smidsB_confirmatory.json,"primary_ltt_coverage_T_vs_AniFA|diff_pts",pct,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertPrimaryP,"\ensuremath{p = 0.033}",results/method/x95b/smidsB_confirmatory.json,"primary_ltt_coverage_T_vs_AniFA|p",p,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertSecFullAccDiff,"3.5",results/method/x95b/smidsB_confirmatory.json,"secondary|full-coverage accuracy, T* vs AniFA|diff_pts",pct,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertSecFullAccP,"\ensuremath{p < 0.001}",results/method/x95b/smidsB_confirmatory.json,"secondary|full-coverage accuracy, T* vs AniFA|p_holm",p,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertSecSgrDiff,"37.6",results/method/x95b/smidsB_confirmatory.json,"secondary|SGR coverage, T* vs AniFA|diff_pts",pct,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertSecSgrP,"\ensuremath{p = 0.017}",results/method/x95b/smidsB_confirmatory.json,"secondary|SGR coverage, T* vs AniFA|p_holm",p,518f5775b25b1f475e02869390f999ad5c430717571253a0fc650187ac9bdad8
+CertPrimaryDiffCiLo,"2.8",results/paper-v1/paper_d_posthoc.json,"P4_intervals|diff_T_minus_AniFA_pts|ci95|0",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertPrimaryDiffCiHi,"56.0",results/paper-v1/paper_d_posthoc.json,"P4_intervals|diff_T_minus_AniFA_pts|ci95|1",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertTstarLttCovCiLo,"77.6",results/paper-v1/paper_d_posthoc.json,"P4_intervals|coverage_T|ci95|0",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertTstarLttCovCiHi,"85.7",results/paper-v1/paper_d_posthoc.json,"P4_intervals|coverage_T|ci95|1",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertWorstFoldAccepted,"492",results/paper-v1/paper_d_posthoc.json,"P4_intervals|worst_fold|n_accepted",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertWorstFoldErrors,"26",results/paper-v1/paper_d_posthoc.json,"P4_intervals|worst_fold|errors",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertWorstFoldTailP,"0.41",results/paper-v1/paper_d_posthoc.json,"P4_intervals|worst_fold|P_binom_errors_ge_observed_at_risk_0.05",dec2,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertNormalAccMean,"96.4",results/paper-v1/paper_d_posthoc.json,"P4_intervals|per_true_class_accepted_accuracy|class0|mean",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertNormalAccCiLo,"94.1",results/paper-v1/paper_d_posthoc.json,"P4_intervals|per_true_class_accepted_accuracy|class0|ci95|0",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertNormalAccCiHi,"98.6",results/paper-v1/paper_d_posthoc.json,"P4_intervals|per_true_class_accepted_accuracy|class0|ci95|1",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertNormalReferral,"18.5",results/paper-v1/smidsB_test_scores.csv.gz,"T*, y == 0: 1 - mean(accepted)",pct1,855441511d13b3557a347877a6da2ad019b2a97bd8cd2b60d27ef712a9b3e04d
+CertNormalAccPooled,"96.4",results/paper-v1/smidsB_test_scores.csv.gz,"T*, y == 0, accepted: mean(pred == y)",pct1,855441511d13b3557a347877a6da2ad019b2a97bd8cd2b60d27ef712a9b3e04d
+CertAbnormalAccMean,"94.2",results/paper-v1/paper_d_posthoc.json,"P4_intervals|per_true_class_accepted_accuracy|class1|mean",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertAbnormalAccCiLo,"91.8",results/paper-v1/paper_d_posthoc.json,"P4_intervals|per_true_class_accepted_accuracy|class1|ci95|0",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertAbnormalAccCiHi,"96.7",results/paper-v1/paper_d_posthoc.json,"P4_intervals|per_true_class_accepted_accuracy|class1|ci95|1",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertAbnormalReferral,"25.8",results/paper-v1/smidsB_test_scores.csv.gz,"T*, y == 1: 1 - mean(accepted)",pct1,855441511d13b3557a347877a6da2ad019b2a97bd8cd2b60d27ef712a9b3e04d
+CertAbnormalAccPooled,"94.2",results/paper-v1/smidsB_test_scores.csv.gz,"T*, y == 1, accepted: mean(pred == y)",pct1,855441511d13b3557a347877a6da2ad019b2a97bd8cd2b60d27ef712a9b3e04d
+CertNonSpermAccMean,"98.5",results/paper-v1/paper_d_posthoc.json,"P4_intervals|per_true_class_accepted_accuracy|class2|mean",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertNonSpermAccCiLo,"97.5",results/paper-v1/paper_d_posthoc.json,"P4_intervals|per_true_class_accepted_accuracy|class2|ci95|0",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertNonSpermAccCiHi,"99.6",results/paper-v1/paper_d_posthoc.json,"P4_intervals|per_true_class_accepted_accuracy|class2|ci95|1",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+CertNonSpermReferral,"10.7",results/paper-v1/smidsB_test_scores.csv.gz,"T*, y == 2: 1 - mean(accepted)",pct1,855441511d13b3557a347877a6da2ad019b2a97bd8cd2b60d27ef712a9b3e04d
+CertNonSpermAccPooled,"98.5",results/paper-v1/smidsB_test_scores.csv.gz,"T*, y == 2, accepted: mean(pred == y)",pct1,855441511d13b3557a347877a6da2ad019b2a97bd8cd2b60d27ef712a9b3e04d
+CertAbnormalAsNormal,"110",results/paper-v1/smidsB_test_scores.csv.gz,"T*, accepted, y == 1, pred == 0",int,855441511d13b3557a347877a6da2ad019b2a97bd8cd2b60d27ef712a9b3e04d
+CertAbnormalAsNonSperm,"16",results/paper-v1/smidsB_test_scores.csv.gz,"T*, accepted, y == 1, pred == 2",int,855441511d13b3557a347877a6da2ad019b2a97bd8cd2b60d27ef712a9b3e04d
+CertAcceptedErrors,"253",results/paper-v1/smidsB_test_scores.csv.gz,"T*, accepted, pred != y",int,855441511d13b3557a347877a6da2ad019b2a97bd8cd2b60d27ef712a9b3e04d
+SensPRatioThird,"\ensuremath{p = 0.054}",results/paper-v1/paper_d_posthoc.json,"P2a_corrected_t_conventions|1|p",p,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensPRatioActual,"\ensuremath{p = 0.056}",results/paper-v1/paper_d_posthoc.json,"P2a_corrected_t_conventions|2|p",p,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensRatioActual,"0.34",results/paper-v1/paper_d_posthoc.json,"P2a_corrected_t_conventions|2|ratio_test_over_train",dec2,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDeltaHalfCov,"75.4",results/paper-v1/paper_d_posthoc.json,"P2b_delta_split|delta_over_2|coverage_mean_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDeltaHalfEmpty,"1",results/paper-v1/paper_d_posthoc.json,"P2b_delta_split|delta_over_2|folds_certifying_nothing",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDeltaHalfAcc,"96.6",results/paper-v1/paper_d_posthoc.json,"P2b_delta_split|delta_over_2|pooled_accepted_accuracy_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDeltaThirdCov,"74.2",results/paper-v1/paper_d_posthoc.json,"P2b_delta_split|delta_over_3|coverage_mean_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDeltaThirdEmpty,"1",results/paper-v1/paper_d_posthoc.json,"P2b_delta_split|delta_over_3|folds_certifying_nothing",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensGridTstarCov,"16.5",results/paper-v1/paper_d_posthoc.json,"P2c_grid_start_0.99|T*|coverage_mean_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensGridTstarEmpty,"12",results/paper-v1/paper_d_posthoc.json,"P2c_grid_start_0.99|T*|folds_certifying_nothing",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensGridAnifaCov,"56.9",results/paper-v1/paper_d_posthoc.json,"P2c_grid_start_0.99|AniFA|coverage_mean_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensGridAnifaEmpty,"0",results/paper-v1/paper_d_posthoc.json,"P2c_grid_start_0.99|AniFA|folds_certifying_nothing",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDupEightTwins,"7.5",results/paper-v1/paper_d_posthoc.json,"P3_near_duplicates_dhash|dhash_le_8|calib_images_with_twin_in_F_per_fold_mean",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDupEightEmpty,"0",results/paper-v1/paper_d_posthoc.json,"P3_near_duplicates_dhash|dhash_le_8|T*_after_removal|folds_certifying_nothing",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDupEightCov,"81.5",results/paper-v1/paper_d_posthoc.json,"P3_near_duplicates_dhash|dhash_le_8|T*_after_removal|coverage_mean_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDupTenTwins,"39.7",results/paper-v1/paper_d_posthoc.json,"P3_near_duplicates_dhash|dhash_le_10|calib_images_with_twin_in_F_per_fold_mean",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDupTenCov,"76.7",results/paper-v1/paper_d_posthoc.json,"P3_near_duplicates_dhash|dhash_le_10|T*_after_removal|coverage_mean_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDupTenEmpty,"1",results/paper-v1/paper_d_posthoc.json,"P3_near_duplicates_dhash|dhash_le_10|T*_after_removal|folds_certifying_nothing",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+ExpIlhanCov,"80.1",results/paper-v1/paper_d_posthoc.json,"P5_T_vs_best_member|Ilhan-8|coverage_mean_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+ExpIlhanDiff,"1.6",results/paper-v1/paper_d_posthoc.json,"P5_T_vs_best_member|T*_minus_Ilhan8_ratio_1_4|diff_pts",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+ExpIlhanP,"\ensuremath{p = 0.42}",results/paper-v1/paper_d_posthoc.json,"P5_T_vs_best_member|T*_minus_Ilhan8_ratio_1_4|p",p,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+ExpIlhanFoldsAhead,"11",results/paper-v1/paper_d_posthoc.json,"P5_T_vs_best_member|folds_T_ahead",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnLtt,"59",results/paper-v1/paper_d_posthoc.json,"P1_min_calibration_size|analytic_at_target_0.95_delta_0.05|ltt_min_error_free",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSgrThirtyFive,"94",results/paper-v1/paper_d_posthoc.json,"P1_min_calibration_size|analytic_at_target_0.95_delta_0.05|sgr_min_error_free_ncal35",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSgrFiveEighty,"104",results/paper-v1/paper_d_posthoc.json,"P1_min_calibration_size|analytic_at_target_0.95_delta_0.05|sgr_min_error_free_ncal580",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnHushemNcalLo,"24",results/paper-v1/paper_d_posthoc.json,"P1_min_calibration_size|hushem_setB_n_calib_range|0",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnHushemNcalHi,"26",results/paper-v1/paper_d_posthoc.json,"P1_min_calibration_size|hushem_setB_n_calib_range|1",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSmidsNcalLo,"581",results/paper-v1/paper_d_posthoc.json,"P1_min_calibration_size|smids_sessionE_n_calib_range|0",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSmidsNcalHi,"585",results/paper-v1/paper_d_posthoc.json,"P1_min_calibration_size|smids_sessionE_n_calib_range|1",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSubHundredShare,"0.0",results/paper-v1/paper_d_posthoc.json,"curve n_cal=100 share_certifying_anything",pct1,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSubOneFiftyShare,"40.9",results/paper-v1/paper_d_posthoc.json,"curve n_cal=150 share_certifying_anything",pct1,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSubOneFiftyCov,"26.0",results/paper-v1/paper_d_posthoc.json,"curve n_cal=150 coverage_mean_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSubFourHundredShare,"92.9",results/paper-v1/paper_d_posthoc.json,"curve n_cal=400 share_certifying_anything",pct1,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSubFourHundredCov,"72.3",results/paper-v1/paper_d_posthoc.json,"curve n_cal=400 coverage_mean_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+HushemSstarAcc,"94.0",results/method/x95b/setB_confirmatory.json,"systems_acc_mean|S*",pct1,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+HushemSstarAccCiLo,"90.3",results/method/x95b/setB_confirmatory.json,"check_95|ci95|0",pct,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+HushemSstarAccCiHi,"97.6",results/method/x95b/setB_confirmatory.json,"check_95|ci95|1",pct,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+HushemSstarErrors,"13.0",results/method/x95b/setB_confirmatory.json,"check_95|errors_per_repeat",pct,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+HushemFoneAcc,"92.0",results/method/x95b/setB_confirmatory.json,"systems_acc_mean|F1",pct1,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+HushemAnifaAcc,"87.1",results/method/x95b/setB_confirmatory.json,"systems_acc_mean|AniFA",pct1,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+HushemHOneDiff,"1.9",results/method/x95b/setB_confirmatory.json,"H1_S_vs_F1|diff_pts",pct,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+HushemHOneP,"\ensuremath{p = 0.18}",results/method/x95b/setB_confirmatory.json,"H1_S_vs_F1|p",p,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+HushemSstarLttCov,"0.0",results/method/x95b/setB_confirmatory.json,"certificates_approximate|S* (85%)|ltt|coverage_mean",pct1,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+HushemSstarLttEmpty,"25",results/method/x95b/setB_confirmatory.json,"certificates_approximate|S* (85%)|ltt|folds_certifying_nothing",int,d8edb29ee94c94487f2b54d7eae134f7a40a81d9b265e0f1df8e3d4718769651
+SensDeltaHalfSd,"21.1",results/paper-v1/paper_d_posthoc.json,"P2b_delta_split|delta_over_2|coverage_sd_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDeltaThirdSd,"20.8",results/paper-v1/paper_d_posthoc.json,"P2b_delta_split|delta_over_3|coverage_sd_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensGridTstarSd,"34.1",results/paper-v1/paper_d_posthoc.json,"P2c_grid_start_0.99|T*|coverage_sd_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDupEightSd,"3.6",results/paper-v1/paper_d_posthoc.json,"P3_near_duplicates_dhash|dhash_le_8|T*_after_removal|coverage_sd_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDupTenSd,"21.5",results/paper-v1/paper_d_posthoc.json,"P3_near_duplicates_dhash|dhash_le_10|T*_after_removal|coverage_sd_pct",pct,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+RevSpermCov,"77.9",results/paper-v1/paper_d_revision.json,"P6_sperm_and_errors|sperm_only|coverage",pct1,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevSpermAcc,"95.3",results/paper-v1/paper_d_revision.json,"P6_sperm_and_errors|sperm_only|accepted_accuracy_pooled",pct1,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevNormalAsAbnormal,"87",results/paper-v1/paper_d_revision.json,"P6_sperm_and_errors|accepted_errors_by_direction|Normal->Abnormal",int,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevPrecAbnormal,"94.4",results/paper-v1/paper_d_revision.json,"P6_sperm_and_errors|precision_by_predicted_class|Abnormal|pooled",pct1,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevPrecAbnormalFoldsBelow,"10",results/paper-v1/paper_d_revision.json,"P6_sperm_and_errors|precision_by_predicted_class|Abnormal|folds_below_target",int,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevReferPerTwoHundred,"44.2",results/paper-v1/paper_d_revision.json,"P6_sperm_and_errors|referred_sperm_per_200|pooled",pct,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevReferMin,"26.4",results/paper-v1/paper_d_revision.json,"P6_sperm_and_errors|referred_sperm_per_200|fold_min",pct,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevReferMax,"57.2",results/paper-v1/paper_d_revision.json,"P6_sperm_and_errors|referred_sperm_per_200|fold_max",pct,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevShiftPiLo,"5",results/paper-v1/paper_d_revision.json,"P7 pi=0.05",int,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevShiftPiMid,"10",results/paper-v1/paper_d_revision.json,"P7 pi=0.10",int,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevShiftPiQ,"25",results/paper-v1/paper_d_revision.json,"P7 pi=0.25",int,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevShiftAccLo,"94.3",results/paper-v1/paper_d_revision.json,"P7 pi=0.05 accepted_accuracy",pct1,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevShiftAccQ,"94.8",results/paper-v1/paper_d_revision.json,"P7 pi=0.25 accepted_accuracy",pct1,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevShiftShareLo,"10.1",results/paper-v1/paper_d_revision.json,"P7 pi=0.05 normal_share_accepted_only",pct1,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevShiftHybridLo,"8.5",results/paper-v1/paper_d_revision.json,"P7 pi=0.05 normal_share_hybrid",pct1,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevShiftShareMid,"15.1",results/paper-v1/paper_d_revision.json,"P7 pi=0.10 normal_share_accepted_only",pct1,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevShiftHybridMid,"13.2",results/paper-v1/paper_d_revision.json,"P7 pi=0.10 normal_share_hybrid",pct1,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevTestTwinsEight,"7.3",results/paper-v1/paper_d_revision.json,"P8_test_twins_dhash|dhash_le_8|test_images_with_twin_in_F_per_fold_mean",pct,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevTestTwinsTen,"39.3",results/paper-v1/paper_d_revision.json,"P8_test_twins_dhash|dhash_le_10|test_images_with_twin_in_F_per_fold_mean",pct,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevTestTwinsTenCov,"81.6",results/paper-v1/paper_d_revision.json,"P8_test_twins_dhash|dhash_le_10|T*_after_removal|coverage_mean_pct",pct,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevTestTwinsTenAcc,"96.4",results/paper-v1/paper_d_revision.json,"P8_test_twins_dhash|dhash_le_10|T*_after_removal|pooled_accepted_accuracy_pct",pct,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+RevExportCertificates,"30",results/paper-v1/paper_d_revision.json,"P9_export|certificates_reproduced_from_export",int,a59ffcadce988a154351fde7788c6109f69e37b1ee37be825ba7e58917f86dd9
+MemberKilicCov,"56.2",results/method/x95b/smidsB_members.csv,"kilic_svm_8 mean ltt_coverage",pct1,3278837b92930bf4df6cc2b2b9bed19d747751ce7db02f687939cd6ffbd1ce65
+MemberIlhanPlainCov,"73.4",results/method/x95b/smidsB_members.csv,"ilhan_plain mean ltt_coverage",pct1,3278837b92930bf4df6cc2b2b9bed19d747751ce7db02f687939cd6ffbd1ce65
+MinnLttNinety,"29",results/paper-v1/p1_min_n_analytic.csv,"target 0.90, delta 0.05, ltt",int,532391df21782a21e9c0f67987c3fcc55c3a577c7dd7e0a9968e6503565bcf33
+MinnTargetNinety,"90",results/paper-v1/p1_min_n_analytic.csv,"target_accuracy 0.90 row",int,532391df21782a21e9c0f67987c3fcc55c3a577c7dd7e0a9968e6503565bcf33
+MinnSgrTwentyFive,"90",results/paper-v1/p1_min_n_analytic.csv,"target 0.95, delta 0.05, sgr n_cal 25",int,532391df21782a21e9c0f67987c3fcc55c3a577c7dd7e0a9968e6503565bcf33
+MinnSubSizeMin,"25",results/paper-v1/paper_d_posthoc.json,"P1b smallest n_cal",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSubSizeMax,"400",results/paper-v1/paper_d_posthoc.json,"P1b largest n_cal",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSubDraws,"200",results/paper-v1/paper_d_posthoc.json,"P1b runs / folds",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+MinnSubZeroMax,"100",results/paper-v1/paper_d_posthoc.json,"P1b largest n_cal with no certificate",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDupThrLo,"8",results/paper-v1/paper_d_posthoc.json,"P3 key dhash_le_<n>, smaller",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensDupThrHi,"10",results/paper-v1/paper_d_posthoc.json,"P3 key dhash_le_<n>, larger",int,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+SensGridAltStart,"0.99",results/paper-v1/paper_d_posthoc.json,"P2c key grid start",dec2,a5e354715849bb4b0f46d4fef9538a68decb96d9ff368a70afda0a345adc056e
+TrainImageSize,"224",results/method/x95b-smidsB/smids/kilic_full__meta.json,"train_config|image_size",int,e8cf8f95ea557cc5cfda467aa7a31ea71181c3488cb710183850846b7b6168dd
+TrainBatch,"32",results/method/x95b-smidsB/smids/kilic_full__meta.json,"train_config|batch_size",int,e8cf8f95ea557cc5cfda467aa7a31ea71181c3488cb710183850846b7b6168dd
+TrainMaxEpochs,"30",results/method/x95b-smidsB/smids/kilic_full__meta.json,"train_config|max_epochs",int,e8cf8f95ea557cc5cfda467aa7a31ea71181c3488cb710183850846b7b6168dd
+TrainPatience,"6",results/method/x95b-smidsB/smids/kilic_full__meta.json,"train_config|patience",int,e8cf8f95ea557cc5cfda467aa7a31ea71181c3488cb710183850846b7b6168dd
+TrainWarmup,"3",results/method/x95b-smidsB/smids/kilic_full__meta.json,"train_config|warmup_epochs",int,e8cf8f95ea557cc5cfda467aa7a31ea71181c3488cb710183850846b7b6168dd

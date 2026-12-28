@@ -1,0 +1,45 @@
+{
+ "method": "mask2s",
+ "dataset": "hushem",
+ "folds": "seeds20251005-20251009",
+ "folds_sha256": "175b688950f0e747aafdcb9bc6c07d136cd2ea025b8d9cc81969cefc847e68fe",
+ "purge_near_duplicates": true,
+ "mask_dilated": false,
+ "train_config": {
+  "mode": "finetune",
+  "pretrained": true,
+  "image_size": 224,
+  "batch_size": 32,
+  "dropout": 0.2,
+  "warmup_epochs": 3,
+  "warmup_lr": 0.001,
+  "max_epochs": 50,
+  "lr": 0.0001,
+  "weight_decay": 0.0001,
+  "patience": 10,
+  "min_epochs": 10,
+  "probe_C_grid": [
+   0.0001,
+   0.0003,
+   0.001,
+   0.003,
+   0.01,
+   0.03,
+   0.1,
+   0.3,
+   1.0,
+   10.0
+  ],
+  "seed": 20251005,
+  "num_threads": 0
+ },
+ "device": "cuda",
+ "gpu": "Tesla T4",
+ "code_commit": "9775ecef9f82cf46a6ac971f72d75d18b8b35bd6",
+ "versions": {
+  "torch": "2.11.0+cu128",
+  "timm": "1.0.29",
+  "sklearn": "1.9.1"
+ },
+ "folds_done": 25
+}

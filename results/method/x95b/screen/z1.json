@@ -1,0 +1,201 @@
+{
+ "per_partition": {
+  "x92-origA": {
+   "G2_acc_mean": 0.9230866807610993,
+   "Z1_acc_mean": 0.9249471458773785,
+   "G2_errors_per_repeat": 16.613276955602544,
+   "Z1_errors_per_repeat": 16.21141649048626,
+   "members_acc_mean": {
+    "kilic_svm_plain": 0.8685412262156449,
+    "kilic_svm_8": 0.8917124735729388,
+    "kilic_head_8": 0.8889217758985201,
+    "ilhan_8": 0.9175052854122622,
+    "anifa": 0.8593868921775898
+   },
+   "test_Z1_vs_G2": {
+    "diff_pts": 0.18604651162790775,
+    "t": 0.30349951753450183,
+    "p": 0.7641246762624443,
+    "n_folds": 25,
+    "repeats_better": 3,
+    "repeats": 5,
+    "per_repeat_diff_pts": [
+     0.465,
+     0.465,
+     -0.011,
+     -0.455,
+     0.465
+    ],
+    "mcnemar_b_c": [
+     [
+      1,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      0
+     ]
+    ]
+   },
+   "certificates": {
+    "G2 (85% AniFA and K\u0131l\u0131\u00e7 SVM)": {
+     "ltt": {
+      "coverage_mean": 0.0,
+      "coverage_sd": 0.0,
+      "coverage_median": 0.0,
+      "coverage_min": 0.0,
+      "coverage_max": 0.0,
+      "folds_certifying_nothing": 25,
+      "pooled_accepted_accuracy": NaN,
+      "folds_accepted_accuracy_below_target": 0
+     },
+     "sgr": {
+      "coverage_mean": 0.0,
+      "coverage_sd": 0.0,
+      "coverage_median": 0.0,
+      "coverage_min": 0.0,
+      "coverage_max": 0.0,
+      "folds_certifying_nothing": 25,
+      "pooled_accepted_accuracy": NaN,
+      "folds_accepted_accuracy_below_target": 0
+     }
+    },
+    "Z1 (85% AniFA)": {
+     "ltt": {
+      "coverage_mean": 0.0,
+      "coverage_sd": 0.0,
+      "coverage_median": 0.0,
+      "coverage_min": 0.0,
+      "coverage_max": 0.0,
+      "folds_certifying_nothing": 25,
+      "pooled_accepted_accuracy": NaN,
+      "folds_accepted_accuracy_below_target": 0
+     },
+     "sgr": {
+      "coverage_mean": 0.0,
+      "coverage_sd": 0.0,
+      "coverage_median": 0.0,
+      "coverage_min": 0.0,
+      "coverage_max": 0.0,
+      "folds_certifying_nothing": 25,
+      "pooled_accepted_accuracy": NaN,
+      "folds_accepted_accuracy_below_target": 0
+     }
+    }
+   }
+  },
+  "x92-confirmA": {
+   "G2_acc_mean": 0.922198731501057,
+   "Z1_acc_mean": 0.9249471458773784,
+   "G2_errors_per_repeat": 16.805073995771675,
+   "Z1_errors_per_repeat": 16.211416490486258,
+   "members_acc_mean": {
+    "kilic_svm_plain": 0.8564270613107824,
+    "kilic_svm_8": 0.8990909090909092,
+    "kilic_head_8": 0.8852219873150107,
+    "ilhan_8": 0.9156025369978859,
+    "anifa": 0.8592600422832981
+   },
+   "test_Z1_vs_G2": {
+    "diff_pts": 0.2748414376321362,
+    "t": 0.5034190128931116,
+    "p": 0.6192591037310314,
+    "n_folds": 25,
+    "repeats_better": 3,
+    "repeats": 5,
+    "per_repeat_diff_pts": [
+     0.0,
+     0.0,
+     0.0,
+     0.455,
+     0.92
+    ],
+    "mcnemar_b_c": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      0
+     ]
+    ]
+   },
+   "certificates": {
+    "G2 (85% AniFA and K\u0131l\u0131\u00e7 SVM)": {
+     "ltt": {
+      "coverage_mean": 0.0,
+      "coverage_sd": 0.0,
+      "coverage_median": 0.0,
+      "coverage_min": 0.0,
+      "coverage_max": 0.0,
+      "folds_certifying_nothing": 25,
+      "pooled_accepted_accuracy": NaN,
+      "folds_accepted_accuracy_below_target": 0
+     },
+     "sgr": {
+      "coverage_mean": 0.0,
+      "coverage_sd": 0.0,
+      "coverage_median": 0.0,
+      "coverage_min": 0.0,
+      "coverage_max": 0.0,
+      "folds_certifying_nothing": 25,
+      "pooled_accepted_accuracy": NaN,
+      "folds_accepted_accuracy_below_target": 0
+     }
+    },
+    "Z1 (85% AniFA)": {
+     "ltt": {
+      "coverage_mean": 0.0,
+      "coverage_sd": 0.0,
+      "coverage_median": 0.0,
+      "coverage_min": 0.0,
+      "coverage_max": 0.0,
+      "folds_certifying_nothing": 25,
+      "pooled_accepted_accuracy": NaN,
+      "folds_accepted_accuracy_below_target": 0
+     },
+     "sgr": {
+      "coverage_mean": 0.0,
+      "coverage_sd": 0.0,
+      "coverage_median": 0.0,
+      "coverage_min": 0.0,
+      "coverage_max": 0.0,
+      "folds_certifying_nothing": 25,
+      "pooled_accepted_accuracy": NaN,
+      "folds_accepted_accuracy_below_target": 0
+     }
+    }
+   }
+  }
+ },
+ "decision": {
+  "mean_diff_pts": 0.23044397463002353,
+  "z1_not_below_g2_on_each": true,
+  "kilic_form": "svm"
+ }
+}
