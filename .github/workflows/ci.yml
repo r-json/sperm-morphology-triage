@@ -101,7 +101,8 @@ jobs:
           latexmk_use_lualatex: false
       - name: Run paper hygiene check (0 undef refs, 0 overfull, embedded fonts)
         run: |
-          cd paper && PAGE_LIMIT_BODY=6 bash ../scripts/check_paper.sh main
+          LIMIT=$(grep -oE 'PAGE_LIMIT_BODY=[0-9]+' paper/Makefile | head -1 | cut -d= -f2)
+          cd paper && PAGE_LIMIT_BODY="${LIMIT:-6}" bash ../scripts/check_paper.sh main
       - name: Upload built PDFs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
