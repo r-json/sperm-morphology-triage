@@ -942,7 +942,7 @@ def export(out_dir: Path) -> list[Path]:
     written = []
     for name, text in render().items():
         p = out_dir / name
-        p.write_text(text)
+        p.write_text(text, encoding="utf-8", newline="\n")
         written.append(p)
     return written
 
@@ -953,7 +953,7 @@ def check(out_dir: Path) -> list[str]:
     stale = []
     for name, text in render().items():
         p = out_dir / name
-        if not p.exists() or p.read_text() != text:
+        if not p.exists() or p.read_text(encoding="utf-8") != text:
             stale.append(name)
     return stale
 

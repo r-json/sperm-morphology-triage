@@ -60,7 +60,7 @@ def test_generated_files_are_fresh() -> None:
 # ------------------------------------------------------------------------------ 3
 def test_manifest_matches_sources() -> None:
     reg = {n.macro: n for n in nb.registry()}
-    with open(GEN / "MANIFEST.csv", newline="") as fh:
+    with open(GEN / "MANIFEST.csv", newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     assert {r["macro"] for r in rows} == set(reg)
     for r in rows:
