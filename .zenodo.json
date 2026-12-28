@@ -1,6 +1,6 @@
 {
-  "title": "SpermTriage: Certified Expert Referral for Sperm Morphology Classification (v1.0.0-paper)",
-  "description": "Reproducible code, pinned cross-validation fold tables, SHA-256-verified paper number generators, desktop prototype, and analysis scripts for 'Certified Expert Referral for Sperm Morphology Classification: Guarantees on SMIDS, Limits on HuSHeM'. Research decision support software; not a medical device.",
+  "title": "SpermTriage: Finite-Sample Risk Control for Selective Referral in Sperm Morphology Classification (v1.0.0-paper)",
+  "description": "Reproducible code, pinned cross-validation fold tables, SHA-256-verified paper number generators, desktop prototype, and analysis scripts for 'Finite-Sample Risk Control for Selective Referral in Sperm Morphology Classification'. Research decision support software; not a medical device.",
   "upload_type": "software",
   "license": "MIT",
   "access_right": "open",

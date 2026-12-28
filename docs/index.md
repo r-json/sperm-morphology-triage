@@ -4,8 +4,7 @@
 > treatment decisions. Every **Refer to expert** result must be reviewed by a qualified person.
 
 SpermTriage is the reproducible codebase, benchmark audit, and interactive prototype behind
-**Certified Expert Referral for Sperm Morphology Classification: Guarantees on SMIDS, Limits on
-HuSHeM**.
+**Finite-Sample Risk Control for Selective Referral in Sperm Morphology Classification**.
 
 ## What is in this site
 
