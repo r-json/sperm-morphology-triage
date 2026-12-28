@@ -1,90 +1,75 @@
-# Submission readiness: paper D
+# Submission readiness: Paper D & Journal Conversion
 
-State on 2026-11-10 (branch `paper/conference-2026`). The paper compiles with IEEEtran:
-`make -C paper check` passes (0 undefined references, 0 overfull boxes, fonts embedded, no
-Type 3); 7 pages, body on pages 1-6, references from page 6. The reviewer panel (Phase 8)
-ran: R1 3/5, R2 3/5, R3 2/5 on the first draft; area chair R4 weak accept (4/5) on the
-revision (`docs/paper/REVIEW_RESPONSE.md`, `docs/paper/reviews/`). `make submission` fails
-until the markers in section 2 are resolved.
+Updated: 2026-12-28. Conference paper (`paper/main.tex`, IEEEtran) compiles cleanly
+(`make -C paper check`: 0 undefined refs, 0 overfull boxes, embedded fonts, 6-page body).
+Supplementary material (`paper/supplementary.pdf`), Beamer presentation (`presentation/slides.pdf`),
+graphical abstract (`presentation/graphical_abstract.pdf`), master experiment registry
+(`docs/experiments/INDEX.md`), web demo (`demo/app.py`), and hardened desktop app are all built
+and freshness-checked from `results/**`.
 
-## 1. Blockers
+Primary journal target selected: **Computer Methods and Programs in Biomedicine (CMPB, Elsevier,
+Hybrid $0 Subscription route)**, with **Biomedical Signal Processing and Control (BSPC, Elsevier)**
+as Backup #1 and **Philippine Journal of Science (PJS, DOST-STII, Diamond OA)** as Backup #2
+(`docs/paper/venues/RECOMMENDATION.md`). The expanded full-length journal manuscript lives on
+branch `paper/journal-cmpb`.
 
-| # | Item | Who | How |
+## 1. Remaining human / external blockers
+
+| # | Item | Who | Status / How |
 | --- | --- | --- | --- |
-| 1 | Public release: repository URL, a Zenodo snapshot of the code at the pre-registration commit 571fb52 (time-stamps it independently), the `_parts/*.npz` member archive (373 MB; the P1-P3 subsampling scripts need it) and the weights | Arjay | Section 4; reviewers R1-W16, R2-W1/W2/W8 |
-| 2 | Adviser sign-off on paper D (decision 3 of `docs/method/14`) | Adviser (Regine Criseno) | `docs/paper/DECISION.md` |
-| 3 | Human novelty search in Scopus, IEEE Xplore and Google Scholar | Arjay | Query strings in `docs/paper/NOVELTY_SEARCH.md`; record the hits there. Keep "to our knowledge" until done |
-| 4 | Choose the venue, and confirm its page limit, whether it is double-blind, and its AI-use policy | Arjay + adviser | If it is double-blind: anonymize (no names, repository link withheld, empty PDF metadata, self-citations in the third person) |
+| 1 | Zenodo DOI activation | Arjay | Enable `r-json/sperm-morphology-triage` on zenodo.org, upload `x95b_session_e.zip` (370 MB) + `sperm-triage-weights-2026-10-12.tar.gz` (190 MB) to draft/release `v1.0.0-paper`, and replace `[VERIFY: DOI after Zenodo release]` in `CITATION.cff`, `README.md`, `models/release_manifest.json`, and `paper/main.tex` |
+| 2 | Adviser sign-off on Paper D & CMPB target | Adviser (Regine Criseno) | `docs/paper/DECISION.md` & `docs/paper/venues/RECOMMENDATION.md` |
+| 3 | Human novelty search in Scopus, IEEE Xplore, and Google Scholar | Arjay | Query strings in `docs/paper/NOVELTY_SEARCH.md`; keep "to our knowledge" until completed |
+| 4 | Confirm live CMPB Editorial Manager portal details | Arjay | Confirm `[VERIFY]` items in `docs/paper/venues/cmpb.md`: single- vs double-anonymized review, abstract word cap, and latest Elsevier AI-use phrasing |
 
-## 2. Open `\verify` markers (the `make submission` build fails while any remain)
+## 2. Open `\verify` / `[VERIFY]` markers (hard error under `make submission`)
 
 | Location | Marker | Who resolves |
 | --- | --- | --- |
 | `paper/main.tex` author block | author e-mail addresses | Arjay |
-| `paper/main.tex` Data and Code Availability | public repository URL | Arjay (decide what is public; see section 4) |
-| `paper/main.tex` Data and Code Availability | Zenodo DOI for the weights | Arjay (section 4) |
-| `paper/main.tex` Use of AI Tools | wording against the venue's AI-use policy | Arjay, once the venue is chosen |
-| `paper/chapters/ch4_results_discussion.tex` Table I caption | Ilhan & Serbes published 92.13 / 90.87 against their own table (now second-hand, via Aktas et al. Table 7) | Arjay or agent with access to the BSPC paper |
+| `paper/main.tex` Data and Code Availability | Zenodo DOI for weights & Session E archive | Arjay (after Zenodo activation) |
+| `paper/main.tex` Use of AI Tools | final wording checked against live CMPB Editorial Manager portal | Arjay |
+| `paper/chapters/ch4_results_discussion.tex` Table I caption | Ilhan & Serbes published 92.13 / 90.87 verified against original BSPC paper (currently via Aktas et al. Table 7) | Arjay (with full-text BSPC access) |
+| `docs/paper/venues/*.md` | exact live portal word/page caps and single- vs double-blind confirmation | Arjay before portal upload |
 
-## 3. Citations
+## 3. Citations to strengthen before submission
 
-All 32 entries in `paper/refs.bib` were fetched from doi.org, Crossref, DataCite, OpenAlex,
-PMLR or NeurIPS pages on 2026-11-08 and 2026-11-10 (`paper/CITATION_LOG.csv`). Entries to strengthen
-before submission:
+All 32 entries in `paper/refs.bib` were verified against doi.org, Crossref, DataCite, OpenAlex,
+PMLR, or NeurIPS (`paper/CITATION_LOG.csv`). Remaining items to tighten:
 
-- `ilhan2022sperm`: published accuracies verified second-hand (the `\verify` above).
-- `lu2022fair`: the subgroup-coverage claim is supported by the title only; read its
-  subgroup section.
-- `who2021laboratory`: cited for scope only; no page number is quoted. If a reviewer asks
-  for a specific criterion, add the page from the manual itself.
-- `who2021laboratory`, second claim (Sec. I, added 2026-11-10): "a laboratory reports the
-  share of normal forms in a sample, counted over many cells". Standard practice, but the
-  section of the manual has not been located; add it (`CITATION_LOG.csv`, verified = N).
-- `angelopoulos2022conformalrisk`: cited as the arXiv preprint; a later venue was not
-  checked.
-- `holm1979simple`: no DOI (the one OpenAlex lists does not resolve); this is normal for
-  this journal issue.
+- `ilhan2022sperm`: published accuracies verified second-hand (see Table I `\verify`).
+- `lu2022fair`: verify exact subgroup-coverage claim in the paper's subgroup section.
+- `who2021laboratory`: locate exact manual section/page for the 200-cell normal-forms count.
+- `angelopoulos2022conformalrisk`: verify final published venue (ICLR 2024) vs arXiv preprint.
 
-## 4. Weights and Zenodo DOI
+## 4. Weights & archival inventory (resolved)
 
-1. Decide which weights back the paper. The certified system T\* has GPU-trained members
-   (Kılıç and Ilhan & Serbes re-implementations, per fold, Session E); per
-   `docs/method/14`, N2's fold weights were not kept. Check which T\* member weights exist
-   (`results/method/x95b-smidsB/smids/_parts/` holds predictions, not weights).
-2. Package them with `models/registry.yaml`-style metadata: SHA-256 per file, fold, code
-   commit, training config and licence.
-3. Create a Zenodo upload (draft), attach the archive and README, choose a licence that is
-   compatible with both datasets' licences (SMIDS: CC BY 4.0; HuSHeM: check its Mendeley
-   page), and reserve the DOI.
-4. Put the DOI in `paper/main.tex` and `CITATION.cff`, and link the Zenodo record from the
-   README.
-5. The desktop app ships MobileNetV3 weights (`models/registry.yaml`), not T\*. The paper
-   says so; keep that sentence unless T\* is ported.
+- **Paper D fused classifier `T*`:** individual GPU member `.pt` weights from Kaggle Session E
+  were **not** retained (`~/Downloads/x95b_session_e.zip` contains 96 files of per-image view
+  predictions, 390 MB, zero `.pt` files). Every Paper D certificate refits on CPU from
+  `results/paper-v1/smidsB_member_probs.csv.gz` (committed in git) and `x95b_session_e.zip`
+  (to be attached to Zenodo / Release `v1.0.0-paper`), and models can be retrained with
+  `notebooks/kaggle_95b_session_e.ipynb`.
+- **Desktop & web demo weights:** 2 registered fold-0 MobileNetV3-Large checkpoints plus all
+  10 main-study MobileNetV3 fold weights (`sperm-triage-weights-2026-10-12.tar.gz`) are hashed
+  in `models/release_manifest.json` and fetched/verified via `spermtriage fetch-weights`. Both
+  UIs explicitly label these as the CPU MobileNetV3 fold-0 prototype, distinct from `T*`.
 
-## 5. Venue AI-use policy
+## 5. Checks passing automatically in CI
 
-To fill in once the venue is chosen, from the conference's call for papers and the
-publisher's author guidelines (not checked yet; no policy is quoted here). The current text
-discloses that an AI assistant reviewed code, wrote analysis scripts and drafted text, and
-that the authors checked everything.
+- `ruff check`, `ruff format --check`, `mypy`, `pytest --cov --cov-fail-under=80`
+- `tests/unit/test_paper_numbers.py`: 189 macros fresh, SHA-256-matched to `MANIFEST.csv`, zero
+  hand-typed results in chapters, deterministic vector figures
+- `tests/unit/test_docs_freshness.py`: `README.md`, `REPRODUCE.md`, `docs/results/index.md`,
+  and `docs/experiments/INDEX.md` never drift from `results/**`
+- `tests/gui/test_gui.py` (offscreen PySide6) and `tests/unit/test_demo.py` (Gradio wrapper)
+- `make -C paper check`, `make supplementary`, `make slides`, and `lychee` local link check
 
-## 6. Checks already passing
+## 6. Remaining author-owned items from `docs/paper/REVIEW_RESPONSE.md`
 
-- `tests/unit/test_paper_numbers.py`: every number is generated (`paper/generated/`), fresh,
-  traced to a source hash in `MANIFEST.csv`, and no result is hand-typed in the chapters.
-- Every `\cite` key exists in `refs.bib`, and every entry is cited.
-- Claim discipline: no "outperforms" or "better" without a Holm-significant test; the
-  comparison with the best member is labelled exploratory; "to our knowledge" for novelty;
-  "research decision support, not a diagnostic device".
-
-## 7. Reviewer items left to the authors (from `docs/paper/REVIEW_RESPONSE.md`)
-
-- Licence holder in `LICENSE` is a project name, not the authors or the university (R2-W12).
-- The desktop app labels its MobileNetV3 threshold `certified: true` (`models/registry.yaml`);
-  relabel it with protocol, fold and n_cal in the app and README (R2-W11, R3-W7).
-- Labelling protocol of the datasets (criteria, number of annotators, agreement), and stain
-  and acquisition details, from the dataset papers (R3-W3, R3-W5).
-- Training details beyond the macros in Sec. III-C (optimiser, learning rate, augmentation,
-  GPU type, framework versions): they are in `results/method/x95b-smidsB/smids/*__meta.json`;
-  point to them from the README (R2-W7, R4-8).
-
+- Licence holder in `LICENSE` is a project name rather than the authors/university (R2-W12).
+- Dataset labelling protocol details (annotator count, inter-observer agreement, staining and
+  acquisition hardware) verified directly from Shaker et al. (2017) and Ilhan et al. (2020)
+  (R3-W3, R3-W5).
+- Training metadata beyond Sec. III-C (optimiser, learning rate, augmentation, GPU type, library
+  versions) is recorded in `results/method/x95b-smidsB/smids/*__meta.json` (linked in `REPRODUCE.md`).

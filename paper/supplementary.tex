@@ -1,0 +1,129 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,nameinlink]{cleveref}
+\graphicspath{{figures/}}
+
+\newcommand{\meansd}[2]{#1\,$\pm$\,#2}
+\newcommand{\ci}[2]{[#1,\,#2]}
+\newcommand{\Tstar}{$T^\ast$}
+\input{generated/numbers}
+
+\title{Supplementary Material:\\
+Certified Expert Referral for Sperm Morphology Classification:\\
+Guarantees on SMIDS, Limits on HuSHeM}
+\author{Arjay N. Rosel, Lawrence Ivan P. Agarin, Aaliyah Reign T. Sanchez\\
+\textit{College of Computer and Information Sciences}\\
+\textit{Polytechnic University of the Philippines}}
+\date{2026}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Disclaimer.} Research decision support software only; not a medical device.
+Every table and figure in this document is regenerated automatically from committed result
+files under \texttt{results/} via \texttt{make supplementary}. No result is hand-typed.
+
+\section{Per-Fold SMIDS Confirmatory Coverage}
+\Cref{tab:supp_per_fold} and \Cref{fig:supp_per_fold} report all \ProtoSmidsFolds{} outer
+confirmatory folds (\ProtoSmidsRepeats{} repeats $\times$ 5 folds) on SMIDS at target accepted
+accuracy $\ge \ProtoTargetAcc\%$ ($\alpha = \delta = \ProtoDelta$). \Tstar{} certified a
+non-empty threshold on every fold (\CertTstarLttFoldsEmpty{} empty folds; mean
+\meansd{\CertTstarLttCovMean}{\CertTstarLttCovSd}\%), whereas AniFA left
+\CertAnifaLttFoldsEmpty{} folds empty. Under a $\delta/2$ Bonferroni split across candidate
+forms, \Tstar{} dropped to \meansd{\SensDeltaHalfCov}{\SensDeltaHalfSd}\%
+(\SensDeltaHalfEmpty{} empty fold).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Per-fold certified Learn-then-Test coverage (\%) across all \ProtoSmidsFolds{}
+    SMIDS Session E folds (source: \texttt{results/paper-v1/p2\_p5\_per\_fold\_coverage.csv}).}
+  \label{tab:supp_per_fold}
+  \small
+  \input{generated/supp_per_fold}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{supp_per_fold_cov.pdf}
+  \caption{Per-fold certified LTT coverage across all \ProtoSmidsFolds{} SMIDS outer folds.}
+  \label{fig:supp_per_fold}
+\end{figure}
+
+\section{Minimum Calibration Size Arithmetic (LTT vs.\ SGR)}
+\Cref{tab:supp_min_n} gives the exact Clopper--Pearson minimum number of error-free accepted
+calibration images required before any non-trivial threshold can certify target accepted
+accuracy at confidence $1-\delta$. Because HuSHeM calibration splits hold only
+\MinnHushemNcalLo--\MinnHushemNcalHi{} images per fold (or 34--35 in the main reliability
+protocol), certification at $\ge \ProtoTargetAcc\%$ is impossible by arithmetic
+(LTT floor: \MinnLtt{}; SGR floor: \MinnSgrThirtyFive--\MinnSgrFiveEighty).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Analytic minimum error-free accepted calibration count ($n_0$) needed by LTT and SGR
+    (source: \texttt{results/paper-v1/p1\_min\_n\_analytic.csv}).}
+  \label{tab:supp_min_n}
+  \small
+  \resizebox{\linewidth}{!}{\input{generated/supp_min_n}}
+\end{table}
+
+\section{SMIDS Duplicate Audit and Leakage Simulation}
+In the official \DataSmidsFiles-image SMIDS release, exact pixel hashing identifies
+\DataSmidsDupGroups{} pixel-identical duplicate groups, including \DataSmidsConflictGroups{}
+label-conflict groups (\DataSmidsConflictImages{} images removed; \DataSmidsKept{} kept).
+Across \LeakSmidsSeeds{} simulated naive 5-fold stratified splits (5{,}000 folds), a mean of
+\meansd{\LeakSmidsMeanPerFold}{\LeakSmidsSdPerFold} test images per fold appear pixel-identical
+in training (\Cref{fig:supp_leakage}). Perceptual near-duplicate auditing further identified
+\NearDupSmidsPairs{} SMIDS pairs and \NearDupHushemPairs{} HuSHeM pairs; removing test twins
+even at a looser dHash threshold ($\le \SensDupThrHi$) left \Tstar{} coverage essentially
+unchanged (\RevTestTwinsTenCov\% coverage at \RevTestTwinsTenAcc\% pooled accepted accuracy).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\linewidth]{supp_leakage_hist.pdf}
+  \caption{Distribution of pixel-identical training copies leaking into naive 5-fold SMIDS test
+    folds across \LeakSmidsSeeds{} random seeds (source: \texttt{results/main/leakage\_simulation.csv}).}
+  \label{fig:supp_leakage}
+\end{figure}
+
+\section{Main CPU Reliability Study and Calibration Diagrams}
+\Cref{tab:supp_main} summarizes the companion CPU-feasible 5-fold study across four backbones
+(\path{results/main/aggregate.csv}). \Cref{fig:supp_rel} plots pooled reliability diagrams
+before and after temperature scaling for the best CPU model (\texttt{mobilenetv3-ft}), whose
+fold-0 weights power the desktop prototype and web demo (explicitly distinct from Paper~D's
+fused GPU system \Tstar).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Five-fold cross-validation summary of the CPU reliability study
+    (source: \texttt{results/main/aggregate.csv}).}
+  \label{tab:supp_main}
+  \resizebox{\linewidth}{!}{\input{generated/supp_main_study}}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{supp_reliability.pdf}
+  \caption{Pooled reliability diagrams (raw softmax vs.\ temperature-scaled) for
+    \texttt{mobilenetv3-ft} on HuSHeM ($n=\DataHushemImages$) and SMIDS ($n=\DataSmidsKept$).}
+  \label{fig:supp_rel}
+\end{figure}
+
+\section{Sensitivity and Per-Class Summary Reference}
+For convenience, \Cref{tab:supp_sens} reproduces the full convention-sensitivity matrix from
+the main paper (\texttt{paper/generated/tab\_sensitivity.tex}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Convention sensitivities for the SMIDS confirmatory evaluation.}
+  \label{tab:supp_sens}
+  \small
+  \input{generated/tab_sensitivity}
+\end{table}
+
+\end{document}

@@ -1,0 +1,367 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\graphicspath{{../paper/figures/}}
+
+\newcommand{\meansd}[2]{#1\,$\pm$\,#2}
+\newcommand{\ci}[2]{[#1,\,#2]}
+\newcommand{\Tstar}{$T^\ast$}
+\input{../paper/generated/numbers}
+
+% Uncomment to export speaker-notes handout:
+% \setbeameroption{show notes on second screen=right}
+
+\definecolor{OkabeBlue}{HTML}{0072B2}
+\definecolor{OkabeOrange}{HTML}{D55E00}
+\definecolor{OkabeGreen}{HTML}{009E73}
+\setbeamercolor{structure}{fg=OkabeBlue}
+
+\title[Certified Expert Referral (SpermTriage)]{Certified Expert Referral for\\Sperm Morphology Classification}
+\subtitle{Guarantees on SMIDS, Limits on HuSHeM}
+\author{Arjay N. Rosel \and Lawrence Ivan P. Agarin \and Aaliyah Reign T. Sanchez}
+\institute{College of Computer and Information Sciences\\Polytechnic University of the Philippines\\Supervisor: Regine Criseno}
+\date{2026}
+
+\begin{document}
+
+% ---------------------------------------------------------------------- 1
+\begin{frame}
+  \vspace{-0.4cm}
+  \titlepage
+  \vspace{-0.5cm}
+  \begin{alertblock}{\footnotesize Research Software Disclaimer}
+    \footnotesize Research decision support only. \textbf{Not a medical device}; not for
+    diagnosis or treatment decisions. Every \emph{Refer to expert} prediction requires
+    qualified review.
+  \end{alertblock}
+  \note{Introduce the team, title, and clear research-only scope. Emphasize that every number
+  in this deck is pulled directly from paper/generated/numbers.tex.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 2
+\begin{frame}{The Problem: Accuracy Does Not Tell a Lab Which Cell to Trust}
+  \begin{itemize}
+    \item Automated sperm morphology papers typically report \textbf{overall accuracy} alone.
+    \item In clinical decision support, the actionable question is per-cell:
+      \emph{Can this cell be auto-classified safely, or must it be referred to an embryologist?}
+    \item Uncertified \textbf{plug-in} confidence thresholds overfit validation data and silently
+      miss their accuracy target on unseen folds.
+    \item \textbf{Goal:} finite-sample \emph{statistical} risk control (not regulatory
+      clearance) guaranteeing accepted accuracy $\ge \ProtoTargetAcc\%$ with probability
+      $\ge 1-\delta$ ($\delta=\ProtoDelta$).
+  \end{itemize}
+  \note{Frame why reliability and selective referral matter more than chasing another 1\%
+  headline accuracy on leaky splits.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 3
+\begin{frame}{Public Datasets \& Benchmark Integrity Audit}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \begin{itemize}
+        \item \textbf{HuSHeM:} \DataHushemImages{} RGB sperm heads, 4 classes; 0 exact pixel
+          duplicates, \NearDupHushemPairs{} perceptual near-duplicate pairs.
+        \item \textbf{SMIDS:} \DataSmidsFiles{} raw patches, 3 classes:
+          \begin{itemize}
+            \item \textbf{\DataSmidsDupGroups{} groups} of pixel-identical images,
+            \item \textbf{\DataSmidsConflictGroups{} label-conflict groups}
+              (\DataSmidsConflictImages{} images dropped),
+            \item \textbf{\DataSmidsKept{}} kept after deduplication + \NearDupSmidsPairs{}
+              near-duplicate pairs purged.
+          \end{itemize}
+        \item Naive 5-fold splits leak
+          \textbf{\meansd{\LeakSmidsMeanPerFold}{\LeakSmidsSdPerFold}} test images/fold into
+          training (\LeakSmidsSeeds{} seeds).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \includegraphics[width=\linewidth]{supp_leakage_hist.pdf}
+    \end{column}
+  \end{columns}
+  \note{Walk through the exact-duplicate and near-duplicate audit on SMIDS and why a naive
+  split inflates published metrics.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 4
+\begin{frame}{Replicating Published Pipelines Under a Nested, Group-Aware Protocol}
+  \begin{table}
+    \centering
+    \footnotesize
+    \input{../paper/generated/tab_replication}
+  \end{table}
+  \begin{itemize}
+    \item Re-implementing K{\i}l{\i}\c{c} (2025) under nested selection and duplicate-purged
+      splits dropped accuracy from \PubKilicHushem\% / \PubKilicSmids\% to
+      \RepKilicHushemAccMin--\RepKilicHushemAccMax\% (HuSHeM) and
+      \RepKilicSmidsAccMin--\RepKilicSmidsAccMax\% (SMIDS).
+    \item Ilhan \& Serbes (2022) replicated closely
+      (\RepIlhanHushemAccMin--\RepIlhanHushemAccMax\% /
+      \RepIlhanSmidsAccMin--\RepIlhanSmidsAccMax\%).
+  \end{itemize}
+  \note{Highlight that leakage and non-nested selection explain a large fraction of the
+  published-vs-replicated gap.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 5
+\begin{frame}{Leakage-Free Protocol: Purged Fit / Calibration / Test Splits}
+  \begin{itemize}
+    \item \textbf{Outer CV:} \ProtoSmidsRepeats$\times$5 = \ProtoSmidsFolds{} folds on SMIDS;
+      \ProtoHushemRepeats$\times$5 = \ProtoHushemFolds{} folds on HuSHeM (pinned CSVs, SHA-256
+      checked).
+    \item \textbf{Inside each training fold:}
+      \begin{enumerate}
+        \item Purge near-duplicate twins of outer test images.
+        \item Carve a stratified \textbf{\ProtoCalFraction\% calibration split $C$}.
+        \item Purge twins of $C$ from the fit set $F$ (further split \ProtoEsFraction\% for
+          early stopping).
+      \end{enumerate}
+    \item \textbf{Strict test-fold discipline:} outer test folds are evaluated \emph{once} per
+      frozen system; Session~E SMIDS partitions were fresh and untouched during screening.
+  \end{itemize}
+  \note{Explain how purging twins across F/C/test prevents subtle near-duplicate contamination
+  of calibration bounds.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 6
+\begin{frame}{Calibration, Conformal Sets, and Certified Referral (LTT / SGR)}
+  \begin{itemize}
+    \item \textbf{Temperature scaling (TS):} changes pooled ECE only marginally in our CPU
+      study (null/marginal finding, reported honestly).
+    \item \textbf{Split-conformal prediction sets (LAC, 90\% target):} report plausible classes
+      alongside predictions, but \emph{do not} control accepted error rate.
+    \item \textbf{Certified referral (Learn-then-Test, LTT):}
+      \begin{itemize}
+        \item Sweep fixed threshold grid $\tau \in [\ProtoGridStart, \ProtoGridEnd]$ (step
+          \ProtoGridStep) from strictest to loosest.
+        \item Compute exact Clopper--Pearson upper risk bound on accepted calibration images;
+          stop at the first threshold that fails $\mathrm{UCB}(\hat{R}_C(\tau), \delta) \le
+          \ProtoAlpha$.
+      \end{itemize}
+    \item \textbf{Grid-free comparator:} Selection with Guaranteed Risk (SGR) with union bound
+      across observed scores.
+  \end{itemize}
+  \note{Clarify the distinction between conformal sets (marginal coverage of plausible classes)
+  and LTT/SGR (selective risk control on accepted images).}
+\end{frame}
+
+% ---------------------------------------------------------------------- 7
+\begin{frame}{Headline Result: SMIDS Confirmatory Evaluation (Session E)}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item Fused \textbf{\Tstar{}} auto-classified
+          \textbf{\meansd{\CertTstarLttCovMean}{\CertTstarLttCovSd}\%} of SMIDS test images
+          (\ci{\CertTstarLttCovCiLo}{\CertTstarLttCovCiHi}\% CI).
+        \item \textbf{\CertTstarLttFoldsEmpty/\ProtoSmidsFolds{} empty folds}; pooled accepted
+          accuracy \textbf{\CertTstarLttAccPooled\%} (target $\ge \ProtoTargetAcc\%$).
+        \item \textbf{Primary pre-registered test vs.\ AniFA:}
+          +\CertPrimaryDiff{} pp (\CertPrimaryP{}, corrected-$t$ at ratio $1/4$).
+        \item \textbf{Secondary grid-free SGR test:} +\CertSecSgrDiff{} pp (\CertSecSgrP{}).
+        \item \textbf{Exploratory check vs.\ best member (Ilhan-8):}
+          +\ExpIlhanDiff{} pp (\ExpIlhanP{}) — \emph{not distinguishable}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \includegraphics[width=\linewidth]{fig_accuracy_coverage.pdf}
+    \end{column}
+  \end{columns}
+  \note{Present the confirmatory headline clearly and immediately point out the exploratory
+  comparison against Ilhan-8 so fusion is never oversold.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 8
+\begin{frame}{Honest Sensitivities: Why the Guarantee Is Approximate}
+  \begin{table}
+    \centering
+    \footnotesize
+    \input{../paper/generated/tab_sensitivity}
+  \end{table}
+  \begin{itemize}
+    \item Because \Tstar{} was chosen on earlier partitions of the same SMIDS images, splitting
+      $\delta$ over 3 candidate forms reduces coverage to
+      \meansd{\SensDeltaThirdCov}{\SensDeltaThirdSd}\% (\SensDeltaThirdEmpty{} empty fold).
+    \item Starting the LTT grid at \SensGridAltStart{} instead of \ProtoGridStart{} drops
+      \Tstar{} coverage to \SensGridTstarCov\% (\SensGridTstarEmpty/\ProtoSmidsFolds{} empty).
+    \item Corrected-$t$ ratio sensitivity: \SensPRatioThird{} at $1/3$, \SensPRatioActual{} at
+      actual fit/test ratio \SensRatioActual{}.
+  \end{itemize}
+  \note{Reviewers appreciate transparent sensitivity tables: every assumption that moves the
+  headline number is quantified here.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 9
+\begin{frame}{Minimum Calibration Size: Why HuSHeM Certifies \HushemSstarLttCov\%}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{itemize}
+        \item At target $\ge \ProtoTargetAcc\%$ and $\delta=\ProtoDelta$:
+          \begin{itemize}
+            \item \textbf{LTT} needs $\ge \textbf{\MinnLtt}$ error-free accepted calibration
+              images.
+            \item \textbf{SGR} needs $\ge \textbf{\MinnSgrThirtyFive--\MinnSgrFiveEighty}$.
+          \end{itemize}
+        \item HuSHeM calibration folds hold only \textbf{\MinnHushemNcalLo--\MinnHushemNcalHi}
+          images $\implies$ \textbf{\HushemSstarLttEmpty/\ProtoHushemFolds{} folds empty} by
+          arithmetic (despite \HushemSstarAcc\% full-coverage accuracy).
+        \item Empirical SMIDS subsampling: \MinnSubHundredShare\% of draws certify at $n=100$;
+          \MinnSubFourHundredShare\% certify at $n=400$ (\MinnSubFourHundredCov\% coverage).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \includegraphics[width=\linewidth]{fig_min_n.pdf}
+    \end{column}
+  \end{columns}
+  \note{Turn HuSHeM's 0\% certification from a weakness into a general sample-size guideline
+  for any small medical imaging benchmark.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 10
+\begin{frame}{Per-Class Audit: Population Risk Control Does Not Protect Every Class}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \begin{itemize}
+        \item Accepted accuracy by true class:
+          \begin{itemize}
+            \item \textbf{Normal:} \CertNormalAccMean\% (\CertNormalReferral\% referred)
+            \item \textbf{Non-sperm:} \CertNonSpermAccMean\% (\CertNonSpermReferral\% referred)
+            \item \textbf{Abnormal:} \textcolor{OkabeOrange}{\textbf{\CertAbnormalAccMean\%}}
+              (\CertAbnormalReferral\% referred; CI
+              \ci{\CertAbnormalAccCiLo}{\CertAbnormalAccCiHi}\%)
+          \end{itemize}
+        \item \textbf{\CertAbnormalAsNormal{} true Abnormal} images were accepted as Normal.
+        \item Exploratory class-conditional LTT ($\delta/3$ per class) certifies
+          \textbf{\CcAbnormalCov\%} of predicted Abnormal (\CcAbnormalFoldsEmpty/\ProtoSmidsFolds{}
+          empty folds).
+        \item Under a clinical prevalence shift (\RevShiftPiLo\% normal), accepted accuracy
+          drops to \RevShiftAccLo\%.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \includegraphics[width=\linewidth]{fig_per_class.pdf}
+    \end{column}
+  \end{columns}
+  \note{Highlight the clinical risk of marginal guarantees: Abnormal cells absorb a
+  disproportionate share of accepted errors.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 11
+\begin{frame}{Companion Method Study: AniFA (Anisotropy-Weighted Frame Averaging)}
+  \begin{itemize}
+    \item \textbf{Idea:} training-free $O(2)$-invariant representation anchoring frozen DINOv2
+      views to an unsupervised head-mask moment frame + closed-form shape descriptors.
+    \item \textbf{Strengths:} strong rotation/reflection stability; competitive on tiny HuSHeM;
+      CPU-feasible.
+    \item \textbf{Honest limits:} trails fine-tuned GPU CNNs on SMIDS; serves as our
+      pre-registered certified-referral comparator (\CertAnifaLttCovMean\% LTT coverage vs.\
+      \CertTstarLttCovMean\% for \Tstar{}).
+  \end{itemize}
+  \note{Keep AniFA scoped accurately: a valuable CPU comparator and companion study, not the
+  strongest standalone classifier on SMIDS.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 12
+\begin{frame}{Interactive Prototypes: Desktop App (PySide6) \& Web Demo (Gradio)}
+  \begin{itemize}
+    \item \textbf{Shared inference path:} CLI (\texttt{spermtriage predict}), PySide6 desktop
+      app (\texttt{spermtriage gui}), and CPU Gradio web demo (\texttt{demo/app.py}) all execute
+      \texttt{spermtriage.inference.Predictor}.
+    \item \textbf{Safety-first UX:}
+      \begin{itemize}
+        \item Persistent non-medical-device disclaimer banner.
+        \item Explicit \textbf{UNCERTIFIED --- refer all} banner on HuSHeM (no silent plug-in
+          fallback).
+        \item Shows calibrated confidence, certified threshold + fold, conformal set, and
+          Grad-CAM overlay; exports CSV and standalone HTML/PDF reports.
+      \end{itemize}
+    \item \textbf{Transparent scope:} ships verified fold-0 \texttt{MobileNetV3-Large} weights
+      (\texttt{spermtriage fetch-weights}), explicitly labeled as a CPU demo model rather than
+      Paper~D's GPU ensemble \Tstar{}.
+  \end{itemize}
+  \note{Explain how reviewers can try the tool without installing Qt (via Gradio) or locally
+  with pre-built PyInstaller binaries.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 13
+\begin{frame}{Limitations \& Claim Boundaries}
+  \begin{enumerate}
+    \item \textbf{Statistical, not clinical, certification:} assumes exchangeability with the
+      calibration split; external laboratory validation is future work.
+    \item \textbf{No patient IDs} in HuSHeM or SMIDS $\implies$ donor-level splitting is not
+      possible on public data.
+    \item \textbf{Per-image, not per-sample WHO scoring:} clinical morphology evaluates 200+
+      sperm per patient (\RevReferPerTwoHundred{} referrals/200 cells on SMIDS).
+    \item \textbf{Ensemble weight archival:} Session~E per-image probabilities are published so
+      all \RevExportCertificates{} certificates refit on CPU in seconds; individual GPU member
+      weights require retraining via the released Kaggle notebooks.
+  \end{enumerate}
+  \note{Be upfront about every limitation—this anticipates reviewer questions directly.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 14
+\begin{frame}{Reproducibility \& Open Artifacts}
+  \begin{itemize}
+    \item \textbf{Zero hand-typed numbers:} 189 macros, all tables, paper/supplementary figures,
+      README, and slides are generated from \texttt{results/**} and SHA-256-pinned in
+      \texttt{paper/generated/MANIFEST.csv}.
+    \item \textbf{One-command paper rebuild (< 5 min, CPU):}
+      \texttt{make reproduce-paper-fast}
+    \item \textbf{Automated CI:} Ubuntu/macOS/Windows $\times$ Python 3.11--3.13, ruff, mypy,
+      $\ge 80\%$ test coverage, headless \texttt{pytest-qt}, LaTeX build +
+      \texttt{check\_paper.sh}, and Markdown link checks.
+    \item \textbf{Archival:} GitHub Release \texttt{v1.0.0-paper}, Zenodo DOI
+      (\texttt{CITATION.cff}), SHA-256-verified \texttt{spermtriage fetch-weights}.
+  \end{itemize}
+  \note{Highlight the engineering discipline: automated freshness tests prevent paper/code drift.}
+\end{frame}
+
+% ---------------------------------------------------------------------- 15
+\begin{frame}{Takeaways \& Future Work}
+  \begin{block}{Key Takeaways}
+    \begin{enumerate}
+      \item Certified referral works on SMIDS (\CertTstarLttCovMean\% auto-classified at
+        \CertTstarLttAccPooled\% accepted accuracy), with explicit multiplicity and grid caveats.
+      \item Certification has a hard calibration-size floor (\MinnLtt{} error-free for LTT),
+        explaining why HuSHeM certifies \HushemSstarLttCov\%.
+      \item Benchmark duplicate hygiene (\DataSmidsDupGroups{} SMIDS groups) and per-class
+        auditing (\CertAbnormalAccMean\% Abnormal accuracy) are non-negotiable.
+    \end{enumerate}
+  \end{block}
+  \textbf{Next steps:} multi-center patient-grouped datasets with donor IDs, larger calibration
+  splits for class-conditional certification, and prospective embryologist workflow studies.
+  \note{Close with the three crisp contributions and concrete future research directions.}
+\end{frame}
+
+% ====================================================================== APPENDIX
+\appendix
+
+\begin{frame}{Appendix A: SMIDS Confirmatory Summary Table}
+  \centering
+  \footnotesize
+  \input{../paper/generated/tab_certified}
+\end{frame}
+
+\begin{frame}{Appendix B: Per-Fold Certified LTT Coverage (15 SMIDS Folds)}
+  \centering
+  \includegraphics[width=0.92\linewidth]{supp_per_fold_cov.pdf}
+\end{frame}
+
+\begin{frame}{Appendix C: Main CPU Reliability Study \& Calibration}
+  \centering
+  \includegraphics[width=0.88\linewidth]{supp_reliability.pdf}
+\end{frame}
+
+\begin{frame}{Appendix D: Analytic Minimum Calibration Size Floor}
+  \centering
+  \footnotesize
+  \input{../paper/generated/supp_min_n}
+\end{frame}
+
+\end{document}
