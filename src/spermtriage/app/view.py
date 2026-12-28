@@ -101,6 +101,8 @@ class MainWindow(QMainWindow):
         self.model_info = QLabel("No model loaded")
         self.model_info.setWordWrap(True)
         self.model_info.setTextFormat(Qt.TextFormat.RichText)
+        self.model_info.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.model_info.setMinimumHeight(140)
 
         self.btn_open = QPushButton("Open image(s)… (Ctrl+O)")
         self.btn_folder = QPushButton("Analyse folder… (Ctrl+Shift+O)")
