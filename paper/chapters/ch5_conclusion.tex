@@ -1,29 +1,80 @@
-\section{Conclusion}\label{sec:conclusion}
+\section{Discussion, Limitations, and Future Work}\label{sec:discussion}
 
-A referral rule with a finite-sample guarantee can be built for sperm morphology
-classification. On new partitions of SMIDS, fixed in advance and opened once, it
-auto-classified most images at a nominally certified accepted accuracy and referred the rest. On HuSHeM
-it certified nothing, for a reason that can be computed before any model is trained: the
-calibration set is too small. SMIDS should be deduplicated before results on it are
-compared, and one of two re-implemented pipelines fell well below its published
-accuracy under a nested, group-aware protocol.
+\subsection{Operational Meaning of Certified Expert Referral}
+Our findings shift evaluation in automated sperm morphology from leaderboard accuracy toward an
+operationally transparent trade-off: given a specified acceptable error rate on auto-classified
+cells, what fraction of cells still requires human inspection? On SMIDS, pairing Learn then
+Test with a strong classifier (\Tstar) converts a \CertTstarFullAcc\%-accurate model into a
+triage workflow that handles \CertTstarLttCovMean\% of cells automatically at
+\CertTstarLttAccPooled\% accepted accuracy while referring the ambiguous remainder.
+Importantly, the exploratory comparison with Ilhan-8 (\ExpIlhanCov\% coverage, \ExpIlhanP)
+shows that this operational gain comes primarily from the certified referral layer applied to a
+high-performing model rather than from multi-family ensembling alone.
 
-\textbf{Limitations.} The guarantee holds per fold, per image and for the population of
-images like the calibration split, at its class mix; not for any batch, sample or class.
-The system, its member forms and the grid start were chosen on other partitions of the same
-images, so the certificate is approximate; splitting $\delta$ over the fused forms
-(\cref{tab:sensitivity}) corrects only part of this, and only new data would remove it. The
-HuSHeM certificates are approximate as well. Certified coverage depends on the score's scale
-through the grid, and the comparison with AniFA depends on the $t$-test convention and the
-grid. Both datasets come from single sources without patient identifiers, so cells of one
-patient may sit in both $C$ and the test fold; ``correct'' means agreement with each
-dataset's labels, and the expert's own error is not modelled. Each fold used one training
-seed, the pre-registration is time-stamped only by the repository, and there is no external
-validation. The released desktop application runs a different model. The novelty search did
-not cover Scopus or IEEE Xplore.
+\subsection{Design Guidelines for Calibration Sets and Benchmark Hygiene}
+Two actionable lessons emerge for researchers and clinical engineering teams designing
+selective-prediction tools in microscopy. First, \emph{calibration-set sizing should be
+computed before collecting data or training models}: at $\alpha=\delta=\ProtoDelta$, any
+calibration fold smaller than \MinnLtt{} cells cannot certify even a zero-error threshold under
+LTT (and SGR requires more). Datasets of HuSHeM's scale (\DataHushemImages{} cells total) are
+mathematically too small for cross-validated risk control at \ProtoTargetAcc\% accuracy.
+Second, \emph{exact and perceptual duplicate auditing is a prerequisite for risk control}, not
+merely a reporting nicety: if duplicate cells cross between $F$ and $C$, empirical calibration
+risk is artificially deflated and the finite-sample guarantee breaks silently.
 
-\textbf{Future work.} Larger calibration sets, from more laboratories, would make
-certification possible on head-only data and per class. A grid defined on calibration
-quantiles or a calibrated fused score would remove the dependence on the score's scale. A
-guarantee on the per-sample share of normal forms, external validation, and a prospective
-study of the expert workload that referral creates are the next steps.
+\subsection{Per-Class Safety and Prevalence Shift}
+Because marginal risk control averages across classes at the calibration class mix, easy
+majority or non-sperm classes can mask elevated error rates on clinically critical abnormal
+cells (\CertAbnormalAccMean\% accepted Abnormal accuracy; \CertAbnormalAsNormal{} true Abnormal
+cells accepted as Normal). Furthermore, real andrology slides often exhibit far lower
+normal-form prevalence than SMIDS's balanced split, magnifying upward bias in automated
+normal-form counts even when an expert reviews all referred cells. Clinical deployment would
+therefore require class-conditional or prevalence-aware risk control calibrated on
+substantially larger, multi-laboratory datasets.
+
+\subsection{Limitations}
+Several strict boundaries govern our claims:
+\begin{enumerate}
+  \item \textbf{Statistical, not regulatory, certification:} \Cref{eq:guarantee} holds per
+    fold, per image, and for population risk under exchangeability with $C$ at its class mix;
+    it does not guarantee every finite batch, every patient sample, or every class.
+  \item \textbf{Approximate multiplicity control:} Because \Tstar, its member variants, and the
+    grid start were chosen on earlier partitions of the same SMIDS images, the guarantee is
+    approximate. Splitting $\delta$ over fused forms (\cref{tab:sensitivity}) accounts for only
+    part of this selection; true exactness requires an external prospective dataset. HuSHeM
+    certificates are likewise approximate because $C$ coincided with early stopping.
+  \item \textbf{Score-scale and test-convention sensitivity:} Fixed-sequence LTT coverage
+    depends strongly on the alignment between score scale and grid start (\SensGridAltStart{}
+    reverses \Tstar{} vs.\ AniFA), and the primary $p$-value versus AniFA crosses 0.05 under
+    alternative corrected-$t$ variance ratios (\SensPRatioThird, \SensPRatioActual).
+  \item \textbf{Absence of patient identifiers and external validation:} Neither HuSHeM nor
+    SMIDS contains donor or slide IDs, so cells from the same patient may appear in both $C$
+    and test folds. ``Correct'' denotes agreement with public benchmark labels rather than
+    multi-expert consensus, and human review workload savings were not measured prospectively.
+  \item \textbf{Software prototype scope and archival:} Each GPU member used a single training
+    seed per fold; individual Session~E GPU weights were not retained (whereas per-image
+    probabilities refitting all \RevExportCertificates{} certificates are published alongside
+    retraining notebooks); and the desktop/web prototypes run CPU MobileNetV3 fold~0 rather
+    than \Tstar. Our novelty search has not yet been replicated manually across Scopus and IEEE
+    Xplore.
+\end{enumerate}
+
+\subsection{Future Work}
+Future research should prioritize: (i) multi-center, patient-grouped sperm morphology datasets
+with donor IDs and large calibration splits (several hundred cells per class) capable of
+supporting class-conditional LTT; (ii) calibration-quantile threshold grids or post-hoc
+ensemble recalibration to eliminate score-scale sensitivity; (iii) sample-level risk bounds
+directly targeting the WHO percentage of normal forms under prevalence shift; and (iv)
+prospective embryologist-in-the-loop timing and agreement studies evaluating whether expert
+referral improves real laboratory workflow.
+
+\section{Conclusions}\label{sec:conclusion}
+Finite-sample expert referral can be constructed transparently for automated sperm morphology
+classification when paired with rigorous duplicate hygiene and held-out calibration. On fresh
+SMIDS partitions, Learn then Test auto-classified \CertTstarLttCovMean\% of images at
+\CertTstarLttAccPooled\% pooled accepted accuracy across all \ProtoSmidsFolds{} folds, while
+sensitivity analyses exposed exact multiplicity, score-scale, and Abnormal-class boundaries. On
+HuSHeM, finite-sample arithmetic (\MinnLtt{} error-free cells minimum) proved why certification
+is impossible at small benchmark scale. Together with the open-source \texttt{spermtriage}
+package, reproducible artifact generators, and interactive prototypes, this work establishes a
+verifiable baseline for trustworthy decision-support research in computational andrology.

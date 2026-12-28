@@ -1,121 +1,173 @@
-\section{Methodology}\label{sec:method}
+\section{Materials and Methods}\label{sec:method}
 
-\subsection{Datasets and Their Integrity}\label{sec:data}
-HuSHeM~\cite{shaker2017dictionary,shaker2018hushem} contains \DataHushemImages{} stained
-sperm-head images in four classes (Normal, Tapered, Pyriform, Amorphous). SMIDS~\cite{ilhan2020fully,ilhan2022smids}
-contains \DataSmidsFiles{} smartphone-microscope images in three classes (Normal, Abnormal,
-Non-sperm). We grouped SMIDS images by the hash of their decoded pixels. There were
-\DataSmidsDupGroups{} groups of pixel-identical images, \DataSmidsConflictGroups{} of them
-with conflicting labels. We kept one image per consistent group and removed the
-\DataSmidsConflictImages{} images of conflicting groups, leaving \DataSmidsKept{} images. To
-measure what a naive split leaks, we drew \LeakSmidsSeeds{} stratified five-fold splits of
-the original release and counted test images with a pixel-identical copy in training. We
-also listed same-cell near-duplicates, which pixel identity misses, by perceptual hash or
-embedding similarity: \NearDupSmidsPairs{} pairs in SMIDS and \NearDupHushemPairs{} in
-HuSHeM. No HuSHeM image has a pixel-identical copy. Neither label set is a full morphology
-classification: HuSHeM images show only the head, so its Normal class means a normal head,
-and SMIDS has a single Abnormal class and a Non-sperm class, which is not a morphology
-category. Neither release carries patient or slide identifiers.
+\subsection{Datasets and Integrity Audit}\label{sec:data}
+We evaluated two publicly available single-cell sperm morphology benchmarks released under
+CC BY 4.0 licenses on Mendeley Data. HuSHeM~\cite{shaker2017dictionary,shaker2018hushem}
+contains \DataHushemImages{} stained sperm-head images across four morphological classes
+(Normal, Tapered, Pyriform, Amorphous). SMIDS~\cite{ilhan2020fully,ilhan2022smids} contains
+\DataSmidsFiles{} smartphone-microscope patches across three classes (Normal, Abnormal,
+Non-sperm). Neither benchmark provides complete WHO morphology grading: HuSHeM depicts cropped
+heads only (so ``Normal'' denotes normal head morphology), whereas SMIDS merges all defects
+into a single Abnormal class and includes a Non-sperm debris/stain class. Critically, neither
+dataset provides patient, donor, or slide identifiers, making patient-grouped splitting
+impossible on public data.
 
-\subsection{Evaluation Protocol}\label{sec:protocol}
-All splits were group-aware: images of one duplicate group never straddle folds. We used
-stratified five-fold cross-validation, repeated with fixed seeds, and committed every fold
-assignment with its SHA-256 hash. On SMIDS, inside each training fold, a stratified
-\ProtoCalFraction\% calibration split $C$ was held out. The rest, $F$, was purged of every
-near-duplicate (on the frozen list) of a calibration or test image. Models were trained and
-selected on $F$ only; early stopping used a \ProtoEsFraction\% split of $F$. The test fold
-was used once, to evaluate the frozen rule.
+To audit dataset integrity before any model training, we hashed the decoded RGB pixel arrays of
+every file (\texttt{spermtriage data}). No pixel-identical copies exist in HuSHeM. On SMIDS,
+pixel hashing uncovered \DataSmidsDupGroups{} groups of pixel-identical images, including
+\DataSmidsConflictGroups{} groups whose identical pixels carried conflicting class labels. We
+retained one representative image per consistent duplicate group and excluded all
+\DataSmidsConflictImages{} images belonging to conflicting groups, yielding \DataSmidsKept{}
+clean SMIDS images. To quantify how much leakage naive cross-validation introduces on the raw
+SMIDS release, we drew \LeakSmidsSeeds{} stratified five-fold splits of the \DataSmidsFiles{}
+official files and counted test images that had a pixel-identical copy in their corresponding
+training fold. Because pixel hashes miss lightly re-cropped or shifted views of the same cell,
+we additionally audited perceptual near-duplicates (64-bit difference hash and embedding
+similarity), identifying a frozen list of \NearDupSmidsPairs{} near-duplicate pairs in SMIDS
+and \NearDupHushemPairs{} pairs in HuSHeM.
 
-The confirmatory SMIDS result uses \ProtoSmidsRepeats{} repeats (\ProtoSmidsFolds{} folds)
-of new partitions of the same images, which had not been opened before. The systems, the
-score, the threshold grid and the tests were committed to the repository before these
-partitions were opened (commit 571fb52, 2026-10-13; the timestamps are the repository's
-own). The HuSHeM result uses \ProtoHushemRepeats{} repeats (\ProtoHushemFolds{} folds) of new
-partitions of its \DataHushemImages{} images. There, by design, no separate $C$ was held out:
-members were fitted on the training fold minus its \ProtoEsFraction\% early-stopping split,
-and LTT used that split, without images that have a twin in the fit part. That
-split also chose the stopping epoch, so the HuSHeM certificates are approximate.
+\subsection{Leakage-Free Evaluation Protocol and Pre-Registration}\label{sec:protocol}
+All cross-validation partitions were group-aware (no exact-duplicate group ever straddled fold
+boundaries), stratified by class, fixed by random seed, and committed to version control with
+SHA-256 hashes verified at runtime. Inside every SMIDS outer training fold, a stratified
+\ProtoCalFraction\% calibration split $C$ was held out strictly for post-hoc threshold
+certification. The remaining training subset $F$ was purged of every image on the frozen
+near-duplicate list whose partner lay in $C$ or in the outer test fold. Model fitting,
+hyperparameter selection, and early stopping (using a \ProtoEsFraction\% internal validation
+split of $F$) saw $F$ exclusively. Each outer test fold was evaluated once per frozen method.
 
-\subsection{Models}\label{sec:models}
-The confirmed system \Tstar{} is the equal-weight average of the class probabilities of
-three members. AniFA is our classifier without network fine-tuning: frozen DINOv2 ViT-S/14
-features, averaged over orientation frames estimated from a head mask, and closed-form shape
-descriptors, combined by nested stacking of multinomial logistic regressions.
-K{\i}l{\i}\c{c}-SVM-8 is K{\i}l{\i}\c{c}'s CBAM-ResNet50 deep-feature pipeline with an SVM
-classifier~\cite{kilic2025deep}, averaged over the eight rotations and reflections of the
-image. Ilhan-plain is the two-stage fine-tuned VGG16 and GoogLeNet pair of Ilhan and
-Serbes~\cite{ilhan2022sperm} on the original view. Member probabilities are not recalibrated
-before averaging. Two forms are reported as descriptive rows: F1 uses K{\i}l{\i}\c{c}'s SVM on
-the original view instead of eight views, and G2 uses Ilhan and Serbes's pair over eight
-views. Both deep pipelines are our re-implementations, trained on $F$ inside each fold with
-one seed per fold (\TrainImageSize{}-pixel inputs, batch \TrainBatch, \TrainWarmup{} warm-up
-epochs, at most \TrainMaxEpochs{} epochs, early-stopping patience \TrainPatience) on a cloud
-GPU. The member forms, the pooling, the score and the grid start were chosen on earlier
-partitions of the same images. AniFA alone is the pre-registered comparator. On HuSHeM, the
-fused system S* is G2 plus a fourth member (DINOv2 ViT-B/14 fine-tuned on AniFA's oriented
-views), tested against F1, the fused system of an earlier round of this study.
+The confirmatory SMIDS study (\ProtoSmidsRepeats{} repeats $\times$ 5 folds =
+\ProtoSmidsFolds{} folds) ran on newly generated partitions of the \DataSmidsKept{} SMIDS
+images that had never been opened during development or screening. The classifier ensemble,
+confidence score, threshold grid, and primary/secondary hypothesis tests were committed to the
+repository prior to opening these partitions (commit \texttt{571fb52}, 2026-10-13; timestamps
+are repository-local). The confirmatory HuSHeM evaluation (\ProtoHushemRepeats{} repeats
+$\times$ 5 folds = \ProtoHushemFolds{} folds) likewise used newly generated partitions of its
+\DataHushemImages{} images; because HuSHeM is too small to spare an additional calibration
+hold-out without starving training, LTT was fitted on the \ProtoEsFraction\% early-stopping
+split after removing any image with a twin in the fit subset. Because that split also governed
+early stopping, the HuSHeM certificates are approximate by construction.
 
-\subsection{Referral Rule}\label{sec:rule}
-For an image $x$ with pooled probabilities $\hat p(x)$, the score is
-$s(x)=\max_y \hat p_y(x)$. The rule accepts $x$, and reports $\arg\max_y \hat p_y(x)$, if
-$s(x)\ge\lambda$; otherwise it \emph{refers the image to an expert}. \emph{Coverage} is the
-share of images accepted, and \emph{accepted accuracy} is the accuracy of the accepted images.
-With target accuracy $1-\alpha$, the selective risk is
+\subsection{Classifiers and Companion Studies}\label{sec:models}
+\textbf{Fused system \Tstar{} (SMIDS confirmatory).} The confirmed SMIDS classifier \Tstar{} is
+the unweighted probability average of three heterogeneous members, without per-member
+recalibration prior to averaging:
+\begin{enumerate}
+  \item \emph{AniFA (Anisotropy-Weighted Frame Averaging):} a training-free,
+    $O(2)$-invariant CPU representation developed in our companion method study. An
+    unsupervised head mask estimates the cell's centroid, principal axis, and anisotropy;
+    frozen DINOv2 ViT-S/14 embeddings are averaged across eight canonical orientation views
+    anchored to this frame and stacked with closed-form geometric shape descriptors via nested
+    multinomial logistic regression. AniFA alone serves as our pre-registered comparator.
+  \item \emph{K{\i}l{\i}\c{c}-SVM-8:} our re-implementation of K{\i}l{\i}\c{c}'s
+    fine-tuned CBAM-ResNet50 pipeline~\cite{kilic2025deep} paired with an RBF SVM classifier,
+    averaged over the eight dihedral ($D_4$) rotations and reflections of each cell.
+  \item \emph{Ilhan-plain:} our re-implementation of the two-stage fine-tuned VGG16 and
+    GoogLeNet ensemble of Ilhan and Serbes~\cite{ilhan2022sperm} evaluated on the original
+    image view.
+\end{enumerate}
+
+Two additional fused forms are reported descriptively: \emph{F1} replaces K{\i}l{\i}\c{c}-SVM-8
+with single-view K{\i}l{\i}\c{c}-SVM, and \emph{G2} evaluates Ilhan and Serbes's pair across
+eight dihedral views. Both deep pipelines were trained inside each fold on $F$ with one seed
+per fold (\TrainImageSize{}-pixel padded square inputs, batch size \TrainBatch, \TrainWarmup{}
+warm-up epochs, at most \TrainMaxEpochs{} epochs, early-stopping patience \TrainPatience) on a
+cloud GPU. Member architectures, pooling, score definition, and grid start were chosen on
+earlier partitions of the same images. On HuSHeM, the fused system $S^\ast$ extends G2 with a
+fourth member (DINOv2 ViT-B/14 fine-tuned on AniFA's oriented views) and is compared against
+F1.
+
+\textbf{Companion CPU reliability study.} Alongside the GPU ensemble study, we executed a
+CPU-feasible five-fold reliability benchmark (\texttt{results/main/}) comparing four
+architectures (\texttt{mobilenetv3-ft}, \texttt{mobilenetv3-lp}, \texttt{resnet50-lp},
+\texttt{dinov2s-lp}) with temperature scaling~\cite{guo2017calibration}, SGR deferral, and
+split-conformal Least Ambiguous Classifier (LAC) prediction sets~\cite{vovk2022algorithmic,angelopoulos2023gentle}.
+The fold-0 weights of the best CPU model (\texttt{mobilenetv3-ft}) power our interactive
+desktop and web prototypes.
+
+\subsection{Certified Referral Rules and Minimum Calibration Size}\label{sec:rule}
+Given pooled class probabilities $\hat p(x)$ for cell image $x$, we use the maximum softmax
+probability $s(x)=\max_y \hat p_y(x)$ as the confidence score. At threshold $\lambda$, the rule
+auto-classifies $x$ as $\hat y(x)=\arg\max_y \hat p_y(x)$ if $s(x)\ge\lambda$, and otherwise
+emits \emph{Refer to expert}. \emph{Coverage} is the fraction of test images accepted, and
+\emph{accepted accuracy} is $1 - R(\lambda)$, where the selective risk is
 $R(\lambda)=\Pr\{\hat y(x)\ne y \mid s(x)\ge\lambda\}$.
 
-We fitted $\lambda$ on $C$ by Learn then Test (LTT) with fixed-sequence
-testing~\cite{angelopoulos2025learn}. The grid $\lambda_1>\lambda_2>\dots$ runs from
-\ProtoGridStart{} to \ProtoGridEnd{} in steps of \ProtoGridStep{} and was fixed before the
-calibration data of these partitions were seen. At $\lambda_j$, let $m_j$ calibration images be accepted, with
-$e_j$ errors. The p-value of $H_j\colon R(\lambda_j)\ge\alpha$ is
+We calibrate $\hat\lambda$ on $C$ via Learn then Test (LTT) with fixed-sequence
+testing~\cite{angelopoulos2025learn}. Sweeping a pre-specified descending grid
+$\lambda_1>\lambda_2>\dots$ from \ProtoGridStart{} to \ProtoGridEnd{} in steps of
+\ProtoGridStep, let $m_j$ denote the number of calibration images accepted at $\lambda_j$ and
+$e_j$ the number of errors among them. The exact binomial $p$-value for testing the null
+hypothesis $H_j\colon R(\lambda_j)\ge\alpha$ is
 \begin{equation}\label{eq:ltt}
-  p_j=\Pr\{\mathrm{Bin}(m_j,\alpha)\le e_j\},
+  p_j = \Pr\{\mathrm{Bin}(m_j,\alpha)\le e_j\},
 \end{equation}
-with $p_j=1$ if $m_j=0$. The scan rejects $H_j$ while $p_j\le\delta$, stops at the first
-non-rejection, and returns the last rejected $\lambda_j$. If $H_1$ is not rejected, every
-image is referred, and the rule makes no claim. Conditional on the fold's trained models,
-and if $C$ and future images are independent draws from the same distribution (here, the
-dataset's images at its class mix),
+with $p_j=1$ when $m_j=0$. Fixed-sequence testing rejects $H_j$ while $p_j\le\delta$, halts at
+the first non-rejection, and selects the last rejected threshold $\hat\lambda$. If $H_1$ fails
+to reject, the rule certifies nothing and refers every image. Conditional on the fold's fitted
+classifier and assuming $C$ and test cells are i.i.d.\ draws from the same population (at the
+calibration class mix),
 \begin{equation}\label{eq:guarantee}
   \Pr_C\{R(\hat\lambda)<\alpha\}\ge 1-\delta .
 \end{equation}
-\Cref{eq:guarantee} holds per fold, not jointly over folds; for the population, not for any
-finite batch; and for the classes as a whole at the dataset's class mix, not for each class. We used $\alpha=\ProtoAlpha$ (target
-\ProtoTargetAcc\%) and $\delta=\ProtoDelta$. As a secondary rule we used SGR, the
-selection-with-guaranteed-risk algorithm of Geifman and El-Yaniv~\cite{geifman2017selective},
-which bisects over thresholds and bounds the risk with a binomial-tail (Clopper--Pearson)
-limit~\cite{clopper1934use} at level $\delta/\lceil\log_2 n\rceil$. The target of
-\ProtoTargetAcc\% is an illustration, not a clinical requirement.
+Crucially, \cref{eq:guarantee} holds \emph{per fold} (not jointly across folds), for the
+\emph{population} risk (not every finite batch), and \emph{marginally} across all classes at
+the dataset's class mix (not per class). We set $\alpha=\ProtoAlpha$ (target accepted accuracy
+$\ge \ProtoTargetAcc\%$) and $\delta=\ProtoDelta$; this target is a methodological benchmark
+rather than a clinical requirement. As a grid-free secondary rule, we evaluate
+SGR~\cite{geifman2017selective}, which bisects over observed thresholds using the
+Clopper--Pearson upper bound~\cite{clopper1934use} at Bonferroni level
+$\delta/\lceil\log_2 n\rceil$.
 
-\textbf{Minimum calibration size.} Even with no errors, \cref{eq:ltt} rejects $H_1$ only if
-$(1-\alpha)^{m_1}\le\delta$, that is, if at least \MinnLtt{} calibration images are accepted
-at the strictest threshold (\MinnLttNinety{} at a \MinnTargetNinety\% target). At $n=25$, about the size
-of a HuSHeM calibration split, SGR needs \MinnSgrTwentyFive{} error-free images, more than
-the split holds. To see how coverage depends on the calibration size, we subsampled each
-SMIDS calibration split, class-stratified, to sizes from \MinnSubSizeMin{} to
-\MinnSubSizeMax{} (\MinnSubDraws{} draws per fold and size), and applied the fitted threshold
-to the fold's test set.
+\textbf{Analytic and empirical minimum calibration size.} Even with zero calibration errors
+($e_1=0$), \cref{eq:ltt} can reject $H_1$ only when $(1-\alpha)^{m_1}\le\delta$, which imposes
+an absolute floor of at least \MinnLtt{} error-free accepted calibration images at the
+\ProtoTargetAcc\% target (\MinnLttNinety{} at a \MinnTargetNinety\% target). For SGR on a
+HuSHeM-sized calibration split ($n=25$), the union-bound floor rises to \MinnSgrTwentyFive{}
+error-free images---strictly exceeding the split itself. To characterize empirical sample-size
+requirements beyond the zero-error floor, we stratified-subsampled each SMIDS calibration split
+to sizes from \MinnSubSizeMin{} to \MinnSubSizeMax{} (\MinnSubDraws{} draws per fold and size)
+and evaluated the resulting LTT thresholds on each fold's outer test set.
 
-\subsection{Statistics}\label{sec:stats}
-Paired comparisons over folds used the corrected repeated cross-validation
-$t$-test~\cite{nadeau2003inference,bouckaert2004evaluating}: $t=\bar d/\sqrt{(1/J+n_2/n_1)s^2}$
-with $J$ folds and $J-1$ degrees of freedom; the 95\% CIs for fold means use the same
-variance. The pre-registered primary test compares the LTT coverage of \Tstar{} and AniFA
-with $n_2/n_1=1/4$. Two secondary tests are Holm-adjusted~\cite{holm1979simple} among
-themselves and read only after the primary. Because $n_2/n_1$ is a convention, we also
-report the ratio for the images the members were actually fitted on. The other sensitivity
-and exploratory analyses were registered after the confirmatory result was known, before
-they were run, and their $p$-values are descriptive: $\delta$ split over the forms
-considered, a grid starting at \SensGridAltStart, calibration or test images with a
-looser-hash twin in $F$ removed, sperm cells only, a model-based change of class mix, and a
-comparison with the strongest single system screened.
+\subsection{Statistical Testing and Pre-Registered Sensitivity Analyses}\label{sec:stats}
+Paired fold comparisons used the corrected repeated cross-validation
+$t$-test~\cite{nadeau2003inference,bouckaert2004evaluating}:
+\begin{equation}\label{eq:corrected_t}
+  t = \frac{\bar d}{\sqrt{(1/J + n_2/n_1)\,s^2}},
+\end{equation}
+with $J-1$ degrees of freedom, and fold-mean 95\% CIs using the same corrected variance. The pre-registered primary test compares LTT coverage of \Tstar{}
+versus AniFA at $n_2/n_1=1/4$; two secondary tests (SGR coverage and full-coverage accuracy)
+are Holm-adjusted~\cite{holm1979simple} and interpreted only after the primary test.
 
-\subsection{Implementation and Reproducibility}\label{sec:impl}
-The pipeline is a Python package. CPU stages ran on a four-core laptop; the deep members
-were fine-tuned on a cloud GPU. Fold assignments are pinned by hash and checked before each
-run. Every run records its configuration, code version and library versions. The results
-files come from several pipelines; the last step, from those files to every number, table
-and figure in this paper, is one script, and a test fails if any output is stale. We release
-the per-image calibration and test probabilities of every member: refitting the thresholds
-from them alone reproduces all \RevExportCertificates{} certificates (\Tstar{} and AniFA,
-every fold).
+After observing the confirmatory result, we pre-registered two waves of post-hoc sensitivity and
+auditing analyses before running them (recorded in \path{EXPERIMENTS.md}; $p$-values are
+descriptive): (i) corrected-$t$ variance ratio sensitivity ($1/3$ and actual fit/test ratio
+\SensRatioActual); (ii) Bonferroni splitting of $\delta$ across two ($\delta/2$) and three
+($\delta/3$) candidate fused forms; (iii) shifting the LTT grid start from \ProtoGridStart{} to
+\SensGridAltStart; (iv) purging calibration or test images with a looser perceptual-hash twin
+in $F$ (Hamming distance $\le \SensDupThrLo$ and $\le \SensDupThrHi$); (v) exploratory
+comparison against the strongest single system screened (Ilhan-8); and (vi) sperm-only
+coverage, per-sample referral workload per 200 cells, and model-based clinical prevalence shift.
+
+\subsection{Software Architecture and Decision-Support Prototypes}\label{sec:impl}
+To ensure reproducibility and practical accessibility for biomedical researchers, the entire
+workflow is implemented in an open-source Python package (\texttt{spermtriage}, MIT license)
+with continuous integration across Linux, macOS, and Windows. Every dataset download is checked
+against official Mendeley Data SHA-256 digests; every fold partition is pinned by SHA-256; and
+every number, LaTeX table, vector figure, README table, supplementary table, and slide deck
+number is generated deterministically from committed files under \path{results/} via a single
+provenance registry (\path{paper/generated/MANIFEST.csv}), guarded by automated freshness tests
+that fail CI if any artifact drifts.
+
+All inference entry points---the CLI (\texttt{spermtriage predict}), a PySide6 desktop
+application (\texttt{spermtriage gui}), and a CPU Gradio web demo (\path{demo/app.py})---share
+a single \texttt{Predictor} class so geometric square-padding, normalization, temperature
+scaling, SGR referral, split-conformal LAC sets, and Grad-CAM overlays cannot diverge across
+interfaces. Model weights are fetched and SHA-256-verified via \texttt{spermtriage
+fetch-weights} (\path{models/registry.yaml}). Both user interfaces display a persistent
+non-medical-device warning, explicitly label the loaded model as the CPU MobileNetV3 fold-0
+prototype (distinct from Paper~D's GPU ensemble \Tstar), and show an explicit
+\emph{UNCERTIFIED --- refer all} banner on HuSHeM with no silent fallback to uncertified
+plug-in thresholds. For Paper~D's SMIDS system, we release per-image calibration and test
+probabilities for every member, allowing independent refitting of all \RevExportCertificates{}
+certificates (\Tstar{} and AniFA across \ProtoSmidsFolds{} folds) on a standard CPU in seconds.

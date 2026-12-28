@@ -1,43 +1,97 @@
 \section{Introduction}\label{sec:intro}
 
-Sperm morphology is assessed as part of the standard semen examination described in the WHO
-laboratory manual~\cite{who2021laboratory,bjorndahl2022sixth}. Trained staff assess the
-cells under a microscope, and the result varies between observers and
-laboratories~\cite{barroso1999intra,ombelet1998multicenter}. Public
-benchmarks such as HuSHeM~\cite{shaker2017dictionary} and SMIDS~\cite{ilhan2020fully} have
-supported a series of deep learning methods with high reported
+Sperm morphology is a core component of the standard semen examination defined in the World
+Health Organization (WHO) laboratory manual~\cite{who2021laboratory,bjorndahl2022sixth}. In
+routine andrology laboratories, trained personnel inspect stained cells under optical
+microscopy and classify each spermatozoon against strict morphological criteria. Manual
+assessment is time-consuming and exhibits substantial intra- and inter-observer variability
+across technicians and laboratories~\cite{barroso1999intra,ombelet1998multicenter}. To reduce
+subjectivity and throughput bottlenecks, public single-cell benchmarks such as the Human Sperm
+Head Morphology dataset (HuSHeM)~\cite{shaker2017dictionary} and the Sperm Morphology Image
+Data Set (SMIDS)~\cite{ilhan2020fully} have catalyzed a large body of deep learning classifiers
+reporting high headline
 accuracies~\cite{riordon2019deep,yuzkat2021multi,ilhan2022sperm,spencer2022ensembled,mahali2023dual,aktas2025unveiling,kilic2025deep}.
 
-A laboratory reports the share of normal forms in a sample, counted over many
-cells~\cite{who2021laboratory}. A classifier contributes to that count one cell at a time,
-and its accuracy describes it only on average. One way to combine the two is a rule that says
-which cell-level predictions to accept and which to \emph{refer to an expert}, with a stated
-bound on the error of what it accepts. Selective prediction provides such
-rules~\cite{chow1970optimum,geifman2017selective}, and Learn then Test~\cite{angelopoulos2025learn}
-gives them a finite-sample, distribution-free guarantee. As far as our search found, these
-tools have not been applied to sperm morphology, and it is not known what they deliver on
-benchmarks of this size.
+However, reporting overall accuracy alone does not answer the operational question a laboratory
+faces for an individual cell: \emph{can this specific prediction be auto-classified safely, or
+should the cell be referred to a human expert for manual review?} A laboratory reports the
+percentage of morphologically normal forms across a multi-cell sample~\cite{who2021laboratory},
+and an automated classifier contributes to that count one cell at a time. When an uncalibrated
+classifier forces a prediction on ambiguous, cluttered, or borderline patches, hidden errors
+silently corrupt downstream counts. Worse, uncertified ``plug-in'' confidence thresholds chosen
+naively on validation splits frequently overfit and fail to meet their intended accuracy target
+on unseen test folds.
 
-We answer four research questions. \textbf{RQ1}: how sound are the benchmarks, and do
-published pipelines hold up under a nested, group-aware protocol? \textbf{RQ2}: what share of
-SMIDS images can a certified rule auto-classify at a target accuracy? \textbf{RQ3}: how many
-calibration images does certification need, and why does HuSHeM fall short? \textbf{RQ4}: does
-the guarantee hold for each class? Our contributions are:
+Selective prediction~\cite{chow1970optimum,geifman2017selective} and distribution-free risk
+control---specifically Learn then Test (LTT)~\cite{angelopoulos2025learn}---offer a principled
+alternative: calibrate a deferral threshold on a held-out calibration split so that the
+error rate among \emph{auto-classified} predictions is statistically guaranteed to remain below
+a user-specified risk level $\alpha$ with probability at least $1-\delta$. Crucially, such a
+certificate is a finite-sample \emph{statistical} guarantee conditional on exchangeability with
+the calibration data, not a regulatory or clinical clearance. Moreover, to our knowledge, these
+finite-sample risk-control methods have not previously been evaluated rigorously on public
+sperm morphology benchmarks, nor have their sample-size limits, sensitivity to protocol choices,
+and per-class failure modes been quantified in this domain.
+
+A second, prerequisite gap concerns benchmark integrity. Reliable risk control is impossible if
+near-identical or pixel-identical cells leak between training, calibration, and test folds.
+Recent cross-disciplinary audits have shown that duplicate leakage and non-nested model
+selection routinely inflate reported accuracies in machine-learning-based
+science~\cite{kaufman2012leakage,kapoor2023leakage}. Before any deferral certificate can be
+trusted on HuSHeM or SMIDS, the datasets themselves and the protocols used to benchmark them
+must be audited systematically.
+
+In this study, we address four research questions:
 \begin{itemize}
-  \item a certified referral rule for sperm morphology, pre-registered and evaluated once
-  on new partitions of the SMIDS images: \CertTstarLttCovMean\% of images auto-classified,
-  with a threshold nominally certified for a \ProtoTargetAcc\% target in each of the
-  \ProtoSmidsFolds{} folds (\SensDeltaThirdCov\% when $\delta$ is split over the fused forms
-  considered), and its sensitivity to the choices behind it, including the threshold grid
-  (\cref{sec:rq2}, \cref{tab:certified,tab:sensitivity});
-  \item a quantified limit: certification needs at least \MinnLtt{} error-free accepted
-  calibration images, which explains why no HuSHeM fold can be certified
-  (\cref{sec:rq3}, \cref{fig:minn});
-  \item a benchmark audit: pixel-identical duplicates and near-duplicates in SMIDS, the
-  leakage they cause under a naive split, and the replication of two published pipelines
-  under our protocol (\cref{sec:rq1}, \cref{tab:replication});
-  \item a per-class analysis showing where the marginal guarantee fails, and what it implies
-  for the sperm cells a laboratory counts (\cref{sec:rq4}, \cref{fig:perclass}).
+  \item \textbf{RQ1 (Benchmark integrity and replication):} How much exact and near-duplicate
+    leakage is present in HuSHeM and SMIDS, and how do published pipelines behave when
+    re-implemented under a nested, group-aware protocol?
+  \item \textbf{RQ2 (Certified expert referral on SMIDS):} What fraction of SMIDS images can a
+    pre-registered Learn-then-Test referral rule auto-classify at a nominal $\ge \ProtoTargetAcc\%$
+    accepted-accuracy target ($\alpha = \delta = \ProtoDelta$), and how sensitive is that
+    coverage to multiplicity adjustments, threshold-grid design, and statistical-test
+    conventions?
+  \item \textbf{RQ3 (Minimum calibration size and HuSHeM limits):} How many calibration images
+    does finite-sample certification mathematically and empirically require, and why can no
+    HuSHeM fold be certified?
+  \item \textbf{RQ4 (Per-class and sample-level validity):} Does a population-level certificate
+    protect every morphology class---particularly the \emph{Abnormal} class---and what happens
+    under realistic clinical prevalence shifts?
 \end{itemize}
-The system is intended as research decision support. It is not a diagnostic device and has
-not been validated clinically.
+
+Our work makes five contributions tailored to biomedical computing methodology and reproducible
+software:
+\begin{enumerate}
+  \item \textbf{Pre-registered certified referral on SMIDS:} On fresh held-out SMIDS
+    partitions, a fused classifier \Tstar{} with Learn-then-Test auto-classified
+    \meansd{\CertTstarLttCovMean}{\CertTstarLttCovSd}\% of images across all \ProtoSmidsFolds{}
+    folds (\CertTstarLttFoldsEmpty{} empty folds) at \CertTstarLttAccPooled\% pooled accepted
+    accuracy, accompanied by a full sensitivity analysis covering multiplicity splits
+    (\SensDeltaThirdCov\% at $\delta/3$), grid start (\SensGridTstarCov\% from
+    \SensGridAltStart), and looser near-duplicate purging (\cref{sec:rq2},
+    \cref{tab:certified,tab:sensitivity}).
+  \item \textbf{Quantified finite-sample calibration floor:} Both exact binomial arithmetic
+    (\MinnLtt{} error-free accepted calibration images for LTT; \MinnSgrThirtyFive--\MinnSgrFiveEighty{}
+    for SGR) and empirical SMIDS subsampling explain why HuSHeM (\MinnHushemNcalLo--\MinnHushemNcalHi{}
+    calibration cells per fold) certifies \HushemSstarLttCov\% across all \ProtoHushemFolds{}
+    folds (\cref{sec:rq3}, \cref{fig:minn}).
+  \item \textbf{Benchmark integrity audit and nested replication:} We document
+    \DataSmidsDupGroups{} pixel-identical duplicate groups in SMIDS
+    (\DataSmidsConflictGroups{} with conflicting labels), quantify naive-split leakage at
+    \meansd{\LeakSmidsMeanPerFold}{\LeakSmidsSdPerFold} test images per fold across
+    \LeakSmidsSeeds{} simulations, and re-evaluate two published pipelines under nested,
+    group-aware cross-validation (\cref{sec:rq1}, \cref{tab:replication}).
+  \item \textbf{Per-class and prevalence-shift failure audit:} We show that accepted
+    \emph{Abnormal} accuracy (\CertAbnormalAccMean\%) falls below the marginal target, that
+    exploratory class-conditional certification collapses (\CcAbnormalCov\% on predicted
+    Abnormal), and that clinical prevalence shifts bias hybrid normal-form counts
+    (\cref{sec:rq4}, \cref{fig:perclass}).
+  \item \textbf{Reproducible open-source software and prototypes:} We release the
+    \texttt{spermtriage} Python package, SHA-256-pinned number/figure generators, per-image
+    member probabilities refitting all \RevExportCertificates{} certificates on CPU, a hardened
+    PySide6 desktop prototype, and a CPU Gradio web demo alongside a companion CPU reliability
+    study (\cref{sec:impl,sec:main_study}).
+\end{enumerate}
+
+Throughout this work, SpermTriage is framed strictly as \emph{research decision support}. It is
+not a medical or diagnostic device and has not undergone clinical validation.
