@@ -1,76 +1,80 @@
-"""Calibrated class probability bar chart widget with conformal-set indicators."""
+"""Calibrated class probabilities, highest first, with the plausible-class set marked."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QVBoxLayout, QWidget
+from typing import Any
+
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QPainter, QPaintEvent
+from PySide6.QtWidgets import QSizePolicy, QWidget
+
+from spermtriage.app.theme import load_theme_tokens, sized, tabular
+
+_ROW = 36
 
 
 class ProbabilityBarsWidget(QWidget):
-    """Displays sorted calibrated probabilities with visual progress bars & LAC set tags."""
+    def __init__(self) -> None:
+        super().__init__()
+        self._rows: list[tuple[str, float, bool]] = []
+        self._tokens: dict[str, Any] = load_theme_tokens()
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setFixedHeight(_ROW)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self._layout = QVBoxLayout(self)
-        self._layout.setContentsMargins(0, 0, 0, 0)
-        self._layout.setSpacing(6)
-        self._placeholder = QLabel("No prediction selected")
-        self._placeholder.setStyleSheet("color: #6B7280; font-size: 12px;")
-        self._layout.addWidget(self._placeholder)
-
-    def _clear(self) -> None:
-        while self._layout.count():
-            item = self._layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-
-    def set_probabilities(
-        self,
-        probabilities: dict[str, float],
-        prediction_set: list[str],
-        auto_accepted: bool = False,
-    ) -> None:
-        self._clear()
-        if not probabilities:
-            lbl = QLabel("—")
-            self._layout.addWidget(lbl)
-            return
-
-        pset = set(prediction_set)
+    def set_probabilities(self, probabilities: dict[str, float], prediction_set: list[str]) -> None:
         ordered = sorted(probabilities.items(), key=lambda kv: -kv[1])
-        for idx, (cls, prob) in enumerate(ordered):
-            row_w = QWidget()
-            row_l = QVBoxLayout(row_w)
-            row_l.setContentsMargins(0, 0, 0, 0)
-            row_l.setSpacing(2)
-
-            top = QHBoxLayout()
-            top.setContentsMargins(0, 0, 0, 0)
-            name_txt = f"<b>{cls}</b>" if idx == 0 else cls
-            if cls in pset:
-                name_txt += "  <span style='color:#1E40AF;font-size:10px;'>[In 90% LAC]</span>"
-            name_lbl = QLabel(name_txt)
-            name_lbl.setTextFormat(Qt.TextFormat.RichText)
-            pct_lbl = QLabel(f"{100.0 * prob:.1f}%")
-            pct_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            pct_lbl.setStyleSheet("font-family: 'JetBrains Mono', monospace; font-weight: 600;")
-            top.addWidget(name_lbl, 1)
-            top.addWidget(pct_lbl)
-            row_l.addLayout(top)
-
-            bar = QProgressBar()
-            bar.setRange(0, 1000)
-            bar.setValue(round(max(0.0, min(1.0, prob)) * 1000))
-            bar.setTextVisible(False)
-            bar.setFixedHeight(6)
-            chunk_color = (
-                "#15803D"
-                if (idx == 0 and auto_accepted)
-                else ("#1E40AF" if idx == 0 else "#9CA3AF")
+        self._rows = [(name, p, name in prediction_set) for name, p in ordered]
+        self.setFixedHeight(_ROW * max(1, len(self._rows)))
+        self.setAccessibleName(
+            "Class probabilities: "
+            + "; ".join(
+                f"{n} {100 * p:.1f}%" + (" (plausible)" if s else "") for n, p, s in self._rows
             )
-            bar.setStyleSheet(
-                f"QProgressBar {{ border: none; border-radius: 3px; background: #E5E9F0; }}"
-                f"QProgressBar::chunk {{ background: {chunk_color}; border-radius: 3px; }}"
-            )
-            row_l.addWidget(bar)
-            self._layout.addWidget(row_w)
+        )
+        self.update()
+
+    def apply_theme(self, tokens: dict[str, Any]) -> None:
+        self._tokens = tokens
+        self.update()
+
+    def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802
+        t = self._tokens
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        w = float(self.width())
+        base = sized(self.font(), 12)
+        left = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        right = int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        if not self._rows:
+            p.setFont(base)
+            p.setPen(QColor(t["text"]["muted"]))
+            p.drawText(QRectF(0, 0, w, _ROW), left, "No probabilities for this image")
+        for i, (name, prob, plausible) in enumerate(self._rows):
+            y = i * _ROW
+            font = QFont(base)
+            font.setWeight(QFont.Weight.DemiBold if i == 0 else QFont.Weight.Normal)
+            p.setFont(font)
+            p.setPen(QColor(t["text"]["primary"]))
+            p.drawText(QRectF(0, y, w, 22), left, name)
+            x = p.fontMetrics().horizontalAdvance(name) + 8
+            p.setFont(tabular(base, 12, font.weight()))
+            p.drawText(QRectF(0, y, w, 22), right, f"{100 * prob:.1f}%")
+            if plausible:
+                tag = QFont(base)
+                tag.setPixelSize(11)
+                p.setFont(tag)
+                tw = p.fontMetrics().horizontalAdvance("Plausible") + 12
+                box = QRectF(x, y + 3, tw, 16)
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QColor(t["surface"]["track"]))
+                p.drawRoundedRect(box, 8, 8)
+                p.setPen(QColor(t["text"]["secondary"]))
+                p.drawText(box, int(Qt.AlignmentFlag.AlignCenter), "Plausible")
+            bar = QRectF(0, y + 23, w, 4)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(t["surface"]["track"]))
+            p.drawRoundedRect(bar, 2, 2)
+            bar.setWidth(max(4.0, w * max(0.0, min(1.0, prob))))
+            p.setBrush(QColor(t["text"]["primary"] if i == 0 else t["border"]["strong"]))
+            p.drawRoundedRect(bar, 2, 2)
+        p.end()

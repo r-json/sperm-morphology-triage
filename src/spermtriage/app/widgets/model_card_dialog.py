@@ -5,17 +5,22 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QTextBrowser, QVBoxLayout, QWidget
 
+from spermtriage.app.theme import load_theme_tokens
 from spermtriage.inference.model_registry import RegisteredModel
 
 
 class ModelCardDialog(QDialog):
     """Displays verified registry metadata, CV metrics, and Demo vs. Paper D scope."""
 
-    def __init__(self, model: RegisteredModel, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, model: RegisteredModel, *, dark: bool = False, parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent)
         self.setWindowTitle(f"Model Card — {model.id}")
         self.resize(620, 520)
 
+        tokens = load_theme_tokens(dark)
+        refer, surface = tokens["status"]["refer"], tokens["surface"]
         pol = model.selective
         thr_str = (
             f"Certified {pol.method.upper()} ≥ {pol.threshold:.3f} "
@@ -31,10 +36,10 @@ class ModelCardDialog(QDialog):
 
         html = f"""
         <h3>{model.dataset.upper()} — {model.backbone} ({model.mode}) v{model.version}</h3>
-        <p style="background:#FEF3E2;color:#924D00;padding:8px;border:1px solid #E8BE7D;">
+        <p style="background:{refer["bg"]};color:{refer["fg"]};">
           <b>Intended Use:</b> {model.intended_use}
         </p>
-        <p style="background:#EBF2FE;color:#1E40AF;padding:8px;border:1px solid #BFDBFE;">
+        <p style="background:{surface["subtle"]};">
           <b>Demo Scope vs. Paper D:</b> Ships CPU-feasible <code>MobileNetV3-Large</code> fold-0
           weights from <code>models/registry.yaml</code> — NOT the multi-member GPU ensemble
           <code>T*</code> evaluated in Paper D.

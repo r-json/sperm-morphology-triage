@@ -1,188 +1,223 @@
-"""Darkroom optical specimen & Grad-CAM inspector with live opacity & split compare."""
+"""Cell image viewer: original, Grad-CAM overlay or side-by-side, with zoom and pan."""
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import (
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QPushButton,
-    QSlider,
-    QVBoxLayout,
-    QWidget,
+from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtGui import (
+    QColor,
+    QImage,
+    QMouseEvent,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPixmap,
+    QWheelEvent,
 )
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSlider, QVBoxLayout, QWidget
+
+from spermtriage.app.widgets.controls import SegmentedControl
 
 
-def to_pixmap(rgb: np.ndarray, size: int = 360) -> QPixmap:
+def to_pixmap(rgb: np.ndarray) -> QPixmap:
     rgb = np.ascontiguousarray(rgb.astype(np.uint8))
     h, w, _ = rgb.shape
-    img = QImage(rgb.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
-    return QPixmap.fromImage(img).scaled(
-        size, size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
-    )
+    return QPixmap.fromImage(QImage(rgb.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy())
+
+
+class ImageCanvas(QWidget):
+    """Light-table stage that fits the image to the space; wheel zooms, drag pans."""
+
+    zoom_changed = Signal(str)  # "fit" or a percentage such as "150%"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("canvas")
+        self.setMinimumSize(300, 200)
+        self.setMouseTracking(False)
+        self.pixmap: QPixmap | None = None
+        self.message = ""
+        self.scale: float | None = None  # None: fit to the stage
+        self._offset = QPointF()
+        self._grab: QPointF | None = None
+        self._stage, self._text = QColor("#E9E9EF"), QColor("#54545F")
+
+    def set_stage(self, color: str, text: str) -> None:
+        self._stage, self._text = QColor(color), QColor(text)
+        self.update()
+
+    def stage_rgb(self) -> tuple[int, int, int]:
+        return self._stage.red(), self._stage.green(), self._stage.blue()
+
+    def set_pixmap(self, pixmap: QPixmap | None, message: str = "") -> None:
+        self.pixmap, self.message = pixmap, message
+        self.update()
+
+    def fit_scale(self) -> float:
+        if self.pixmap is None:
+            return 1.0
+        return min(
+            (self.width() - 48) / self.pixmap.width(), (self.height() - 40) / self.pixmap.height()
+        )
+
+    def set_scale(self, scale: float | None) -> None:
+        self.scale = None if scale is None else max(0.25, min(16.0, scale))
+        self._offset = QPointF()
+        self.zoom_changed.emit("fit" if self.scale is None else f"{100 * self.scale:.0f}%")
+        self.update()
+
+    def wheelEvent(self, event: QWheelEvent) -> None:  # noqa: N802
+        if self.pixmap is not None and event.angleDelta().y():
+            now = self.scale if self.scale is not None else self.fit_scale()
+            offset = self._offset
+            self.set_scale(now * (1.15 if event.angleDelta().y() > 0 else 1 / 1.15))
+            self._offset = offset
+            event.accept()
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        if self.scale is not None:
+            self._grab = event.position() - self._offset
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        if self._grab is not None:
+            self._offset = event.position() - self._grab
+            self.update()
+
+    def mouseReleaseEvent(self, _event: QMouseEvent) -> None:  # noqa: N802
+        self._grab = None
+        self.unsetCursor()
+
+    def mouseDoubleClickEvent(self, _event: QMouseEvent) -> None:  # noqa: N802
+        self.set_scale(None)
+
+    def paintEvent(self, _event: QPaintEvent) -> None:  # noqa: N802
+        p = QPainter(self)
+        p.fillRect(self.rect(), self._stage)
+        if self.pixmap is None:
+            p.setPen(self._text)
+            p.drawText(self.rect(), int(Qt.AlignmentFlag.AlignCenter), self.message)
+        else:
+            k = self.scale if self.scale is not None else self.fit_scale()
+            w, h = self.pixmap.width() * k, self.pixmap.height() * k
+            x = (self.width() - w) / 2 + self._offset.x()
+            y = (self.height() - h) / 2 + self._offset.y()
+            p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+            frame = QRectF(x, y, w, h)
+            clip = QPainterPath()
+            clip.addRoundedRect(frame, 6, 6)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setClipPath(clip)
+            p.drawPixmap(frame, self.pixmap, QRectF(self.pixmap.rect()))
+        p.end()
 
 
 class SpecimenInspectorWidget(QWidget):
-    """Darkroom-framed microscopy inspector supporting Original, Overlay, and Split Compare."""
-
     mode_changed = Signal(str)  # "original" | "overlay" | "split"
-    opacity_changed = Signal(float)  # 0.0 .. 1.0
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self._mode = "original"
-        self._opacity = 0.45
-        self._zoom_px = 360
-        self._base_rgb: np.ndarray | None = None
+    def __init__(self) -> None:
+        super().__init__()
+        self.mode = "original"
+        self.opacity = 0.45
+        self.message = "Select a cell to see it here"
+        self._base: np.ndarray | None = None
         self._cam: np.ndarray | None = None
 
-        # Top toolbar
-        bar = QHBoxLayout()
-        bar.setContentsMargins(0, 0, 0, 0)
-        bar.setSpacing(6)
-
-        self.btn_orig = QPushButton("Original")
-        self.btn_overlay = QPushButton("Grad-CAM")
-        self.btn_split = QPushButton("Split Compare")
-        for btn, key in (
-            (self.btn_orig, "original"),
-            (self.btn_overlay, "overlay"),
-            (self.btn_split, "split"),
-        ):
-            btn.setCheckable(True)
-            btn.clicked.connect(lambda _c, k=key: self.set_mode(k))
-            bar.addWidget(btn)
-        self.btn_orig.setChecked(True)
-
-        bar.addStretch(1)
-
-        self.opacity_lbl = QLabel("Opacity 45%")
+        self.modes = SegmentedControl(
+            [("original", "Original"), ("overlay", "Grad-CAM"), ("split", "Compare")], "View"
+        )
+        self.modes.set_current("original")
+        self.modes.changed.connect(self.set_mode)
+        self.opacity_label = QLabel("Strength 45%")
+        self.opacity_label.setObjectName("caption")
         self.opacity_slider = QSlider(Qt.Orientation.Horizontal)
+        self.opacity_slider.setAccessibleName("Grad-CAM overlay strength")
         self.opacity_slider.setRange(0, 100)
         self.opacity_slider.setValue(45)
-        self.opacity_slider.setFixedWidth(100)
-        self.opacity_slider.valueChanged.connect(self._on_slider)
-        bar.addWidget(self.opacity_lbl)
-        bar.addWidget(self.opacity_slider)
+        self.opacity_slider.setFixedWidth(90)
+        self.opacity_slider.valueChanged.connect(self._on_opacity)
+        self.zooms = SegmentedControl([("fit", "Fit"), ("100%", "1×"), ("200%", "2×")], "Zoom")
+        self.zooms.set_current("fit")
 
-        self.zoom_btns: dict[int, QPushButton] = {}
-        for label, px in (("Fit", 360), ("1×", 224), ("2×", 448)):
-            zb = QPushButton(label)
-            zb.setCheckable(True)
-            zb.setFixedWidth(38)
-            zb.clicked.connect(lambda _c, sz=px: self._set_zoom(sz))
-            self.zoom_btns[px] = zb
-            bar.addWidget(zb)
-        self.zoom_btns[360].setChecked(True)
-
-        # Darkroom matte stage frame
-        stage = QFrame()
-        stage.setStyleSheet(
-            "QFrame { background-color: #111418; border: 1px solid #2A313C; border-radius: 8px; }"
+        self.canvas = ImageCanvas()
+        self.zooms.changed.connect(
+            lambda key: self.canvas.set_scale({"fit": None, "100%": 1.0, "200%": 2.0}[key])
         )
-        stage_layout = QVBoxLayout(stage)
-        stage_layout.setContentsMargins(14, 10, 14, 12)
-        stage_layout.setSpacing(6)
-
-        self.meta_lbl = QLabel("Optical Specimen Stage · 224×224 px")
-        self.meta_lbl.setStyleSheet("color: #9CA3AF; font-size: 11px; border: none;")
-        stage_layout.addWidget(self.meta_lbl)
-
-        self.image_label = QLabel("Open a microscopy cell image or folder to begin")
-        self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.image_label.setMinimumSize(340, 340)
-        self.image_label.setStyleSheet("color: #9CA3AF; border: none; background: transparent;")
-        stage_layout.addWidget(self.image_label, 1)
-
-        caption = QLabel(
-            "Grad-CAM highlights regions influencing model logits; visual aid only, "
-            "not embryological proof."
+        self.canvas.zoom_changed.connect(self._on_zoom)
+        self.caption = QLabel(
+            "Grad-CAM shows the regions that influenced the model. It is a visual aid, "
+            "not evidence about the cell."
         )
-        caption.setWordWrap(True)
-        caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        caption.setStyleSheet("color: #6B7280; font-size: 11px;")
+        self.caption.setObjectName("caption")
+        self.caption.setWordWrap(True)
+        # The controls sit under the image they act on, not in the window's toolbar.
+        self.strength = QWidget()
+        cam = QHBoxLayout(self.strength)
+        cam.setContentsMargins(0, 0, 0, 0)
+        cam.setSpacing(10)
+        cam.addWidget(self.caption, 1)
+        cam.addWidget(self.opacity_label)
+        cam.addWidget(self.opacity_slider)
+        controls = QHBoxLayout()
+        controls.setSpacing(12)
+        controls.addWidget(self.modes)
+        controls.addStretch(1)
+        controls.addWidget(self.zooms)
+        bar = QFrame()
+        bar.setObjectName("stageBar")
+        col = QVBoxLayout(bar)
+        col.setContentsMargins(20, 0, 20, 14)
+        col.setSpacing(10)
+        col.addWidget(self.strength)
+        col.addLayout(controls)
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(6, 4, 6, 4)
-        root.setSpacing(8)
-        root.addLayout(bar)
-        root.addWidget(stage, 1)
-        root.addWidget(caption)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        root.addWidget(self.canvas, 1)
+        root.addWidget(bar)
+        self._sync()
+
+    def apply_theme(self, tokens: dict[str, Any]) -> None:
+        self.canvas.set_stage(tokens["surface"]["stage"], tokens["text"]["secondary"])
+        self._sync()
 
     def set_mode(self, mode: str, *, emit: bool = True) -> None:
-        if mode not in ("original", "overlay", "split"):
-            return
-        self._mode = mode
-        self.btn_orig.setChecked(mode == "original")
-        self.btn_overlay.setChecked(mode == "overlay")
-        self.btn_split.setChecked(mode == "split")
-        self._render()
+        self.mode = mode
+        self.modes.set_current(mode)
+        self._sync()
         if emit:
             self.mode_changed.emit(mode)
 
-    @property
-    def mode(self) -> str:
-        return self._mode
+    def set_specimen(self, rgb: np.ndarray | None, cam: np.ndarray | None, filename: str) -> None:
+        self._base, self._cam = rgb, cam
+        self.canvas.setAccessibleName(f"Cell image {filename}" if filename else "No cell selected")
+        self._sync()
 
-    @property
-    def opacity(self) -> float:
-        return self._opacity
+    def _on_opacity(self, value: int) -> None:
+        self.opacity = value / 100.0
+        self.opacity_label.setText(f"Strength {value}%")
+        self._sync()
 
-    def _on_slider(self, val: int) -> None:
-        self._opacity = val / 100.0
-        self.opacity_lbl.setText(f"Opacity {val}%")
-        self._render()
-        self.opacity_changed.emit(self._opacity)
+    def _on_zoom(self, key: str) -> None:
+        self.zooms.set_current(key if key in self.zooms.buttons else None)
 
-    def _set_zoom(self, px: int) -> None:
-        self._zoom_px = px
-        for sz, btn in self.zoom_btns.items():
-            btn.setChecked(sz == px)
-        self._render()
-
-    def set_specimen(
-        self,
-        rgb: np.ndarray | None,
-        cam: np.ndarray | None = None,
-        filename: str = "",
-    ) -> None:
-        self._base_rgb = rgb
-        self._cam = cam
-        self.meta_lbl.setText(
-            f"{filename} · 224×224 px" if filename else "Optical Specimen Stage · 224×224 px"
-        )
-        self._render()
-
-    def _render(self) -> None:
-        if self._base_rgb is None:
-            self.image_label.setText("Image preview unavailable")
+    def _sync(self) -> None:
+        with_cam = self.mode != "original"
+        self.strength.setVisible(with_cam)
+        if self._base is None:
+            self.canvas.set_pixmap(None, self.message)
             return
-
-        if self._mode == "original" or self._cam is None:
-            self.image_label.setPixmap(to_pixmap(self._base_rgb, self._zoom_px))
+        if not with_cam or self._cam is None:
+            self.canvas.set_pixmap(to_pixmap(self._base))
             return
-
         from spermtriage.explain.gradcam import overlay
 
-        blended = overlay(self._base_rgb, np.asarray(self._cam), strength=self._opacity)
-        if self._mode == "overlay":
-            self.image_label.setPixmap(to_pixmap(blended, self._zoom_px))
-            return
-
-        # Side-by-side Split Compare: Original | divider | Grad-CAM Overlay
-        h = self._base_rgb.shape[0]
-        divider = np.full((h, 3, 3), 235, dtype=np.uint8)
-        combined = np.concatenate([self._base_rgb, divider, blended], axis=1)
-        rgb = np.ascontiguousarray(combined.astype(np.uint8))
-        ch, cw, _ = rgb.shape
-        qimg = QImage(rgb.data, cw, ch, 3 * cw, QImage.Format.Format_RGB888).copy()
-        pix = QPixmap.fromImage(qimg).scaled(
-            min(self._zoom_px * 2, 680),
-            self._zoom_px,
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
-        self.image_label.setPixmap(pix)
+        blended = overlay(self._base, np.asarray(self._cam), strength=self.opacity)
+        if self.mode == "split":
+            gap = np.empty((self._base.shape[0], 4, 3), dtype=np.uint8)
+            gap[:] = self.canvas.stage_rgb()
+            blended = np.concatenate([self._base, gap, blended], axis=1)
+        self.canvas.set_pixmap(to_pixmap(blended))
