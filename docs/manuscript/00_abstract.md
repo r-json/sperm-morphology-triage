@@ -43,14 +43,15 @@ is driven by the certified rule, and all per-run results.
 
 This work makes four contributions:
 
-1. **A data-integrity finding.** We report and quantify duplicate and label-conflicting images
-   in the official SMIDS release, and the train-test leakage they cause under naïve
-   cross-validation.
+1. **A data-integrity finding.** We quantify the train-test leakage that duplicate and
+   label-conflicting images in the official SMIDS release cause under naïve cross-validation.
+   Zayman and İnceoğlu (2026) reported the duplicates independently.
 2. **A reproducible, leakage-free benchmark.** Hashed manifests and versioned splits support
    calibration and conformal analysis on HuSHeM and SMIDS.
-3. **The first systematic evaluation, to our knowledge, of certified referral and conformal
-   prediction for automated sperm morphology.** It includes the sample-size limits that make
-   certification infeasible on HuSHeM. (Novelty must be re-checked in Scopus, IEEE Xplore and
+3. **An evaluation of certified referral for automated sperm morphology.** To our knowledge, no
+   prior study bounds the error rate of accepted morphology labels. It includes the sample-size
+   limits that make certification infeasible on HuSHeM. (Conformal label sets on SMIDS are not
+   new: see `docs/paper/NOVELTY_SEARCH.md`, 2026-12-29. Re-check in Scopus, IEEE Xplore and
    Google Scholar before this sentence is used.)
 4. **An open, tested desktop tool** whose referral decision is driven by the certified rule,
    not by uncalibrated softmax scores.
