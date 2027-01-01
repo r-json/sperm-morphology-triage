@@ -38,7 +38,7 @@ pluggy==1.6.0
 pydantic==2.14.4
 pydantic_core==2.46.5
 Pygments==2.21.0
-pyparsing==3.3.3
+pyparsing==3.3.4
 PySide6==6.11.2
 PySide6_Addons==6.11.2
 PySide6_Essentials==6.11.2
