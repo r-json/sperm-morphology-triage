@@ -52,6 +52,7 @@ class Presenter(QObject):
         view.open_folder_requested.connect(self.analyse_folder)
         view.export_requested.connect(lambda p: self.export(Path(p)))
         view.export_report_requested.connect(lambda p: self.export_report(Path(p)))
+        view.cancel_requested.connect(self.cancel)
         view.row_selected.connect(self.show_row)
         view.gradcam_toggled.connect(self.toggle_cam)
         view.reviewer_state_changed.connect(self.update_review_state)
@@ -64,6 +65,11 @@ class Presenter(QObject):
     def select_model(self, model_id: str) -> None:
         if not model_id or model_id == self.model_id:
             return
+        if not self._may_discard():
+            self.view.select_model(self.model_id)
+            return
+        # Results belong to the model that made them: never show them against another threshold.
+        self._reset([])
         try:
             self.predictor = self.factory(model_id)
             self.model_id = model_id
@@ -76,9 +82,7 @@ class Presenter(QObject):
                 "<b>Model weights unavailable.</b><br>"
                 "Run <code>spermtriage fetch-weights</code> to download verified weights."
             )
-            self.view.set_certification_banner(
-                False, "Weights missing or invalid — inference disabled until resolved."
-            )
+            self.view.set_alert("Weights missing or invalid. Analysis is off until this is fixed.")
             self.view.show_error("Cannot load model", str(exc))
             return
 
@@ -87,22 +91,22 @@ class Presenter(QObject):
         thr = m.selective.threshold
         target = 100 * m.selective.target_accuracy
         confidence_level = 100 * (1 - m.selective.delta)
-        self.view.set_model_policy(thr, m.selective.target_accuracy, m.selective.delta, m.dataset)
+        coverage = 100 * (1 - m.conformal.alpha)
+        self.view.set_model_policy(
+            thr,
+            f"Plausible classes form a {m.conformal.method.upper()} set with {coverage:.0f}% "
+            "target coverage.",
+        )
         if thr is not None:
             rule = (
-                f"Auto-classify when calibrated confidence ≥ {thr:.3f} (certified selective "
-                f"accuracy ≥ {target:.0f}% with probability ≥ {confidence_level:.0f}%, "
-                f"{m.selective.method.upper()})."
+                f"Auto-classifies at confidence ≥ {thr:.3f}, certified for ≥ {target:.0f}% "
+                f"selective accuracy with probability ≥ {confidence_level:.0f}% "
+                f"({m.selective.method.upper()})."
             )
             self.view.set_threshold_summary(
                 f"≥ {thr:.3f} ({m.selective.method.upper()}, {m.dataset.upper()}, {m.source_run})"
             )
-            self.view.set_certification_banner(
-                True,
-                f"Certified demo model ({m.id}): auto-classifies at confidence ≥ {thr:.3f} "
-                f"(target ≥ {target:.0f}%, δ={m.selective.delta}). Note: CPU MobileNetV3 fold-0 "
-                "prototype, not the paper's fused GPU system T*.",
-            )
+            self.view.set_alert("")
         else:
             rule = (
                 "No certified threshold for this model: every image is referred to an expert "
@@ -111,18 +115,13 @@ class Presenter(QObject):
             self.view.set_threshold_summary(
                 f"UNCERTIFIED ({m.dataset.upper()}, {m.source_run}) — refer all images"
             )
-            self.view.set_certification_banner(
-                False,
+            self.view.set_alert(
                 f"UNCERTIFIED DATASET ({m.dataset.upper()}): calibration size is too small to "
-                f"certify ≥ {target:.0f}% accuracy. Every image is referred to an expert.",
+                f"certify ≥ {target:.0f}% accuracy. Every image is referred to an expert."
             )
-        coverage = 100 * (1 - m.conformal.alpha)
         self.view.set_model_info(
-            f"<b>{m.dataset.upper()}</b> · {m.backbone} ({m.mode})<br>"
-            f"<i>Demo model (fold 0; not paper T*)</i><br>"
-            f"Source: <code>{m.source_run}</code><br>"
-            f"Classes: {', '.join(m.classes)}<br>{rule}<br>"
-            f"Plausible-class sets: {m.conformal.method.upper()}, {coverage:.0f}% target coverage."
+            f"Demo model (fold 0; not paper T*).<br><br>{rule}",
+            f"{m.dataset.upper()} · {m.backbone}",
         )
         self.view.show_status(f"Loaded {model_id}")
         log.info("selected model %s", model_id)
@@ -130,7 +129,9 @@ class Presenter(QObject):
     def open_model_card(self) -> None:
         if not self.model_id:
             return
-        dlg = ModelCardDialog(self.registry.get(self.model_id), parent=self.view)
+        dlg = ModelCardDialog(
+            self.registry.get(self.model_id), dark=self.view.dark_mode, parent=self.view
+        )
         dlg.exec()
 
     # ------------------------------------------------------------------ analysis
@@ -143,17 +144,33 @@ class Presenter(QObject):
         if not paths:
             self.view.show_error("No images", f"No supported images found in {folder}")
             return
-        self.analyse(paths)
+        self.analyse(paths, title=folder_path.name)
 
-    def analyse(self, paths: list[Path]) -> None:
-        if self.predictor is None:
-            self.view.show_error("No model", "Select a model with verified weights first.")
-            return
+    def _may_discard(self) -> bool:
+        """Ask before dropping review marks or notes, which exist only in this session."""
+        if not (self.reviewed_flags or self.reviewer_notes):
+            return True
+        return self.view.confirm(
+            "Discard reviews?",
+            "Your review marks and notes for the current images will be lost. "
+            "Export them first if you want to keep them.",
+        )
+
+    def _reset(self, paths: list[Path], title: str = "SpermTriage") -> None:
         self.paths, self.results = list(paths), {}
         self.reviewed_flags.clear()
         self.reviewer_notes.clear()
         self.current_row = -1
-        self.view.clear_results(len(paths))
+        self.view.clear_results([str(p) for p in paths], title)
+
+    def analyse(self, paths: list[Path], title: str | None = None) -> None:
+        if self.predictor is None:
+            self.view.show_error("No model", "Select a model with verified weights first.")
+            return
+        if not self._may_discard():
+            return
+        n = len(paths)
+        self._reset(paths, title or (paths[0].name if n == 1 else f"{n} images"))
         self.view.set_busy(True, len(paths))
         self._thread = QThread()
         self._worker = PredictWorker(
@@ -179,16 +196,26 @@ class Presenter(QObject):
         self.results[i] = pred
         self.view.set_row(i, pred)
         self._update_kpis()
-        if i == 0:
-            self.show_row(0)
+        if self.view.current_row() < 0:
+            self.view.select_row(i)
+        elif i == self.view.current_row():  # selected while it was still waiting
+            self.show_row(i)
+
+    def cancel(self) -> None:
+        """Stop after the image in progress; results so far are kept and can be exported."""
+        if self._worker is not None:
+            self._worker.cancel()
 
     def _on_finished(self) -> None:
         self.view.set_busy(False)
         self._update_kpis()
         referred = sum(1 for p in self.results.values() if p.defer and not p.error)
         errors = sum(1 for p in self.results.values() if p.error)
+        stopped = len(self.results) < len(self.paths)
+        state = f"Stopped after {len(self.results)} of" if stopped else "Done:"
         self.view.show_status(
-            f"Done: {len(self.results)} images, {referred} referred to expert, {errors} errors"
+            f"{state} {len(self.paths)} images, {referred} referred to expert, "
+            f"{errors} {'error' if errors == 1 else 'errors'}"
         )
 
     def wait(self, ms: int = 30000) -> None:
@@ -240,10 +267,11 @@ class Presenter(QObject):
             self.reviewer_notes[pred.source] = cleaned
         else:
             self.reviewer_notes.pop(pred.source, None)
+        self.view.set_row_reviewed(self.current_row, reviewed)
 
     def toggle_cam(self, on: bool) -> None:
         self.show_cam = on
-        current = self.view.table.currentRow()
+        current = self.view.current_row()
         self.show_row(current if current >= 0 else 0)
 
     def _call_exporter(

@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased] - research-grade rewrite (`spermtriage`)
 
+### Changed (desktop app, 2026-12-29)
+- The desktop window is rebuilt in the style of a SwiftUI macOS app, still in PySide6 so it
+  runs on Linux, Windows and macOS: review queues, a cell list with thumbnails, the cell image
+  and an inspector. Marking a referred cell as reviewed is the one primary action.
+- New triage line: every analysed cell on the confidence axis, cut by the certified threshold.
+  Small batches show cell images, larger ones dots and the largest a histogram. It replaces
+  the confidence gauge (`widgets/confidence_gauge.py` is removed).
+- New: an "Awaiting review" queue, search by file name, drag and drop, zoom and pan, Grad-CAM
+  strength, and Stop for long batches.
+- The intended-use notice stays visible when the sidebar or the inspector is hidden. The
+  warning above the image now appears only when a model has no certified threshold or its
+  weights are missing.
+- New `desktopLight` and `desktopDark` themes in `design/tokens.json`; a test checks that text
+  meets the WCAG AA contrast ratio. The web demo's themes are unchanged.
+
+### Fixed (desktop app, 2026-12-29)
+- Switching models left the previous model's results on screen beside the new model's
+  threshold. Results are now cleared, and the app asks first if review marks or notes would
+  be lost (also when opening new images).
+
 ### Added (paper review, 2026-11-08)
 - `spermtriage report --out <name>` writes a new results version without touching a
   published one. `results/main-v2/`: same runs as `results/main/`, every existing value

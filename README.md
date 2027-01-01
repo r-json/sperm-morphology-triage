@@ -172,8 +172,11 @@ explicitly disclose that they ship **CPU-feasible `MobileNetV3-Large` fold-0 wei
 
 - **Desktop app (PySide6):** `spermtriage fetch-weights && spermtriage gui` (or pre-built
   PyInstaller bundles on [GitHub Releases](https://github.com/r-json/sperm-morphology-triage/releases)).
-  Supports folder batch triage, CSV & standalone HTML/PDF report export, light/dark themes, and
-  keyboard shortcuts.
+  Four columns: review queues, cell list, cell image and decision. The *triage line* under the
+  image places every cell on the confidence axis against the certified threshold. Supports drag
+  and drop, folder batches, Grad-CAM comparison, review marks and notes, CSV and HTML report
+  export, light and dark appearance, and keyboard shortcuts. The screenshots show synthetic
+  cells, so their confidences say nothing about accuracy.
 - **Web demo (Gradio / Hugging Face Spaces):** [`demo/README.md`](demo/README.md) (`python demo/app.py`).
   Runs on CPU with in-memory-only processing (uploaded images are never stored).
 
