@@ -25,10 +25,10 @@ LeakSmidsSdPerFold,"3.2",results/main/leakage_simulation.csv,"sd test_images_wit
 LeakSmidsSeeds,"1{,}000",results/main/leakage_simulation.csv,"unique seed",int,4fdbb7bc378013a5c4ad88193699f3fc4a89c67ddae43c5b501f7b89578e2751
 NearDupSmidsPairs,"89",results/method/x95/smids/near_duplicate_pairs.csv,"rows",int,7a22225d74281ab7d5f1315987257a0f0a5cae8868dc5b95c19032120ce2d8a3
 NearDupHushemPairs,"3",results/method/x95/hushem/near_duplicate_pairs.csv,"rows",int,1371a2ad5d70a6b5c38be65b5bbc8f36145cff1e666a3cf39509e6add44f39cf
-PubKilicHushem,"96.77",configs/published_results.yaml,"Kilic (2025) hushem",asis,83be8259c2e52e0cced59c2347ece5fd201bdba1eeee2d4e082ac267b300b952
-PubKilicSmids,"96.08",configs/published_results.yaml,"Kilic (2025) smids",asis,83be8259c2e52e0cced59c2347ece5fd201bdba1eeee2d4e082ac267b300b952
-PubIlhanHushem,"92.13",configs/published_results.yaml,"Ilhan & Serbes hushem",asis,83be8259c2e52e0cced59c2347ece5fd201bdba1eeee2d4e082ac267b300b952
-PubIlhanSmids,"90.87",configs/published_results.yaml,"Ilhan & Serbes smids",asis,83be8259c2e52e0cced59c2347ece5fd201bdba1eeee2d4e082ac267b300b952
+PubKilicHushem,"96.77",configs/published_results.yaml,"Kilic (2025) hushem",asis,0fd0f13a0bc08c3d4b66d9c8f255e4800d37384203c84476f5f5a6e835b2d090
+PubKilicSmids,"96.08",configs/published_results.yaml,"Kilic (2025) smids",asis,0fd0f13a0bc08c3d4b66d9c8f255e4800d37384203c84476f5f5a6e835b2d090
+PubIlhanHushem,"92.13",configs/published_results.yaml,"Ilhan & Serbes hushem",asis,0fd0f13a0bc08c3d4b66d9c8f255e4800d37384203c84476f5f5a6e835b2d090
+PubIlhanSmids,"90.87",configs/published_results.yaml,"Ilhan & Serbes smids",asis,0fd0f13a0bc08c3d4b66d9c8f255e4800d37384203c84476f5f5a6e835b2d090
 RepKilicHushemAccMin,"85.6",results/method/x92/report/baselines_vs_anifa.csv,"set startswith HuSHeM, system Kılıç full, min acc_mean",pct,44f6d6d161ef091ede031e93b5d62a7cc262f9b21e4fef7a851b71b525101484
 RepKilicHushemAccMax,"87.7",results/method/x92/report/baselines_vs_anifa.csv,"set startswith HuSHeM, system Kılıç full, max acc_mean",pct,44f6d6d161ef091ede031e93b5d62a7cc262f9b21e4fef7a851b71b525101484
 RepIlhanHushemAccMin,"89.6",results/method/x92/report/baselines_vs_anifa.csv,"set startswith HuSHeM, system Ilhan & Serbes, min acc_mean",pct,44f6d6d161ef091ede031e93b5d62a7cc262f9b21e4fef7a851b71b525101484

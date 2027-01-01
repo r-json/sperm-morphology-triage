@@ -1,0 +1,11 @@
+services:
+  spermtriage-workbench:
+    build:
+      context: ..
+      dockerfile: demo/Dockerfile
+    ports:
+      - "7860:7860"
+    environment:
+      - PORT=7860
+      - SPERMTRIAGE_STATIC_DIR=/app/static
+    restart: unless-stopped

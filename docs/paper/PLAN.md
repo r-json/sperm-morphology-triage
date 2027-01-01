@@ -121,6 +121,14 @@ sudo dnf install texlive-ieeetran   # or texlive-scheme-full
   and existing files, all as macros.
 - The PDF is 7 pages: body on pages 1-6, references from page 6 to 7.
 
+## Literature refresh (2026-12-29, branch `paper/literature-refresh`)
+
+- Three 2026 works changed the positioning: Zayman & İnceoğlu's conformal experiment, Neuro-CASA,
+  and Priye et al. on certificate availability. Chapters 1, 2 and 5 now claim less.
+- Two descriptions were corrected: HuSHeM labels are a three-specialist consensus, and our SMIDS
+  re-implementation of Ilhan & Serbes adds a HuSHeM stage that the published value does not have.
+- No experiment was run and no result changed.
+
 ## Next step
 
 Authors: resolve `docs/paper/READINESS.md` (release and URL, DOI, e-mails, AI-use wording,

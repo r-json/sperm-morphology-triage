@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Canonical Precision Clinical-Editorial Light + Darkroom tokens (synced with design/tokens.json) */
+:root {
+  --surface-canvas: #f7f8fa;
+  --surface-panel: #ffffff;
+  --surface-subtle: #f1f4f8;
+  --surface-elevated: #ffffff;
+  --surface-hover: #eef2f7;
+  --surface-selected: #ebf2fe;
+  --surface-stage: #111418;
+
+  --border-hairline: #e2e6ec;
+  --border-strong: #cbd2dc;
+  --border-focus: #1e40af;
+
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+  --text-inverse: #f9fafb;
+
+  --accent-primary: #1e40af;
+  --accent-primary-hover: #1d3a9c;
+  --accent-primary-soft: #ebf2fe;
+  --accent-primary-border: #bfdbfe;
+
+  --status-auto-fg: #0e6b3c;
+  --status-auto-bg: #e7f5ee;
+  --status-auto-border: #a6d9be;
+  --status-auto-bar: #15803d;
+
+  --status-refer-fg: #924d00;
+  --status-refer-bg: #fef3e2;
+  --status-refer-border: #e8be7d;
+  --status-refer-bar: #d97706;
+
+  --status-uncert-fg: #9b1c1c;
+  --status-uncert-bg: #fdecec;
+  --status-uncert-border: #e7a1a1;
+  --status-uncert-bar: #dc2626;
+
+  --gauge-track: #e5e9f0;
+  --gauge-accept: #dcfce7;
+  --gauge-refer: #fef3c7;
+  --gauge-uncert: #fee2e2;
+  --gauge-threshold: #111827;
+}
+
+[data-theme="dark"] {
+  --surface-canvas: #0f1216;
+  --surface-panel: #161b22;
+  --surface-subtle: #1c222b;
+  --surface-elevated: #1f2630;
+  --surface-hover: #232b36;
+  --surface-selected: #182742;
+  --surface-stage: #090b0e;
+
+  --border-hairline: #2a313c;
+  --border-strong: #3b4554;
+  --border-focus: #60a5fa;
+
+  --text-primary: #e6edf3;
+  --text-secondary: #9ca3af;
+  --text-muted: #7d8590;
+  --text-inverse: #0f1216;
+
+  --accent-primary: #3b82f6;
+  --accent-primary-hover: #60a5fa;
+  --accent-primary-soft: #172554;
+  --accent-primary-border: #1e3a8a;
+
+  --status-auto-fg: #4ade80;
+  --status-auto-bg: #0f291e;
+  --status-auto-border: #1f5a3d;
+  --status-auto-bar: #22c55e;
+
+  --status-refer-fg: #fbbf24;
+  --status-refer-bg: #2d1f0b;
+  --status-refer-border: #6b4712;
+  --status-refer-bar: #f59e0b;
+
+  --status-uncert-fg: #f87171;
+  --status-uncert-bg: #2e1215;
+  --status-uncert-border: #6e2329;
+  --status-uncert-bar: #ef4444;
+
+  --gauge-track: #252c37;
+  --gauge-accept: #123524;
+  --gauge-refer: #35240c;
+  --gauge-uncert: #3b1518;
+  --gauge-threshold: #f3f4f6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}

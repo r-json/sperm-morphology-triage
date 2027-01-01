@@ -7,12 +7,10 @@ ilhan2020fully,1;2;3,SMIDS introduced with a hybrid detection and classification
 ilhan2022smids,3;back,SMIDS data set (Mendeley DOI; CC BY 4.0),DataCite record,Y,2026-11-08
 riordon2019deep,1;2,Fine-tuned CNN (transfer learning) on sperm images,Crossref title; configs/published_results.yaml,Y (title),2026-11-08
 yuzkat2021multi,1;2,Fusion of several CNNs,Crossref title,Y (title),2026-11-08
-ilhan2022sperm,1;2;3,Two-stage fine-tuned VGG16 + GoogLeNet fusion; published accuracies 92.13 / 90.87,Crossref title; published_results.yaml (via Aktas 2025 Table 7),PARTIAL (accuracies verified second-hand; check the paper's own table),2026-11-08
 spencer2022ensembled,1;2,Ensemble of deep networks for head morphology,Crossref title,Y (title),2026-11-08
 mahali2023dual,1;2,Dual-architecture fusion with an autoencoder,Crossref title,Y (title),2026-11-08
 aktas2025unveiling,1;2,Comparative evaluation of vision transformers,Crossref title,Y (title),2026-11-08
 kilic2025deep,1;2;3;4,CBAM-ResNet50 deep features with classical classifiers; best of 40 combinations reported; no separate selection described; published 96.77 / 96.08,PLOS ONE full text read 2026-10-12 (docs/method/10 section 2: Framework overview; Tables 4-5),Y,2026-11-08
-zayman2026two,2;4,Independent SMIDS duplicate audit to 2947 images; referral at fixed volume without guarantee,Crossref abstract,Y (abstract),2026-11-08
 kaufman2012leakage,2;4,Leakage inflates measured performance,Crossref title,Y (title; standard reference),2026-11-08
 kapoor2023leakage,2;4,Leakage causes irreproducible ML-based science,Crossref title,Y (title),2026-11-08
 guo2017calibration,2,Modern networks over-confident; temperature scaling,PMLR page (title; pages 1321-1330),Y (standard reference),2026-11-08
@@ -22,7 +20,6 @@ bates2021distribution,2,Risk-controlling prediction sets bound expected loss of 
 angelopoulos2025learn,1;2;3,Learn then Test: threshold selection as multiple testing; fixed-sequence procedure,Crossref record (Ann. Appl. Stat.),Y (standard reference; implemented),2026-11-08
 vovk2022algorithmic,2,Conformal prediction (book),Crossref record,Y,2026-11-08
 angelopoulos2023gentle,2,Introduction to conformal prediction,Crossref record,Y,2026-11-08
-lu2022fair,2,Conformal coverage across patient subgroups in medical imaging,OpenAlex/Crossref title,PARTIAL (title only; check section on subgroups),2026-11-08
 angelopoulos2024conformal,2,Conformal triage: PPV/NPV guarantees for low/high-risk groups; uncertain group,OpenAlex abstract,Y (abstract),2026-11-08
 clopper1934use,3,Clopper-Pearson binomial limit,Crossref record,Y,2026-11-08
 nadeau2003inference,3,Corrected resampled t-test,Crossref record,Y (implemented in evaluation/stats.py),2026-11-08
@@ -30,5 +27,14 @@ bouckaert2004evaluating,3,Repeated-CV version: J = r k; df J - 1,Crossref record
 holm1979simple,3,Holm step-down adjustment,OpenAlex record (Scand. J. Statist. 6:65-70),Y (standard reference; implemented),2026-11-08
 barroso1999intra,1,Manual morphology assessment varies between laboratories,"Abstract: ""There is still high inter-laboratory variability for the manual method""",Y (abstract via OpenAlex; metadata via doi.org),2026-11-10
 ombelet1998multicenter,1,Manual morphology assessment varies between observers and laboratories; external quality control matters,"Abstract: CVs >30% at low morphology scores; 80% agreement on normal/abnormal; importance of external quality control",Y (abstract via OpenAlex; metadata via doi.org),2026-11-10
-angelopoulos2022conformalrisk,2,Conformal risk control bounds the expected value of a monotone loss,arXiv 2208.02814 title and record,Y (record; claim is the paper's stated topic),2026-11-10
-who2021laboratory,1,A laboratory reports the share of normal forms in a sample counted over many cells,Not yet located in the manual (section/page to check),N (standard practice; page not checked; listed in READINESS),2026-11-10
+who2021laboratory,1,Evaluate at least 200 spermatozoa; report the percentage of typical forms,"Sec. 2.4.9.6, printed p. 54 (steps 2 and 5); read in a university-hosted copy of the WHO PDF",Y,2026-12-29
+ilhan2022sperm,1;2;3;4,Two-stage fine-tuned VGG16 + GoogLeNet fusion; published accuracies 92.13 / 90.87; the SMIDS value is ImageNet-only fine-tuning,Aktas 2025 Table 7 (PMC12453802 full text; co-authored by Ilhan and Serbes). Publisher page refuses automated access,PARTIAL (own table not read),2026-12-29
+aktas2025unveiling,4,Tabulates the Ilhan & Serbes accuracies and pre-training per data set,Table 7 (PMC12453802 full text),Y,2026-12-29
+zayman2026two,1;2;4,SMIDS audit to 2947 images; near-duplicate groups; confidence cut-off as a research operating point; equal-volume comparison; supplementary split-conformal singleton rate and accuracy; no bound claimed,"MDPI full text: Sec. 2.3, 2.6, 3.1, 3.5, 3.7, 5. Supplement S5 and table images not read",Y (main text),2026-12-29
+lu2022fair,2,Per-skin-type calibration lowered coverage disparity and widened set-size disparity (dermatology),"arXiv 2109.04392v3: Methods (Algorithm 1), Results (Tables 3-4); AAAI PDF not opened",Y,2026-12-29
+angelopoulos2024conformalrisk,2,Bounds the expected value of a monotone loss,ICLR 2024 proceedings abstract,Y,2026-12-29
+sadinle2019least,3,Least ambiguous set-valued classifier (LAC) score,Abstract (OpenAlex); record via doi.org,Y (abstract),2026-12-29
+ertas2026neuro,1;2,Distribution-free intervals for mean curvilinear velocity; outputs withheld when calibration is unknown,PubMed 43232802 abstract,Y (abstract; full text not read),2026-12-29
+priye2026available,2,Exact-binomial inversion gives when a selective predictor can be certified; finer groups cost evidence,arXiv 2609.22048 abstract,Y (abstract; preprint; full text not read),2026-12-29
+shaker2018hushem,3;5,Fifteen patients; Diff-Quick stain; three specialists; only consensus heads kept,Mendeley Data v3 description,Y,2026-12-29
+ilhan2022smids,3;5,"Record does not state annotators, agreement, stain or donors",Mendeley Data v1 description (absence checked),Y,2026-12-29

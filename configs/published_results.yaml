@@ -20,7 +20,9 @@
   method: Two-stage fine-tuned VGG16 + GoogleNet fusion
   hushem: 92.13
   smids: 90.87
-  verified_via: Aktas et al. (2025) Table 7
+  # Table 7 lists HuSHeM as ImageNet + SMIDS pre-training and SMIDS as ImageNet only. Our SMIDS
+  # re-implementation adds a stage 1 on HuSHeM, so the SMIDS rows differ in configuration.
+  verified_via: Aktas et al. (2025) Table 7 (co-authored by Ilhan and Serbes); own table not read
 - citation: Spencer et al. (2022)
   method: Meta-classifier over 4 CNNs (semi-manual preprocessing)
   hushem: 98.2

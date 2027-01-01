@@ -4,7 +4,7 @@
 Across \LeakSmidsSeeds{} simulated naive stratified five-fold splits of the raw SMIDS release,
 a mean of \meansd{\LeakSmidsMeanPerFold}{\LeakSmidsSdPerFold} test images per fold appeared
 pixel-identical in the corresponding training fold (\Cref{fig:leakage}). An independent
-concurrent audit reached the exact same deduplicated SMIDS count~\cite{zayman2026two}. Such
+published audit reached the same deduplicated SMIDS count~\cite{zayman2026two}. Such
 leakage silently inflates apparent test accuracy without improving underlying
 generalization~\cite{kaufman2012leakage,kapoor2023leakage}.
 
@@ -19,7 +19,9 @@ generalization~\cite{kaufman2012leakage,kapoor2023leakage}.
 \Cref{tab:replication} compares published accuracies against our re-implementations under the
 nested, group-aware protocol (\cref{sec:protocol}). Our re-implementation of Ilhan and
 Serbes~\cite{ilhan2022sperm} tracked its published performance closely on SMIDS and was
-slightly lower on HuSHeM. By contrast, our re-implementation of
+slightly lower on HuSHeM. The SMIDS rows are not the same configuration, however: the published
+SMIDS value is tabulated as fine-tuning from ImageNet alone~\cite{aktas2025unveiling}, whereas
+ours adds a first stage on HuSHeM. By contrast, our re-implementation of
 K{\i}l{\i}\c{c}~\cite{kilic2025deep} scored substantially below its published accuracies on
 both benchmarks. Because our protocol differs in nested feature/classifier selection,
 group-aware folds, and deduplication---and because we did not re-run either pipeline under its
@@ -33,8 +35,9 @@ reported under incompatible evaluation protocols cannot be compared directly.
     selection (range of fold-set means across evaluated partition sets: three for HuSHeM; two
     for SMIDS, sharing four of five repeats). No calibration split; SMIDS replication runs were
     not purged of perceptual near-duplicates.
-    \verify{Ilhan \& Serbes published values against their own table; currently taken from
-    Aktas et al.'s Table 7}}
+    Published values for Ilhan and Serbes are those tabulated in a later paper that they
+    co-authored~\cite[Table~7]{aktas2025unveiling}.
+    \verify{Ilhan \& Serbes published values against the original article's own table}}
   \label{tab:replication}
   \small
   \input{generated/tab_replication}

@@ -251,3 +251,13 @@ paper/supplementary.log
 paper/supplementary.out
 paper/supplementary.toc
 
+# Enterprise web workbench (Next.js)
+demo/web/node_modules/
+demo/web/.next/
+demo/web/out/
+demo/web/.env*.local
+demo/web/*.tsbuildinfo
+demo/web/next-env.d.ts
+
+
+

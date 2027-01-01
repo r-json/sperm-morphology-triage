@@ -13,10 +13,17 @@ A recurring methodological limitation across these studies is protocol heterogen
 report single-split or cross-validation accuracy under different preprocessing pipelines,
 augmentation strategies, and feature-selection scopes. For example, K{\i}l{\i}\c{c}~\cite{kilic2025deep}
 reports the best accuracy across numerous deep-feature and classifier combinations without
-describing an inner validation loop isolated from the reported test folds. Most closely
-related to our data audit, Zayman and \.{I}nceo\u{g}lu~\cite{zayman2026two} independently
-identified pixel duplicates in SMIDS and evaluated classifiers under a fixed referral budget,
-but without providing a finite-sample statistical bound on the accepted error rate.
+describing an inner validation loop isolated from the reported test folds.
+
+The study closest to ours is that of Zayman and \.{I}nceo\u{g}lu~\cite{zayman2026two}. They
+independently removed pixel-identical and label-conflicting SMIDS images, grouped near-duplicates
+before nested cross-validation, and compared a two-stage with a direct three-class classifier.
+They referred images below a fixed confidence cut-off, described as a research operating point,
+and also compared the two models at equal referral volume. A supplementary split-conformal
+experiment reported how often the label set was a single class and how accurate those single
+labels were. They claim no bound on the error rate of accepted images. Our work differs in the
+quantity controlled: we choose the referral threshold so that the accepted error rate itself
+carries a finite-sample bound, and we test that rule on held-out partitions.
 
 \subsection{Data Leakage and Evaluation Rigor in Biomedical AI}
 Data leakage---whether through duplicate images straddling train/test partitions or through
@@ -43,27 +50,47 @@ Chow~\cite{chow1970optimum}. Geifman and El-Yaniv~\cite{geifman2017selective} in
 Selection with Guaranteed Risk (SGR), which uses Clopper--Pearson binomial upper confidence
 bounds~\cite{clopper1934use} with a union bound across candidate thresholds to guarantee
 selective risk with probability $1-\delta$. More broadly, distribution-free risk-controlling
-prediction sets (RCPS)~\cite{bates2021distribution} and conformal risk
-control~\cite{angelopoulos2022conformalrisk} bound expected monotone losses without parametric
-assumptions. Learn then Test (LTT)~\cite{angelopoulos2025learn} generalizes finite-sample risk
+prediction sets (RCPS)~\cite{bates2021distribution} bound a monotone risk with high probability,
+and conformal risk control~\cite{angelopoulos2024conformalrisk} bounds the expected value of a
+monotone loss, both without parametric assumptions. Learn then Test (LTT)~\cite{angelopoulos2025learn} generalizes finite-sample risk
 control to arbitrary non-monotone risks---including conditional selective accuracy---by casting
 threshold selection as multiple hypothesis testing (here via fixed-sequence testing).
 
-\subsection{Conformal Prediction and Triage in Medical Imaging}
+A valid certificate is of little use if the calibration data are too few to produce one. Priye
+et al.~\cite{priye2026available} study this \emph{availability} problem in a recent preprint:
+they invert the exact binomial test to compute when a selective predictor can be certified, and
+how finer reporting groups reduce the evidence available to each group. Our minimum
+calibration-size analysis (\cref{sec:rule}) rests on the same classical arithmetic. We do not
+claim it as a new method; we use it to explain an observed failure on HuSHeM and check it
+empirically on SMIDS.
+
+\subsection{Conformal Prediction and Triage in Medical Imaging and Sperm Analysis}
 Split conformal prediction produces sets of plausible labels with finite-sample marginal
 coverage~\cite{vovk2022algorithmic,angelopoulos2023gentle}, while class-conditional Mondrian
 variants target coverage within each class~\cite{vovk2022algorithmic}. In medical
-imaging, subgroup coverage fairness has been examined explicitly~\cite{lu2022fair}, and
-conformal triage frameworks have been proposed to certify predictive values for low- and
+imaging, Lu et al.~\cite{lu2022fair} calibrated conformal sets separately for each skin-type
+group on a dermatology data set; this lowered coverage disparity between groups but widened the
+disparity in set size. Conformal triage frameworks have been proposed to certify predictive values for low- and
 high-risk strata of binary imaging models while deferring uncertain cases to
-clinicians~\cite{angelopoulos2024conformal}. Importantly, standard conformal prediction sets
+clinicians~\cite{angelopoulos2024conformal}.
+
+In sperm analysis, Neuro-CASA~\cite{ertas2026neuro} builds distribution-free prediction intervals
+for the mean curvilinear velocity of sperm in a video and withholds clinical-grade outputs when
+the microscope scale is unknown. Its guarantee covers a motility measurement, not a morphology
+label. With the SMIDS label sets discussed above~\cite{zayman2026two}, it shows that
+distribution-free methods are entering the field, but neither work certifies which morphology
+predictions can be accepted. Importantly, standard conformal prediction sets
 control marginal coverage of the \emph{label set} rather than the error rate of accepted top-1
 decisions; we therefore report split-conformal sets as complementary decision support in our
 prototype software while relying exclusively on LTT and SGR for certified referral.
 
 \subsection{Positioning of This Work}
-To our knowledge, no prior sperm morphology study has pre-registered and confirmed a
-finite-sample risk-controlled referral rule on duplicate-purged, held-out benchmark partitions,
-derived its minimum calibration-size floor to explain small-benchmark failure on HuSHeM,
-audited its per-class and prevalence-shift breakdown, and released an end-to-end verified
-software package with interactive prototypes.
+We introduce no new risk-control method. LTT, SGR, and the binomial floor are existing tools, the
+SMIDS duplicates have been reported independently~\cite{zayman2026two}, and conformal label sets
+have already been tried on SMIDS. Our contribution is narrower. To our knowledge, no prior sperm
+morphology study has selected a referral threshold with a finite-sample bound on the error rate
+of accepted labels, or confirmed such a rule on held-out partitions under a pre-registered plan.
+Around that rule we add evidence the domain has lacked: how much leakage a naive split of SMIDS
+causes, why HuSHeM is too small to certify, and where the certificate fails by class and under
+prevalence shift. The code and per-image probabilities are released so that these results can be
+checked.

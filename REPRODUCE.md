@@ -78,7 +78,7 @@ python scripts/paper_posthoc_d.py
 
 | Source file | Macros | SHA-256 (prefix) | Regenerating command |
 | --- | ---: | --- | --- |
-| `configs/published_results.yaml` | 4 | `83be8259c2e5` | Published benchmark table (cited in `paper/refs.bib`) |
+| `configs/published_results.yaml` | 4 | `0fd0f13a0bc0` | Published benchmark table (cited in `paper/refs.bib`) |
 | `data/manifests/hushem_manifest.csv` | 1 | `0ccfc380276c` | `spermtriage data --dataset hushem` |
 | `data/manifests/smids_manifest.csv` | 5 | `eb6500c1d258` | `spermtriage data --dataset smids` |
 | `results/main/leakage_simulation.csv` | 3 | `4fdbb7bc3780` | `python scripts/leakage_simulation.py` |

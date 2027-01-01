@@ -1,0 +1,40 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ["var(--font-sans)", "Inter", "IBM Plex Sans", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "JetBrains Mono", "ui-monospace", "monospace"],
+      },
+      colors: {
+        canvas: "var(--surface-canvas)",
+        panel: "var(--surface-panel)",
+        subtle: "var(--surface-subtle)",
+        elevated: "var(--surface-elevated)",
+        hover: "var(--surface-hover)",
+        selected: "var(--surface-selected)",
+        stage: "var(--surface-stage)",
+        hairline: "var(--border-hairline)",
+        strong: "var(--border-strong)",
+        ink: "var(--text-primary)",
+        inkSecondary: "var(--text-secondary)",
+        inkMuted: "var(--text-muted)",
+        accent: "var(--accent-primary)",
+        accentHover: "var(--accent-primary-hover)",
+        accentSoft: "var(--accent-primary-soft)",
+        accentBorder: "var(--accent-primary-border)",
+        autoFg: "var(--status-auto-fg)",
+        autoBg: "var(--status-auto-bg)",
+        autoBorder: "var(--status-auto-border)",
+        referFg: "var(--status-refer-fg)",
+        referBg: "var(--status-refer-bg)",
+        referBorder: "var(--status-refer-border)",
+        uncertFg: "var(--status-uncert-fg)",
+        uncertBg: "var(--status-uncert-bg)",
+        uncertBorder: "var(--status-uncert-border)",
+      },
+    },
+  },
+  plugins: [],
+};

@@ -4,9 +4,12 @@
 We evaluated two publicly available single-cell sperm morphology benchmarks released under
 CC BY 4.0 licenses on Mendeley Data. HuSHeM~\cite{shaker2017dictionary,shaker2018hushem}
 contains \DataHushemImages{} stained sperm-head images across four morphological classes
-(Normal, Tapered, Pyriform, Amorphous). SMIDS~\cite{ilhan2020fully,ilhan2022smids} contains
+(Normal, Tapered, Pyriform, Amorphous). According to its data record~\cite{shaker2018hushem}, the
+samples came from fifteen patients at one centre and were stained with the Diff-Quick method;
+three specialists classified the heads, and only heads on which they all agreed were kept. SMIDS~\cite{ilhan2020fully,ilhan2022smids} contains
 \DataSmidsFiles{} smartphone-microscope patches across three classes (Normal, Abnormal,
-Non-sperm). Neither benchmark provides complete WHO morphology grading: HuSHeM depicts cropped
+Non-sperm). Its data record~\cite{ilhan2022smids} does not state the number of annotators, their
+agreement, the stain, or the number of donors. Neither benchmark provides complete WHO morphology grading: HuSHeM depicts cropped
 heads only (so ``Normal'' denotes normal head morphology), whereas SMIDS merges all defects
 into a single Abnormal class and includes a Non-sperm debris/stain class. Critically, neither
 dataset provides patient, donor, or slide identifiers, making patient-grouped splitting
@@ -64,7 +67,8 @@ recalibration prior to averaging:
     averaged over the eight dihedral ($D_4$) rotations and reflections of each cell.
   \item \emph{Ilhan-plain:} our re-implementation of the two-stage fine-tuned VGG16 and
     GoogLeNet ensemble of Ilhan and Serbes~\cite{ilhan2022sperm} evaluated on the original
-    image view.
+    image view. Each network is first fine-tuned on the other data set (HuSHeM for SMIDS, and
+    SMIDS for HuSHeM) and then on the fold's own training images.
 \end{enumerate}
 
 Two additional fused forms are reported descriptively: \emph{F1} replaces K{\i}l{\i}\c{c}-SVM-8
@@ -81,7 +85,8 @@ F1.
 CPU-feasible five-fold reliability benchmark (\texttt{results/main/}) comparing four
 architectures (\texttt{mobilenetv3-ft}, \texttt{mobilenetv3-lp}, \texttt{resnet50-lp},
 \texttt{dinov2s-lp}) with temperature scaling~\cite{guo2017calibration}, SGR deferral, and
-split-conformal Least Ambiguous Classifier (LAC) prediction sets~\cite{vovk2022algorithmic,angelopoulos2023gentle}.
+split-conformal prediction sets~\cite{vovk2022algorithmic,angelopoulos2023gentle} built with the
+least ambiguous set-valued classifier (LAC) score~\cite{sadinle2019least}.
 The fold-0 weights of the best CPU model (\texttt{mobilenetv3-ft}) power our interactive
 desktop and web prototypes.
 

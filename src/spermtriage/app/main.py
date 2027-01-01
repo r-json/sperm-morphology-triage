@@ -36,6 +36,7 @@ def run_app(registry_path: str | Path) -> int:
         return Predictor.from_registry(registry, model_id)
 
     app = QApplication.instance() or QApplication(sys.argv)
+    app.setStyle("Fusion")  # same metrics on every platform; the theme sets the look
     window = MainWindow()
     presenter = Presenter(window, registry, factory)
     window.statusBar().showMessage(f"Log file: {log_path}")
