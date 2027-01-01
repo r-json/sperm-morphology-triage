@@ -49,13 +49,18 @@ Several strict boundaries govern our claims:
     alternative corrected-$t$ variance ratios (\SensPRatioThird, \SensPRatioActual).
   \item \textbf{Absence of patient identifiers and external validation:} Neither HuSHeM nor
     SMIDS contains donor or slide IDs, so cells from the same patient may appear in both $C$
-    and test folds. ``Correct'' denotes agreement with public benchmark labels rather than
-    multi-expert consensus, and human review workload savings were not measured prospectively.
+    and test folds. Human review workload savings were not measured prospectively.
+  \item \textbf{Label quality and case selection:} ``Correct'' means agreement with the public
+    benchmark label. HuSHeM kept only heads on which three specialists
+    agreed~\cite{shaker2018hushem}, so the ambiguous cells that a referral rule exists to catch
+    were removed before release, and accuracy on it may be optimistic for routine slides. The
+    SMIDS record~\cite{ilhan2022smids} reports no annotator agreement, so some accepted
+    ``errors'' may be label errors.
   \item \textbf{Software prototype scope and archival:} Each GPU member used a single training
     seed per fold; individual Session~E GPU weights were not retained (whereas per-image
     probabilities refitting all \RevExportCertificates{} certificates are published alongside
     retraining notebooks); and the desktop/web prototypes run CPU MobileNetV3 fold~0 rather
-    than \Tstar. Our novelty search has not yet been replicated manually across Scopus and IEEE
+    than \Tstar. Our novelty search covered open indexes and has not yet been repeated in Scopus and IEEE
     Xplore.
 \end{enumerate}
 
@@ -74,7 +79,7 @@ classification when paired with rigorous duplicate hygiene and held-out calibrat
 SMIDS partitions, Learn then Test auto-classified \CertTstarLttCovMean\% of images at
 \CertTstarLttAccPooled\% pooled accepted accuracy across all \ProtoSmidsFolds{} folds, while
 sensitivity analyses exposed exact multiplicity, score-scale, and Abnormal-class boundaries. On
-HuSHeM, finite-sample arithmetic (\MinnLtt{} error-free cells minimum) proved why certification
-is impossible at small benchmark scale. Together with the open-source \texttt{spermtriage}
+HuSHeM, finite-sample arithmetic (\MinnLtt{} error-free cells minimum) explains why no fold could
+be certified at this target with the calibration images available. Together with the open-source \texttt{spermtriage}
 package, reproducible artifact generators, and interactive prototypes, this work establishes a
 verifiable baseline for trustworthy decision-support research in computational andrology.

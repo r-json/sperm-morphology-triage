@@ -33,6 +33,9 @@ selective prediction (deferral) or conformal prediction sets on HuSHeM or SMIDS,
 reports SMIDS's duplicate and label-conflict images. Write "to our knowledge,
 under-explored"; do not write "first" until the Scopus/IEEE Xplore/Scholar check is done.
 
+> **Superseded 2026-12-29.** Zayman & İnceoğlu (2026) report the SMIDS duplicates and a
+> split-conformal experiment on SMIDS. See `docs/paper/NOVELTY_SEARCH.md`.
+
 ## State of the art (as reported; protocols differ)
 
 Published accuracies span **85.2-98.2% on HuSHeM** and **90.2-96.1% on SMIDS**: Yüzkat et

@@ -14,9 +14,10 @@ accuracies~\cite{riordon2019deep,yuzkat2021multi,ilhan2022sperm,spencer2022ensem
 
 However, reporting overall accuracy alone does not answer the operational question a laboratory
 faces for an individual cell: \emph{can this specific prediction be auto-classified safely, or
-should the cell be referred to a human expert for manual review?} A laboratory reports the
-percentage of morphologically normal forms across a multi-cell sample~\cite{who2021laboratory},
-and an automated classifier contributes to that count one cell at a time. When an uncalibrated
+should the cell be referred to a human expert for manual review?} The WHO manual asks the
+laboratory to evaluate at least 200 spermatozoa and report the percentage of typical
+forms~\cite[Sec.~2.4.9.6, p.~54]{who2021laboratory}, and an automated classifier contributes to
+that count one cell at a time. When an uncalibrated
 classifier forces a prediction on ambiguous, cluttered, or borderline patches, hidden errors
 silently corrupt downstream counts. Worse, uncertified ``plug-in'' confidence thresholds chosen
 naively on validation splits frequently overfit and fail to meet their intended accuracy target
@@ -28,10 +29,13 @@ alternative: calibrate a deferral threshold on a held-out calibration split so t
 error rate among \emph{auto-classified} predictions is statistically guaranteed to remain below
 a user-specified risk level $\alpha$ with probability at least $1-\delta$. Crucially, such a
 certificate is a finite-sample \emph{statistical} guarantee conditional on exchangeability with
-the calibration data, not a regulatory or clinical clearance. Moreover, to our knowledge, these
-finite-sample risk-control methods have not previously been evaluated rigorously on public
-sperm morphology benchmarks, nor have their sample-size limits, sensitivity to protocol choices,
-and per-class failure modes been quantified in this domain.
+the calibration data, not a regulatory or clinical clearance. Distribution-free tools
+have only just reached sperm analysis: one study reports split-conformal label sets on SMIDS as
+a supplementary experiment~\cite{zayman2026two}, and another builds prediction intervals for
+sperm velocity in video~\cite{ertas2026neuro}. Neither controls the error rate of the
+morphology labels that are accepted without review. To our knowledge, no prior study has done so
+on public sperm morphology benchmarks, or measured the sample-size limits, protocol sensitivity,
+and per-class failures of such a rule in this domain.
 
 A second, prerequisite gap concerns benchmark integrity. Reliable risk control is impossible if
 near-identical or pixel-identical cells leak between training, calibration, and test folds.
@@ -70,12 +74,14 @@ software:
     (\SensDeltaThirdCov\% at $\delta/3$), grid start (\SensGridTstarCov\% from
     \SensGridAltStart), and looser near-duplicate purging (\cref{sec:rq2},
     \cref{tab:certified,tab:sensitivity}).
-  \item \textbf{Quantified finite-sample calibration floor:} Both exact binomial arithmetic
+  \item \textbf{Calibration floor applied to sperm benchmarks:} The underlying binomial
+    arithmetic is standard; we apply it to these data sets. Both exact binomial arithmetic
     (\MinnLtt{} error-free accepted calibration images for LTT; \MinnSgrThirtyFive--\MinnSgrFiveEighty{}
     for SGR) and empirical SMIDS subsampling explain why HuSHeM (\MinnHushemNcalLo--\MinnHushemNcalHi{}
     calibration cells per fold) certifies \HushemSstarLttCov\% across all \ProtoHushemFolds{}
     folds (\cref{sec:rq3}, \cref{fig:minn}).
-  \item \textbf{Benchmark integrity audit and nested replication:} We document
+  \item \textbf{Benchmark integrity audit and nested replication:} Extending an independent
+    SMIDS duplicate audit~\cite{zayman2026two}, we document
     \DataSmidsDupGroups{} pixel-identical duplicate groups in SMIDS
     (\DataSmidsConflictGroups{} with conflicting labels), quantify naive-split leakage at
     \meansd{\LeakSmidsMeanPerFold}{\LeakSmidsSdPerFold} test images per fold across
