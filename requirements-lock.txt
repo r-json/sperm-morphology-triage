@@ -33,7 +33,7 @@ packaging==26.3
 pandas==3.0.6
 pandas-stubs==3.0.5.260914
 pathspec==1.1.1
-pillow==12.3.0
+pillow==13.0.0
 pluggy==1.6.0
 pydantic==2.14.4
 pydantic_core==2.46.5
